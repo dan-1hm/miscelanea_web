@@ -1,6 +1,7 @@
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 import os
+import uuid
 from dotenv import load_dotenv
 from flask import jsonify
 from google import genai
@@ -22,6 +23,7 @@ from flask import (
 from flask_wtf import CSRFProtect
 import pymysql
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 
 from config import Config
 from db import get_db_connection
@@ -138,11 +140,64 @@ def calcular_resumen_lista(carrito_dict):
 
 
 # =========================================================
-# MÓDULO PÚBLICO: CATÁLOGO Y PEDIDOS EXPRESS
+# MÓDULO PÚBLICO: TIENDA MULTIPÁGINA Y PEDIDOS EXPRESS
 # =========================================================
 
 
 @app.route("/")
+def inicio():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT c.id_categoria, c.nombre, COUNT(p.id_producto) AS total_productos
+                FROM categorias c
+                LEFT JOIN productos p
+                    ON p.id_categoria = c.id_categoria
+                   AND p.activo = 1
+                   AND p.stock_actual > 0
+                GROUP BY c.id_categoria, c.nombre
+                ORDER BY c.nombre ASC
+            """)
+            categorias = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT p.id_producto, p.nombre, p.descripcion, p.imagen_url,
+                       p.precio_venta, p.stock_actual, c.nombre AS categoria
+                FROM productos p
+                INNER JOIN categorias c ON p.id_categoria = c.id_categoria
+                WHERE p.activo = 1 AND p.stock_actual > 0
+                ORDER BY p.id_producto DESC
+                LIMIT 6
+            """)
+            productos_destacados = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT cliente_nombre, calificacion, comentario, fecha_hora
+                FROM resenas
+                WHERE visible = 1
+                ORDER BY fecha_hora DESC
+                LIMIT 3
+            """)
+            resenas_recientes = cursor.fetchall()
+
+        items_carrito, total_carrito = calcular_resumen_lista(
+            session.get("carrito_express", {})
+        )
+
+        return render_template(
+            "tienda/inicio.html",
+            categorias=categorias,
+            productos_destacados=productos_destacados,
+            resenas_recientes=resenas_recientes,
+            items_carrito=items_carrito,
+            total_carrito=total_carrito,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/productos")
 def catalogo():
     categoria_id = request.args.get("categoria", type=int)
     busqueda = request.args.get("q", "").strip()
@@ -177,31 +232,57 @@ def catalogo():
             cursor.execute(sql, params)
             productos = cursor.fetchall()
 
-            cursor.execute("""
-                SELECT cliente_nombre, calificacion, comentario, fecha_hora
-                FROM resenas
-                WHERE visible = 1
-                ORDER BY fecha_hora DESC
-                LIMIT 6
-            """)
-            resenas = cursor.fetchall()
-
         items_carrito, total_carrito = calcular_resumen_lista(
             session.get("carrito_express", {})
         )
 
         return render_template(
-            "tienda/catalogo.html",
+            "tienda/productos.html",
             productos=productos,
             categorias=categorias,
             categoria_activa=categoria_id,
             busqueda=busqueda,
             items_carrito=items_carrito,
             total_carrito=total_carrito,
-            resenas=resenas,
         )
     finally:
         conn.close()
+
+
+@app.route("/resenas")
+def resenas():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT cliente_nombre, calificacion, comentario, fecha_hora
+                FROM resenas
+                WHERE visible = 1
+                ORDER BY fecha_hora DESC
+                LIMIT 24
+            """)
+            lista_resenas = cursor.fetchall()
+
+        promedio = (
+            round(
+                sum(r["calificacion"] for r in lista_resenas) / len(lista_resenas), 1
+            )
+            if lista_resenas
+            else 5.0
+        )
+
+        return render_template(
+            "tienda/resenas.html",
+            resenas=lista_resenas,
+            promedio_calificacion=promedio,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/contacto")
+def contacto():
+    return render_template("tienda/contacto.html")
 
 
 @app.route("/carrito/agregar", methods=["POST"])
@@ -672,6 +753,23 @@ def pos_caja_agregar():
     return redirect(url_for("pos_caja"))
 
 
+@app.route("/pos/caja/restar/<int:id_producto>", methods=["POST"])
+@login_requerido
+def pos_caja_restar(id_producto):
+    carrito = session.get("carrito_pos", {})
+    key = str(id_producto)
+    if key in carrito:
+        cant_actual = Decimal(str(carrito[key]["cantidad"]))
+        nueva_cant = cant_actual - Decimal("1")
+        if nueva_cant <= 0:
+            del carrito[key]
+        else:
+            carrito[key]["cantidad"] = str(nueva_cant)
+        session["carrito_pos"] = carrito
+        session.modified = True
+    return redirect(url_for("pos_caja"))
+
+
 @app.route("/pos/caja/eliminar/<int:id_producto>", methods=["POST"])
 @login_requerido
 def pos_caja_eliminar(id_producto):
@@ -947,15 +1045,59 @@ def pos_pedido_cambiar_estado(id_venta):
 # MÓDULO PRIVADO POS: INVENTARIO Y RESURTIDO (SOLO ADMIN)
 # =========================================================
 
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp"}
+UPLOAD_PRODUCTOS_SUBDIR = os.path.join("static", "img", "productos")
+
+
+def guardar_imagen_producto(archivo):
+    """Valida y guarda una imagen de producto en static/img/productos/.
+
+    Retorna (ruta_web, error_msg):
+      - (None, None) si no se seleccionó ningún archivo.
+      - ("/static/img/productos/<archivo>", None) si se guardó correctamente.
+      - (None, "mensaje") si el archivo tiene un formato no permitido.
+    """
+    if not archivo or not archivo.filename or not archivo.filename.strip():
+        return None, None
+
+    nombre_original = archivo.filename.strip()
+    if "." not in nombre_original:
+        return (
+            None,
+            "La imagen debe tener una extensión válida (.png, .jpg, .jpeg o .webp).",
+        )
+
+    ext = nombre_original.rsplit(".", 1)[1].lower()
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        return (
+            None,
+            "Formato de imagen no permitido. Solo se aceptan .png, .jpg, .jpeg y .webp.",
+        )
+
+    nombre_seguro = secure_filename(nombre_original)
+    base = nombre_seguro.rsplit(".", 1)[0] if "." in nombre_seguro else "producto"
+    base = (base or "producto")[:80]
+    nombre_unico = f"{uuid.uuid4().hex[:12]}_{base}.{ext}"
+
+    carpeta_destino = os.path.join(app.root_path, UPLOAD_PRODUCTOS_SUBDIR)
+    os.makedirs(carpeta_destino, exist_ok=True)
+
+    ruta_absoluta = os.path.join(carpeta_destino, nombre_unico)
+    archivo.save(ruta_absoluta)
+
+    return f"/static/img/productos/{nombre_unico}", None
+
 
 @app.route("/pos/inventario")
+@login_requerido
 @rol_requerido("Admin")
 def pos_inventario():
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT p.id_producto, p.codigo_barras, p.nombre, p.descripcion,
+                SELECT p.id_producto, p.codigo_barras, p.nombre, p.descripcion, p.imagen_url,
+                       p.id_categoria, p.id_proveedor,
                        p.precio_compra, p.precio_venta, p.stock_actual, p.stock_minimo, p.activo,
                        c.nombre AS categoria,
                        pr.nombre_empresa AS proveedor, pr.dias_visita
@@ -987,6 +1129,7 @@ def pos_inventario():
 
 
 @app.route("/pos/inventario/nuevo", methods=["POST"])
+@login_requerido
 @rol_requerido("Admin")
 def pos_inventario_nuevo():
     codigo_barras = request.form.get("codigo_barras", "").strip() or None
@@ -1000,10 +1143,22 @@ def pos_inventario_nuevo():
         precio_venta = Decimal(request.form.get("precio_venta", "0"))
         stock_actual = Decimal(request.form.get("stock_actual", "0"))
         stock_minimo = Decimal(request.form.get("stock_minimo", "5"))
-        if not nombre or not id_categoria or precio_venta <= 0:
+        if (
+            not nombre
+            or not id_categoria
+            or precio_compra < 0
+            or precio_venta <= 0
+            or stock_actual < 0
+            or stock_minimo < 0
+        ):
             raise ValueError()
     except (ValueError, InvalidOperation):
         flash("Verifica que el nombre, categoría y precios sean válidos.", "warning")
+        return redirect(url_for("pos_inventario"))
+
+    imagen_url, error_img = guardar_imagen_producto(request.files.get("imagen_archivo"))
+    if error_img:
+        flash(error_img, "warning")
         return redirect(url_for("pos_inventario"))
 
     conn = get_db_connection()
@@ -1011,14 +1166,15 @@ def pos_inventario_nuevo():
         with conn.cursor() as cursor:
             cursor.execute(
                 """
-                INSERT INTO productos (codigo_barras, nombre, descripcion, id_categoria, id_proveedor,
+                INSERT INTO productos (codigo_barras, nombre, descripcion, imagen_url, id_categoria, id_proveedor,
                                        precio_compra, precio_venta, stock_actual, stock_minimo, activo)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 1)
             """,
                 (
                     codigo_barras,
                     nombre,
                     descripcion,
+                    imagen_url,
                     id_categoria,
                     id_proveedor,
                     precio_compra,
@@ -1031,9 +1187,128 @@ def pos_inventario_nuevo():
         flash(f'Producto "{nombre}" agregado al inventario.', "success")
     except pymysql.MySQLError:
         conn.rollback()
+        if imagen_url:
+            ruta_guardada = os.path.join(app.root_path, imagen_url.lstrip("/"))
+            if os.path.exists(ruta_guardada):
+                os.remove(ruta_guardada)
         app.logger.exception("Error al crear nuevo producto")
         flash(
             "No se pudo guardar el producto. Verifica que el código de barras no esté duplicado.",
+            "danger",
+        )
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_inventario"))
+
+
+@app.route("/pos/inventario/editar/<int:id_producto>", methods=["POST"])
+@login_requerido
+@rol_requerido("Admin")
+def pos_inventario_editar(id_producto):
+    codigo_barras = request.form.get("codigo_barras", "").strip() or None
+    nombre = request.form.get("nombre", "").strip()
+    descripcion = request.form.get("descripcion", "").strip() or None
+    id_categoria = request.form.get("id_categoria", type=int)
+    id_proveedor = request.form.get("id_proveedor", type=int) or None
+
+    try:
+        precio_compra = Decimal(request.form.get("precio_compra", "0"))
+        precio_venta = Decimal(request.form.get("precio_venta", "0"))
+        stock_actual = Decimal(request.form.get("stock_actual", "0"))
+        stock_minimo = Decimal(request.form.get("stock_minimo", "5"))
+        if (
+            not nombre
+            or not id_categoria
+            or precio_compra < 0
+            or precio_venta <= 0
+            or stock_actual < 0
+            or stock_minimo < 0
+        ):
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Verifica que el nombre, categoría, precios y existencias sean válidos.", "warning")
+        return redirect(url_for("pos_inventario"))
+
+    nueva_imagen_url, error_img = guardar_imagen_producto(
+        request.files.get("imagen_archivo")
+    )
+    if error_img:
+        flash(error_img, "warning")
+        return redirect(url_for("pos_inventario"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            if nueva_imagen_url is not None:
+                cursor.execute(
+                    """
+                    UPDATE productos
+                    SET codigo_barras = %s,
+                        nombre = %s,
+                        descripcion = %s,
+                        imagen_url = %s,
+                        id_categoria = %s,
+                        id_proveedor = %s,
+                        precio_compra = %s,
+                        precio_venta = %s,
+                        stock_actual = %s,
+                        stock_minimo = %s
+                    WHERE id_producto = %s
+                """,
+                    (
+                        codigo_barras,
+                        nombre,
+                        descripcion,
+                        nueva_imagen_url,
+                        id_categoria,
+                        id_proveedor,
+                        precio_compra,
+                        precio_venta,
+                        stock_actual,
+                        stock_minimo,
+                        id_producto,
+                    ),
+                )
+            else:
+                cursor.execute(
+                    """
+                    UPDATE productos
+                    SET codigo_barras = %s,
+                        nombre = %s,
+                        descripcion = %s,
+                        id_categoria = %s,
+                        id_proveedor = %s,
+                        precio_compra = %s,
+                        precio_venta = %s,
+                        stock_actual = %s,
+                        stock_minimo = %s
+                    WHERE id_producto = %s
+                """,
+                    (
+                        codigo_barras,
+                        nombre,
+                        descripcion,
+                        id_categoria,
+                        id_proveedor,
+                        precio_compra,
+                        precio_venta,
+                        stock_actual,
+                        stock_minimo,
+                        id_producto,
+                    ),
+                )
+        conn.commit()
+        flash(f'Producto "{nombre}" actualizado correctamente.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        if nueva_imagen_url:
+            ruta_guardada = os.path.join(app.root_path, nueva_imagen_url.lstrip("/"))
+            if os.path.exists(ruta_guardada):
+                os.remove(ruta_guardada)
+        app.logger.exception("Error al editar producto")
+        flash(
+            "No se pudo actualizar el producto. Verifica que el código de barras no esté duplicado.",
             "danger",
         )
     finally:
@@ -1517,7 +1792,7 @@ def resena_nueva():
 
     if not cliente_nombre or not comentario or calificacion not in {1, 2, 3, 4, 5}:
         flash("Completa tu nombre, calificación (1 a 5) y comentario.", "warning")
-        return redirect(url_for("catalogo") + "#resenas")
+        return redirect(url_for("resenas"))
 
     conn = get_db_connection()
     try:
@@ -1538,7 +1813,7 @@ def resena_nueva():
     finally:
         conn.close()
 
-    return redirect(url_for("catalogo") + "#resenas")
+    return redirect(url_for("resenas"))
 
 
 @app.route("/contacto/enviar", methods=["POST"])
@@ -1549,7 +1824,7 @@ def contacto_enviar():
 
     if not nombre or not telefono_correo or not mensaje:
         flash("Completa todos los campos para enviarnos tu mensaje.", "warning")
-        return redirect(url_for("catalogo") + "#contacto")
+        return redirect(url_for("contacto"))
 
     conn = get_db_connection()
     try:
@@ -1570,7 +1845,7 @@ def contacto_enviar():
     finally:
         conn.close()
 
-    return redirect(url_for("catalogo") + "#contacto")
+    return redirect(url_for("contacto"))
 
 
 # =========================================================

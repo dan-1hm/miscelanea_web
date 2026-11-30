@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+
+{% block title %}Contacto y Proveedores | NÓRIA{% endblock %}
+
+{% block main_content %}
+<!-- 1. ENCABEZADO FULL-WIDTH (VERDE BOSQUE #1E281F) -->
+<section class="band-forest page-header-band">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="reveal-up" style="max-width: 680px;">
+            <span class="hero-eyebrow mb-3">
+                <i class="bi bi-chat-dots-fill"></i>
+                Atención y Proveedores
+            </span>
+            <h1 class="section-heading-editorial mb-2">Escríbenos directamente</h1>
+            <p class="mb-0" style="color: rgba(250, 247, 242, 0.8);">
+                ¿Buscas algún producto en especial, quieres cotizar un pedido grande o proponernos una alianza como proveedor local? Estamos para escucharte.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- 2. INFORMACIÓN + WHATSAPP DIRECTO + FORMULARIO FULL-WIDTH (MARFIL #F7F5F0) -->
+<section class="band-ivory band-space">
+    <div class="container">
+        <!-- Tarjeta destacada: Atención directa por WhatsApp -->
+        <div class="wa-card-noria p-4 p-md-5 mb-5 reveal-up">
+            <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+                <div class="col-lg-5">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <span class="wa-badge-icon">
+                            <i class="bi bi-whatsapp"></i>
+                        </span>
+                        <div>
+                            <span class="small text-uppercase fw-bold d-block" style="color: #25D366; letter-spacing: 0.12em; font-size: 0.72rem;">
+                                Respuesta rápida
+                            </span>
+                            <h2 class="h3 fw-bold text-white mb-0">Atención directa por WhatsApp</h2>
+                        </div>
+                    </div>
+                    <p class="small mb-0" style="color: rgba(250, 247, 242, 0.82);">
+                        Elige el motivo de tu mensaje para abrir una conversación directa con nuestro equipo con el texto listo para enviar.
+                    </p>
+                </div>
+
+                <div class="col-lg-7">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <a href="https://wa.me/525554962911?text=Hola%20N%C3%93RIA%2C%20soy%20proveedor%20y%20me%20gustar%C3%ADa%20ofrecer%20productos%20para%20surtir%20su%20tienda."
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-wa-primary w-100 h-100 p-3 text-start d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="bi bi-whatsapp fs-4 flex-shrink-0"></i>
+                                    <div>
+                                        <div class="fw-bold lh-sm">Proveedores</div>
+                                        <div class="small fw-normal opacity-75">Quiero surtir a NÓRIA</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-box-arrow-up-right flex-shrink-0"></i>
+                            </a>
+                        </div>
+
+                        <div class="col-md-6">
+                            <a href="https://wa.me/525554962911?text=Hola%20N%C3%93RIA%2C%20necesito%20reportar%20un%20problema%20con%20un%20pedido%20o%20producto."
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               class="btn btn-wa-outline w-100 h-100 p-3 text-start d-flex align-items-center justify-content-between gap-3">
+                                <div class="d-flex align-items-center gap-3">
+                                    <i class="bi bi-whatsapp fs-4 flex-shrink-0" style="color: #25D366;"></i>
+                                    <div>
+                                        <div class="fw-bold lh-sm">Reportar un problema</div>
+                                        <div class="small fw-normal" style="color: rgba(250, 247, 242, 0.76);">Soporte de pedidos o productos</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-box-arrow-up-right flex-shrink-0" style="color: #25D366;"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-5 align-items-start">
+            <div class="col-lg-5 reveal-up">
+                <span class="section-eyebrow d-block mb-2">Información de Sucursal</span>
+                <h2 class="section-heading-editorial mb-4">Siempre cerca de ti</h2>
+
+                <div class="d-flex flex-column gap-3">
+                    <div class="pilar-card p-4 d-flex align-items-start gap-3">
+                        <span class="icon-circle-noria">
+                            <i class="bi bi-clock-fill"></i>
+                        </span>
+                        <div>
+                            <h6 class="fw-bold mb-1" style="color: #1E281F;">Horario de atención</h6>
+                            <p class="small text-muted mb-0">Lunes a Domingo · 7:30 a.m. – 9:30 p.m.</p>
+                        </div>
+                    </div>
+
+                    <div class="pilar-card p-4 d-flex align-items-start gap-3">
+                        <span class="icon-circle-noria">
+                            <i class="bi bi-bag-check-fill"></i>
+                        </span>
+                        <div>
+                            <h6 class="fw-bold mb-1" style="color: #1E281F;">Recolección Express</h6>
+                            <p class="small text-muted mb-0">
+                                Arma tu pedido desde el catálogo y recógelo preparado directamente en mostrador sin hacer filas.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="pilar-card p-4 d-flex align-items-start gap-3">
+                        <span class="icon-circle-noria">
+                            <i class="bi bi-truck"></i>
+                        </span>
+                        <div>
+                            <h6 class="fw-bold mb-1" style="color: #1E281F;">Proveedores y pedidos especiales</h6>
+                            <p class="small text-muted mb-0">
+                                Recibimos propuestas de productores locales y cotizaciones por volumen para eventos o reuniones.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7 reveal-up" data-delay="120">
+                <div class="pilar-card p-4 p-md-5">
+                    <span class="section-eyebrow d-block mb-1">Mensaje directo</span>
+                    <h3 class="fw-bold mb-1" style="color: #1E281F;">Envíanos tu consulta</h3>
+                    <p class="small text-muted mb-4">Te responderemos por WhatsApp o correo a la brevedad.</p>
+
+                    <form method="POST" action="{{ url_for('contacto_enviar') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="row g-3 mb-3">
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Nombre *</label>
+                                <input type="text" name="nombre" class="form-control noria-input py-2"
+                                       placeholder="Tu nombre completo" required>
+                            </div>
+                            <div class="col-sm-6">
+                                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">WhatsApp o Correo *</label>
+                                <input type="text" name="telefono_correo" class="form-control noria-input py-2"
+                                       placeholder="712... o correo@" required>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Mensaje *</label>
+                            <textarea name="mensaje" rows="5" class="form-control noria-input"
+                                      placeholder="Cuéntanos en qué podemos ayudarte..." required></textarea>
+                        </div>
+                        <div class="d-grid d-sm-flex justify-content-sm-end">
+                            <button type="submit" class="btn btn-noria-oliva px-5 py-3">
+                                <i class="bi bi-send-fill me-2" style="color: #E6CCA8;"></i>Enviar Mensaje
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 3. LLAMADO FINAL FULL-WIDTH (BLANCO #FFFFFF) -->
+<section class="band-white band-space">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4 reveal-up">
+            <div>
+                <span class="section-eyebrow d-block mb-1">¿Listo para tu compra?</span>
+                <h2 class="section-heading-editorial mb-0">Arma tu Pedido Express hoy mismo</h2>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-3">
+                    <i class="bi bi-basket2-fill me-2"></i>Ir al Catálogo
+                </a>
+                <a href="{{ url_for('resenas') }}" class="btn btn-noria-outline-dark px-4 py-3">
+                    Ver Reseñas
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include 'tienda/_asistente.html' %}
+{% endblock %}

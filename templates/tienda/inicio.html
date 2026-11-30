@@ -1,0 +1,275 @@
+{% extends 'base.html' %}
+{% from 'tienda/_macros.html' import cat_icon, cat_theme %}
+
+{% block title %}NÓRIA | Despensa Local y Pedidos Express{% endblock %}
+
+{% block main_content %}
+<!-- 1. HERO FULL-WIDTH (VERDE BOSQUE #1E281F) -->
+<section class="band-forest band-space-lg">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7 reveal-up">
+                <span class="hero-eyebrow mb-4">
+                    <span class="hero-live-dot"></span>
+                    Despensa de Barrio · NÓRIA
+                </span>
+                <h1 class="hero-title mb-3">
+                    Lo mejor de tu barrio,<br><em>siempre listo.</em>
+                </h1>
+                <div class="hero-subtitle-express mb-3">
+                    <i class="bi bi-lightning-charge-fill" style="color: #E6CCA8;"></i>
+                    <span>Pedidos Express en minutos</span>
+                </div>
+                <p class="mb-4" style="color: rgba(250, 247, 242, 0.82); max-width: 560px; font-size: 1.02rem;">
+                    Productos esenciales, frescura cotidiana y precios transparentes. Arma tu canasta desde tu celular, apártala al instante y recógela sin hacer filas.
+                </p>
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <a href="{{ url_for('catalogo') }}" class="btn btn-noria-cta px-4 py-3">
+                        <i class="bi bi-basket2-fill me-2"></i>Explorar Catálogo
+                        <i class="bi bi-arrow-right ms-2 cta-arrow"></i>
+                    </a>
+                    <a href="{{ url_for('resenas') }}" class="btn btn-noria-outline-light px-4 py-3">
+                        <i class="bi bi-star-fill me-2" style="color: #E6CCA8;"></i>Ver Reseñas
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-5 reveal-up" data-delay="120">
+                <div class="hero-card-accent p-4 p-md-5">
+                    <div class="d-flex align-items-center gap-3 pb-4 mb-4"
+                         style="border-bottom: 1px solid rgba(230, 204, 168, 0.2);">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-4 flex-shrink-0"
+                              style="width: 52px; height: 52px; background: rgba(230, 204, 168, 0.16); color: #E6CCA8; font-size: 1.35rem;">
+                            <i class="bi bi-clock-fill"></i>
+                        </span>
+                        <div>
+                            <div class="small fw-bold text-uppercase" style="letter-spacing: 0.1em; color: #E6CCA8; font-size: 0.72rem;">
+                                Horario continuo
+                            </div>
+                            <div class="fw-bold text-white fs-5">7:30 a.m. – 9:30 p.m.</div>
+                            <div class="small" style="color: rgba(250, 247, 242, 0.72);">Abierto de Lunes a Domingo</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-column gap-3 mb-4">
+                        <div class="hero-feature-pill">
+                            <i class="bi bi-bag-check-fill" style="color: #E6CCA8;"></i>
+                            <span>Recolección Express directa en mostrador</span>
+                        </div>
+                        <div class="hero-feature-pill">
+                            <i class="bi bi-patch-check-fill" style="color: #E6CCA8;"></i>
+                            <span>Existencias reales actualizadas al momento</span>
+                        </div>
+                        <div class="hero-feature-pill">
+                            <i class="bi bi-stars" style="color: #E6CCA8;"></i>
+                            <span>Asistente inteligente disponible 24/7</span>
+                        </div>
+                    </div>
+
+                    {% if items_carrito %}
+                    <a href="{{ url_for('catalogo') }}" class="btn btn-noria-outline-light w-100 py-2 small">
+                        <i class="bi bi-bag-fill me-2" style="color: #E6CCA8;"></i>
+                        Tienes {{ items_carrito|length }} {{ 'artículo' if items_carrito|length == 1 else 'artículos' }} en tu canasta · ${{ "%.2f"|format(total_carrito) }}
+                    </a>
+                    {% else %}
+                    <a href="{{ url_for('contacto') }}" class="btn btn-noria-outline-light w-100 py-2 small">
+                        <i class="bi bi-chat-dots me-2" style="color: #E6CCA8;"></i>
+                        ¿Buscas un producto especial? Escríbenos
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. CATEGORÍAS DESTACADAS (BLANCO #FFFFFF) -->
+<section class="band-white band-space">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5 reveal-up">
+            <div>
+                <span class="section-eyebrow d-block mb-2">Pasillos NÓRIA</span>
+                <h2 class="section-heading-editorial mb-0">Explora por categoría</h2>
+            </div>
+            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-outline-dark px-4 py-2 align-self-start align-self-md-end">
+                Ver todo el catálogo <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3 g-md-4">
+            {% for cat in categorias %}
+            {% set icono = cat_icon(cat.nombre) %}
+            {% set tema = cat_theme(cat.nombre) %}
+            <div class="col-6 col-lg-3 reveal-up" data-delay="{{ (loop.index0 % 4) * 80 }}">
+                <a href="{{ url_for('catalogo', categoria=cat.id_categoria) }}"
+                   class="category-showcase-card {{ tema }}">
+                    <div class="mb-4">
+                        <span class="category-showcase-icon">
+                            <i class="bi {{ icono }}"></i>
+                        </span>
+                    </div>
+                    <div>
+                        <h3 class="h5 fw-bold mb-1 font-serif-noria">{{ cat.nombre }}</h3>
+                        <div class="d-flex justify-content-between align-items-center mt-3">
+                            <span class="small fw-semibold opacity-75">
+                                {{ cat.total_productos }} {{ 'producto' if cat.total_productos == 1 else 'productos' }}
+                            </span>
+                            <span class="category-showcase-arrow">
+                                <i class="bi bi-arrow-right"></i>
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 3. VISTA PREVIA DE PRODUCTOS (MARFIL #F7F5F0) -->
+<section class="band-ivory band-space">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5 reveal-up">
+            <div>
+                <span class="section-eyebrow d-block mb-2">Selección del día</span>
+                <h2 class="section-heading-editorial mb-1">Productos destacados</h2>
+                <p class="text-muted mb-0" style="max-width: 520px;">
+                    Agrega tus favoritos directamente a tu Canasta Express y pasa a recogerlos en minutos.
+                </p>
+            </div>
+            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2 align-self-start align-self-md-end">
+                <i class="bi bi-grid-fill me-2"></i>Ir al Catálogo Completo
+            </a>
+        </div>
+
+        <div class="row row-cols-2 row-cols-md-3 g-3 g-lg-4">
+            {% for p in productos_destacados %}
+            {% set icono_cat = cat_icon(p.categoria) %}
+            {% set tema_cat = cat_theme(p.categoria) %}
+            <div class="col reveal-up" data-delay="{{ (loop.index0 % 3) * 90 }}">
+                <article class="card card-producto-noria h-100">
+                    <div class="producto-img-wrap">
+                        <span class="badge-float-cat" title="{{ p.categoria }}">
+                            <i class="bi {{ icono_cat }}"></i>
+                            <span>{{ p.categoria }}</span>
+                        </span>
+                        <span class="badge-float-stock" title="Stock disponible">
+                            <span class="stock-dot {{ 'stock-dot-low' if p.stock_actual <= 5 else '' }}"></span>
+                            <span>{{ "%.0f"|format(p.stock_actual) if p.stock_actual == p.stock_actual|int else p.stock_actual }} disp.</span>
+                        </span>
+
+                        {% if p.imagen_url %}
+                        <img src="{{ p.imagen_url }}" class="producto-img" alt="{{ p.nombre }}"
+                             loading="lazy" decoding="async"
+                             onerror="noriaHandleImgError(this)">
+                        {% endif %}
+
+                        <div class="producto-placeholder {{ tema_cat }} {{ 'd-none' if p.imagen_url else '' }}"
+                             aria-hidden="{{ 'true' if p.imagen_url else 'false' }}">
+                            <div class="producto-placeholder-emblem">
+                                <i class="bi {{ icono_cat }}"></i>
+                            </div>
+                            <div class="producto-placeholder-brand">NÓRIA.</div>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-2 p-sm-3 d-flex flex-column bg-white">
+                        <h3 class="producto-titulo mb-1">{{ p.nombre }}</h3>
+                        {% if p.descripcion %}
+                        <p class="producto-desc mb-2 flex-grow-1">{{ p.descripcion }}</p>
+                        {% else %}
+                        <div class="flex-grow-1"></div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-baseline mt-1 mb-2 pt-2"
+                             style="border-top: 1px solid rgba(30, 40, 31, 0.07);">
+                            <span class="precio-noria">${{ "%.2f"|format(p.precio_venta) }}</span>
+                            <span class="text-muted d-none d-sm-inline" style="font-size: 0.7rem; font-weight: 600;">MXN</span>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('carrito_agregar', id_producto=p.id_producto) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="cantidad" value="1" min="1"
+                                       max="{{ p.stock_actual|int }}"
+                                       aria-label="Cantidad de {{ p.nombre }}"
+                                       class="form-control qty-input-noria">
+                                <button type="submit" class="btn btn-agregar-noria flex-grow-1 py-2">
+                                    <i class="bi bi-plus-lg me-1"></i>Agregar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 4. EXPERIENCIA Y COMUNIDAD (VERDE BOSQUE #1E281F) -->
+<section class="band-forest band-space">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5 reveal-up">
+                <span class="section-eyebrow d-block mb-2">Comunidad NÓRIA</span>
+                <h2 class="section-heading-editorial mb-3">
+                    Pensada para hacer tu día más ligero.
+                </h2>
+                <p class="mb-4" style="color: rgba(250, 247, 242, 0.78);">
+                    Cada detalle de nuestra tienda busca combinar la calidez de tu miscelánea de confianza con la rapidez de un pedido digital.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('resenas') }}" class="btn btn-noria-cta px-4 py-2">
+                        Leer y dejar reseña <i class="bi bi-arrow-right ms-1 cta-arrow"></i>
+                    </a>
+                    <a href="{{ url_for('contacto') }}" class="btn btn-noria-outline-light px-4 py-2">
+                        Contacto
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-7">
+                <div class="row g-3">
+                    {% for r in resenas_recientes %}
+                    <div class="col-md-6 reveal-up" data-delay="{{ loop.index0 * 90 }}">
+                        <div class="stat-card-editorial p-4 h-100 d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="fw-bold text-white small">{{ r.cliente_nombre }}</span>
+                                <span class="small" style="color: #E6CCA8;">
+                                    {% for i in range(r.calificacion) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                                </span>
+                            </div>
+                            <p class="small mb-0 flex-grow-1" style="color: rgba(250, 247, 242, 0.84);">
+                                "{{ r.comentario }}"
+                            </p>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="col-md-6 reveal-up">
+                        <div class="stat-card-editorial p-4 h-100">
+                            <i class="bi bi-lightning-charge-fill fs-3 mb-3 d-block" style="color: #E6CCA8;"></i>
+                            <h5 class="text-white fw-bold mb-2">Recolección rápida</h5>
+                            <p class="small mb-0" style="color: rgba(250, 247, 242, 0.78);">
+                                Aparta en segundos y recoge tu orden lista al llegar a sucursal.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-md-6 reveal-up" data-delay="90">
+                        <div class="stat-card-editorial p-4 h-100">
+                            <i class="bi bi-heart-fill fs-3 mb-3 d-block" style="color: #E6CCA8;"></i>
+                            <h5 class="text-white fw-bold mb-2">Atención cercana</h5>
+                            <p class="small mb-0" style="color: rgba(250, 247, 242, 0.78);">
+                                Surtido cotidiano seleccionado pensando en las familias de nuestra comunidad.
+                            </p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include 'tienda/_asistente.html' %}
+{% endblock %}

@@ -2,80 +2,217 @@
 {% block title %}Finanzas | NÓRIA{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-2">
-    <div>
-        <h4 class="fw-bold mb-0" style="color: #2B3A2C;">
-            <i class="bi bi-graph-up-arrow me-2"></i>Ganancias y Pérdidas
-        </h4>
-        <small class="text-muted">Resumen financiero calculado con ventas completadas y mermas/gastos</small>
-    </div>
+<!-- Cabecera Ejecutiva: Título + Exportaciones CSV + Selector de Periodo -->
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Panel Financiero · NÓRIA</span>
+            <h3 class="fw-bold mb-1" style="color: #1E281F;">
+                <i class="bi bi-graph-up-arrow me-2" style="color: #5C725D;"></i>Ganancias y Pérdidas
+            </h3>
+            <small class="text-muted">Resumen ejecutivo calculado con ventas completadas, costos y salidas operativas</small>
+        </div>
 
-    <div class="btn-group btn-group-sm">
-        <a href="{{ url_for('pos_finanzas', periodo='hoy') }}" class="btn {{ 'btn-noria-oliva' if periodo == 'hoy' else 'btn-noria-arena' }}">Hoy</a>
-        <a href="{{ url_for('pos_finanzas', periodo='semana') }}" class="btn {{ 'btn-noria-oliva' if periodo == 'semana' else 'btn-noria-arena' }}">7 días</a>
-        <a href="{{ url_for('pos_finanzas', periodo='mes') }}" class="btn {{ 'btn-noria-oliva' if periodo == 'mes' else 'btn-noria-arena' }}">Este mes</a>
-        <a href="{{ url_for('pos_finanzas', periodo='todo') }}" class="btn {{ 'btn-noria-oliva' if periodo == 'todo' else 'btn-noria-arena' }}">Todo</a>
-    </div>
-</div>
+        <div class="d-flex flex-column flex-sm-row flex-wrap align-items-stretch align-items-sm-center gap-2">
+            <!-- Botones de Exportación CSV -->
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('exportar_ventas_csv') }}" class="btn btn-sm btn-noria-oliva px-3 py-2">
+                    <i class="bi bi-file-earmark-spreadsheet me-1" style="color: #E6CCA8;"></i>Exportar Ventas (CSV)
+                </a>
+                <a href="{{ url_for('exportar_inventario_csv') }}" class="btn btn-sm btn-noria-arena px-3 py-2">
+                    <i class="bi bi-box-seam me-1"></i>Exportar Inventario (CSV)
+                </a>
+            </div>
 
-<div class="row g-3 mb-4">
-    <div class="col-6 col-lg-3">
-        <div class="pilar-card p-3 h-100">
-            <small class="text-muted d-block">Ingresos ({{ num_ventas }} ventas)</small>
-            <span class="fs-4 fw-bold" style="color: #2B3A2C;">${{ "%.2f"|format(ingresos) }}</span>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="pilar-card p-3 h-100">
-            <small class="text-muted d-block">Ganancia Bruta (Margen)</small>
-            <span class="fs-4 fw-bold text-success">${{ "%.2f"|format(utilidad_bruta) }}</span>
-            <div class="small text-muted">Costo: ${{ "%.2f"|format(costo_mercancia) }}</div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="pilar-card p-3 h-100">
-            <small class="text-muted d-block">Gastos y Pérdidas</small>
-            <span class="fs-4 fw-bold text-danger">-${{ "%.2f"|format(perdidas) }}</span>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="pilar-card p-3 h-100" style="border-color: #2B3A2C;">
-            <small class="text-muted d-block fw-semibold">Utilidad Neta Real</small>
-            <span class="fs-4 fw-bold {{ 'text-success' if utilidad_neta >= 0 else 'text-danger' }}">
-                ${{ "%.2f"|format(utilidad_neta) }}
-            </span>
+            <!-- Filtro de Periodo -->
+            <div class="fin-period-group" role="group" aria-label="Filtrar periodo financiero">
+                <a href="{{ url_for('pos_finanzas', periodo='hoy') }}" class="fin-period-btn {{ 'active' if periodo == 'hoy' else '' }}">Hoy</a>
+                <a href="{{ url_for('pos_finanzas', periodo='semana') }}" class="fin-period-btn {{ 'active' if periodo == 'semana' else '' }}">7 días</a>
+                <a href="{{ url_for('pos_finanzas', periodo='mes') }}" class="fin-period-btn {{ 'active' if periodo == 'mes' else '' }}">Este mes</a>
+                <a href="{{ url_for('pos_finanzas', periodo='todo') }}" class="fin-period-btn {{ 'active' if periodo == 'todo' else '' }}">Todo</a>
+            </div>
         </div>
     </div>
 </div>
 
+<!-- Alerta de Stock Bajo (discreta y estructurada) -->
+{% if stock_bajo_total > 0 %}
+<div class="fin-stock-alert mb-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2" role="alert">
+    <div class="d-flex align-items-start align-items-md-center gap-2 flex-wrap">
+        <span class="d-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0"
+              style="width: 32px; height: 32px; background-color: rgba(217, 130, 43, 0.16); color: #B46312;">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+        </span>
+        <span class="small fw-bold" style="color: #7C440C;">
+            Stock bajo ({{ stock_bajo_total }} {{ 'artículo' if stock_bajo_total == 1 else 'artículos' }}):
+        </span>
+        <div class="d-flex flex-wrap gap-1">
+            {% for item in stock_bajo_lista[:5] %}
+                <span class="fin-stock-chip">
+                    <span>{{ item.nombre }}</span>
+                    <span class="badge rounded-pill" style="background-color: #D9822B; color: #FFFFFF;">{{ item.stock_actual }}</span>
+                </span>
+            {% endfor %}
+        </div>
+    </div>
+    <a href="{{ url_for('pos_inventario') }}" class="btn btn-sm btn-noria-arena flex-shrink-0 align-self-start align-self-md-center">
+        Ver inventario <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+</div>
+{% endif %}
+
+<!-- Tarjetas KPI Ejecutivas -->
+<div class="row g-3 g-md-4 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Ingresos Totales</span>
+                <span class="fin-kpi-icon" style="background-color: #EEF2ED; color: #1E281F;">
+                    <i class="bi bi-wallet2"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value mb-2" style="color: #1E281F;">${{ "%.2f"|format(ingresos) }}</div>
+                <span class="badge rounded-pill fw-semibold" style="background-color: #EEF2ED; color: #2B3A2C;">
+                    <i class="bi bi-receipt me-1"></i>{{ num_ventas }} {{ 'venta' if num_ventas == 1 else 'ventas' }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Ganancia Bruta</span>
+                <span class="fin-kpi-icon" style="background-color: #E7F4EA; color: #1E6B34;">
+                    <i class="bi bi-graph-up-arrow"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value text-success mb-2">${{ "%.2f"|format(utilidad_bruta) }}</div>
+                <div class="small text-muted">
+                    Costo mercancía: <strong style="color: #1E281F;">${{ "%.2f"|format(costo_mercancia) }}</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Gastos y Pérdidas</span>
+                <span class="fin-kpi-icon" style="background-color: #FEF3F2; color: #B42318;">
+                    <i class="bi bi-arrow-down-right-circle"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value text-danger mb-2">-${{ "%.2f"|format(perdidas) }}</div>
+                <div class="small text-muted">Gastos operativos y mermas</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fin-kpi-card fin-kpi-card-featured d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Utilidad Neta Real</span>
+                <span class="fin-kpi-icon" style="background-color: rgba(230, 204, 168, 0.16); color: #E6CCA8;">
+                    <i class="bi bi-trophy-fill"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value mb-2" style="color: {{ '#FFFFFF' if utilidad_neta >= 0 else '#FFB4A8' }};">
+                    ${{ "%.2f"|format(utilidad_neta) }}
+                </div>
+                <span class="badge rounded-pill fw-semibold"
+                      style="background-color: rgba(250, 247, 242, 0.14); color: {{ '#9EE2A0' if utilidad_neta >= 0 else '#FFB4A8' }};">
+                    <i class="bi {{ 'bi-check-circle-fill' if utilidad_neta >= 0 else 'bi-exclamation-circle-fill' }} me-1"></i>
+                    {{ 'Balance positivo' if utilidad_neta >= 0 else 'Balance negativo' }}
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Gráficas Financieras (Cuadrícula Equilibrada) -->
+<div class="row g-4 mb-4">
+    <div class="col-12 col-lg-8">
+        <div class="fin-chart-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h6 class="fw-bold mb-0" style="color: #1E281F;">
+                        <i class="bi bi-bar-chart-line me-2" style="color: #5C725D;"></i>Ventas de los últimos 7 días ($)
+                    </h6>
+                    <small class="text-muted">Evolución diaria de ingresos confirmados</small>
+                </div>
+            </div>
+            <div class="fin-chart-box flex-grow-1">
+                <canvas id="graficaVentasDia"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="fin-chart-card">
+            <div class="mb-3">
+                <h6 class="fw-bold mb-0" style="color: #1E281F;">
+                    <i class="bi bi-pie-chart me-2" style="color: #5C725D;"></i>Ingresos por método de pago
+                </h6>
+                <small class="text-muted">Distribución por canal de cobro</small>
+            </div>
+            <div class="fin-chart-box flex-grow-1">
+                <canvas id="graficaMetodos"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="fin-chart-card">
+            <div class="mb-3">
+                <h6 class="fw-bold mb-0" style="color: #1E281F;">
+                    <i class="bi bi-award me-2" style="color: #5C725D;"></i>Top 5 productos más vendidos (unidades)
+                </h6>
+                <small class="text-muted">Artículos con mayor rotación en mostrador y catálogo express</small>
+            </div>
+            <div class="fin-chart-box-sm">
+                <canvas id="graficaTopProductos"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Registro de Salidas e Historial -->
 <div class="row g-4">
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header text-white fw-bold" style="background-color: #2B3A2C;">
-                <i class="bi bi-dash-circle me-2"></i>Registrar Gasto o Pérdida
+        <div class="pos-ticket-card">
+            <div class="pos-ticket-header fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-dash-circle-fill" style="color: #E6CCA8;"></i>
+                <span>Registrar Gasto o Pérdida</span>
             </div>
-            <div class="card-body bg-white">
+            <div class="p-3 p-md-4 bg-white">
                 <form method="POST" action="{{ url_for('pos_finanzas_gasto') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Tipo *</label>
-                        <select name="tipo" class="form-select form-select-sm" required>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #1E281F;">Tipo *</label>
+                        <select name="tipo" class="form-select form-select-sm noria-input py-2" required>
                             <option value="Gasto">Gasto operativo (luz, bolsas, renta)</option>
                             <option value="Merma">Merma (producto caducado/dañado)</option>
                             <option value="Perdida">Pérdida / Faltante</option>
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Concepto *</label>
-                        <input type="text" name="concepto" class="form-control form-control-sm"
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #1E281F;">Concepto *</label>
+                        <input type="text" name="concepto" class="form-control form-control-sm noria-input py-2"
                                placeholder="Ej. Pago de luz o 2 leches caducadas" required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Monto ($) *</label>
-                        <input type="number" step="0.01" min="0.01" name="monto" class="form-control form-control-sm" required>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold mb-1" style="color: #1E281F;">Monto ($) *</label>
+                        <input type="number" step="0.01" min="0.01" name="monto" class="form-control form-control-sm noria-input py-2" required>
                     </div>
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-danger btn-sm fw-bold">Guardar Salida</button>
+                        <button type="submit" class="btn btn-danger py-2 fw-bold rounded-3">
+                            <i class="bi bi-save me-1"></i>Guardar Salida
+                        </button>
                     </div>
                 </form>
             </div>
@@ -83,88 +220,49 @@
     </div>
 
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-bold">Historial de Gastos, Mermas y Pérdidas</div>
+        <div class="pos-inventory-card h-100">
+            <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0" style="color: #1E281F;">
+                    <i class="bi bi-clock-history me-2" style="color: #5C725D;"></i>Historial de Gastos, Mermas y Pérdidas
+                </h6>
+                <span class="badge rounded-pill" style="background-color: #EEF2ED; color: #1E281F;">
+                    {{ registros_gastos|length }} {{ 'registro' if registros_gastos|length == 1 else 'registros' }}
+                </span>
+            </div>
             <div class="table-responsive bg-white">
                 <table class="table table-hover table-sm align-middle mb-0">
-                    <thead class="table-dark">
+                    <thead class="pos-table-thead">
                         <tr>
-                            <th>Fecha</th>
+                            <th class="ps-3">Fecha</th>
                             <th>Tipo</th>
                             <th>Concepto</th>
                             <th>Registró</th>
-                            <th class="text-end">Monto</th>
+                            <th class="text-end pe-3">Monto</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for g in registros_gastos %}
                         <tr>
-                            <td class="small text-muted">{{ g.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
+                            <td class="ps-3 small text-muted">{{ g.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</td>
                             <td>
-                                <span class="badge {{ 'text-bg-warning' if g.tipo == 'Merma' else ('text-bg-danger' if g.tipo == 'Perdida' else 'text-bg-secondary') }}">
+                                <span class="badge rounded-pill {{ 'text-bg-warning text-dark' if g.tipo == 'Merma' else ('text-bg-danger' if g.tipo == 'Perdida' else 'text-bg-secondary') }}">
                                     {{ g.tipo }}
                                 </span>
                             </td>
-                            <td>{{ g.concepto }}</td>
+                            <td class="fw-medium" style="color: #1E281F;">{{ g.concepto }}</td>
                             <td class="small text-muted">{{ g.empleado }}</td>
-                            <td class="text-end fw-bold text-danger">-${{ "%.2f"|format(g.monto) }}</td>
+                            <td class="text-end pe-3 fw-bold text-danger">-${{ "%.2f"|format(g.monto) }}</td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Sin gastos ni pérdidas registradas en este periodo.</td>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                <i class="bi bi-check2-circle d-block fs-3 mb-2" style="color: #5C725D;"></i>
+                                Sin gastos ni pérdidas registradas en este periodo.
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Botones de Exportación CSV -->
-<div class="d-flex flex-wrap gap-2 mb-3">
-    <a href="{{ url_for('exportar_ventas_csv') }}" class="btn btn-sm btn-outline-success">
-        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Exportar Ventas (CSV)
-    </a>
-    <a href="{{ url_for('exportar_inventario_csv') }}" class="btn btn-sm btn-outline-dark">
-        <i class="bi bi-box-seam me-1"></i> Exportar Inventario (CSV)
-    </a>
-</div>
-
-<!-- Alerta de Stock Bajo -->
-{% if stock_bajo_total > 0 %}
-<div class="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between" role="alert">
-    <div>
-        <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Alerta de Stock Bajo ({{ stock_bajo_total }}):</strong>
-        {% for item in stock_bajo_lista[:5] %}
-            <span class="badge bg-dark ms-1">{{ item.nombre }} ({{ item.stock_actual }})</span>
-        {% endfor %}
-    </div>
-</div>
-{% endif %}
-<!-- Gráficas Financieras -->
-<div class="row g-4 my-3">
-    <div class="col-lg-8">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="fw-bold mb-3">Ventas de los últimos 7 días ($)</h6>
-                <canvas id="graficaVentasDia" height="110"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-lg-4">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-body">
-                <h6 class="fw-bold mb-3">Ingresos por método de pago</h6>
-                <canvas id="graficaMetodos"></canvas>
-            </div>
-        </div>
-    </div>
-    <div class="col-12">
-        <div class="card border-0 shadow-sm">
-            <div class="card-body">
-                <h6 class="fw-bold mb-3">Top 5 productos más vendidos (unidades)</h6>
-                <canvas id="graficaTopProductos" height="75"></canvas>
             </div>
         </div>
     </div>
@@ -177,22 +275,60 @@ document.addEventListener("DOMContentLoaded", async () => {
         const res = await fetch("{{ url_for('pos_finanzas_datos') }}");
         const data = await res.json();
 
+        const tooltipBase = {
+            backgroundColor: "#1E281F",
+            titleColor: "#E6CCA8",
+            bodyColor: "#FAF7F2",
+            borderColor: "rgba(230, 204, 168, 0.25)",
+            borderWidth: 1,
+            padding: 12,
+            cornerRadius: 10,
+            displayColors: true
+        };
+
+        const gridColor = "rgba(30, 40, 31, 0.07)";
+        const tickColor = "#5C655D";
+
         // 1. Ventas por día
         new Chart(document.getElementById("graficaVentasDia"), {
             type: "bar",
             data: {
                 labels: data.dias,
                 datasets: [{
-                    label: "Ventas ($)",
+                    label: "Ventas",
                     data: data.totales_dia,
                     backgroundColor: "#2B3A2C",
-                    borderRadius: 6
+                    hoverBackgroundColor: "#5C725D",
+                    borderRadius: 8,
+                    maxBarThickness: 44
                 }]
             },
             options: {
                 responsive: true,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true } }
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        ...tooltipBase,
+                        callbacks: {
+                            label: (ctx) => ` $${Number(ctx.parsed.y || 0).toFixed(2)} MXN`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: tickColor, font: { weight: "600" } }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: gridColor },
+                        ticks: {
+                            color: tickColor,
+                            callback: (val) => `$${val}`
+                        }
+                    }
+                }
             }
         });
 
@@ -203,10 +339,35 @@ document.addEventListener("DOMContentLoaded", async () => {
                 labels: data.metodos,
                 datasets: [{
                     data: data.totales_metodo,
-                    backgroundColor: ["#2B3A2C", "#5C725D", "#C8B89D", "#8C5A3C", "#4A5568"]
+                    backgroundColor: ["#1E281F", "#5C725D", "#C8B89D", "#B08456", "#869887"],
+                    borderColor: "#FFFFFF",
+                    borderWidth: 3,
+                    hoverOffset: 6
                 }]
             },
-            options: { responsive: true }
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "66%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            usePointStyle: true,
+                            pointStyle: "circle",
+                            padding: 16,
+                            color: "#1E281F",
+                            font: { size: 12, weight: "600" }
+                        }
+                    },
+                    tooltip: {
+                        ...tooltipBase,
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.label}: $${Number(ctx.parsed || 0).toFixed(2)} MXN`
+                        }
+                    }
+                }
+            }
         });
 
         // 3. Top 5 productos
@@ -218,14 +379,35 @@ document.addEventListener("DOMContentLoaded", async () => {
                     label: "Unidades vendidas",
                     data: data.top_unidades,
                     backgroundColor: "#5C725D",
-                    borderRadius: 6
+                    hoverBackgroundColor: "#2B3A2C",
+                    borderRadius: 8,
+                    maxBarThickness: 28
                 }]
             },
             options: {
                 indexAxis: "y",
                 responsive: true,
-                plugins: { legend: { display: false } },
-                scales: { x: { beginAtZero: true } }
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        ...tooltipBase,
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.parsed.x} unidades`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        grid: { color: gridColor },
+                        ticks: { color: tickColor }
+                    },
+                    y: {
+                        grid: { display: false },
+                        ticks: { color: "#1E281F", font: { weight: "600" } }
+                    }
+                }
             }
         });
     } catch (err) {

@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+{% from 'tienda/_macros.html' import cat_icon, cat_theme %}
+
+{% block title %}Catálogo de Productos | NÓRIA{% endblock %}
+
+{% block main_content %}
+<!-- 1. ENCABEZADO FULL-WIDTH (VERDE BOSQUE #1E281F) -->
+<section class="band-forest page-header-band">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-4">
+            <div class="reveal-up">
+                <span class="hero-eyebrow mb-3">
+                    <i class="bi bi-lightning-charge-fill"></i>
+                    Pedidos Express en minutos
+                </span>
+                <h1 class="section-heading-editorial mb-2">Catálogo de Productos</h1>
+                <p class="mb-0" style="color: rgba(250, 247, 242, 0.8); max-width: 560px;">
+                    Filtra por categoría o busca lo que necesitas. Agrega a tu Canasta Express y pasa a recoger sin filas.
+                </p>
+            </div>
+
+            <div class="reveal-up" data-delay="100">
+                <button type="button" class="canasta-trigger-btn" data-canasta-open>
+                    <i class="bi bi-bag-check-fill" style="color: #E6CCA8;"></i>
+                    <span>Tu Canasta Express</span>
+                    <span class="badge rounded-pill px-2 py-1" style="background-color: #FAF7F2; color: #1E281F;">
+                        {{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }}
+                    </span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. BUSCADOR Y FILTROS FULL-WIDTH (BLANCO #FFFFFF) -->
+<section class="band-white py-4 border-bottom" style="border-color: rgba(30, 40, 31, 0.08) !important;">
+    <div class="container">
+        <div class="row g-3 align-items-center mb-3">
+            <div class="col-lg-9">
+                <form method="GET" action="{{ url_for('catalogo') }}">
+                    {% if categoria_activa %}
+                    <input type="hidden" name="categoria" value="{{ categoria_activa }}">
+                    {% endif %}
+                    <div class="noria-search-elevated d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2">
+                        <div class="d-flex align-items-center flex-grow-1 gap-2 ps-1">
+                            <span class="search-icon-badge">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input type="text" name="q" value="{{ busqueda or '' }}"
+                                   class="form-control py-2"
+                                   placeholder="Buscar productos en NÓRIA (ej. leche, refresco, botanas, limpieza)...">
+                        </div>
+                        <button type="submit" class="btn btn-noria-oliva px-4 py-2 flex-shrink-0">
+                            <i class="bi bi-search me-1"></i>Buscar
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="col-lg-3 text-lg-end">
+                <span class="badge rounded-pill px-3 py-2 fw-bold"
+                      style="background-color: #EEF2ED; color: #1E281F; border: 1px solid rgba(92, 114, 93, 0.25);">
+                    <i class="bi bi-box-seam me-1" style="color: #5C725D;"></i>
+                    {{ productos|length }} {{ 'producto disponible' if productos|length == 1 else 'productos disponibles' }}
+                </span>
+            </div>
+        </div>
+
+        <div class="cat-scroll-strip" aria-label="Filtrar por categoría">
+            <a href="{{ url_for('catalogo', q=busqueda) if busqueda else url_for('catalogo') }}"
+               class="cat-pill {{ 'active' if not categoria_activa else '' }}">
+                <i class="bi bi-grid-fill"></i>
+                <span>Todos</span>
+            </a>
+            {% for cat in categorias %}
+            <a href="{{ url_for('catalogo', categoria=cat.id_categoria, q=busqueda) if busqueda else url_for('catalogo', categoria=cat.id_categoria) }}"
+               class="cat-pill {{ 'active' if categoria_activa == cat.id_categoria else '' }}">
+                <i class="bi {{ cat_icon(cat.nombre) }}"></i>
+                <span>{{ cat.nombre }}</span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 3. GRID ABIERTO DE PRODUCTOS FULL-WIDTH (MARFIL #F7F5F0) -->
+<section class="band-ivory band-space">
+    <div class="container">
+        {% if items_carrito %}
+        <div class="pilar-card p-3 p-md-4 mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 reveal-fade"
+             style="background: linear-gradient(90deg, #FFFFFF 0%, #EEF2ED 100%);">
+            <div class="d-flex align-items-center gap-3">
+                <span class="icon-circle-noria">
+                    <i class="bi bi-bag-check-fill"></i>
+                </span>
+                <div>
+                    <div class="fw-bold" style="color: #1E281F;">
+                        Tu Canasta Express tiene {{ items_carrito|length }} {{ 'producto' if items_carrito|length == 1 else 'productos' }}
+                    </div>
+                    <div class="small text-muted">
+                        Total estimado: <strong style="color: #1E281F;">${{ "%.2f"|format(total_carrito) }}</strong>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-noria-oliva px-4 py-2" data-canasta-open>
+                <i class="bi bi-bag-check me-2"></i>Abrir Canasta y Confirmar
+            </button>
+        </div>
+        {% endif %}
+
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-3 g-lg-4">
+            {% for p in productos %}
+            {% set icono_cat = cat_icon(p.categoria) %}
+            {% set tema_cat = cat_theme(p.categoria) %}
+            <div class="col reveal-up" data-delay="{{ (loop.index0 % 4) * 70 }}">
+                <article class="card card-producto-noria h-100">
+                    <div class="producto-img-wrap">
+                        <span class="badge-float-cat" title="{{ p.categoria }}">
+                            <i class="bi {{ icono_cat }}"></i>
+                            <span>{{ p.categoria }}</span>
+                        </span>
+                        <span class="badge-float-stock" title="Stock disponible">
+                            <span class="stock-dot {{ 'stock-dot-low' if p.stock_actual <= 5 else '' }}"></span>
+                            <span>{{ "%.0f"|format(p.stock_actual) if p.stock_actual == p.stock_actual|int else p.stock_actual }} disp.</span>
+                        </span>
+
+                        {% if p.imagen_url %}
+                        <img src="{{ p.imagen_url }}" class="producto-img" alt="{{ p.nombre }}"
+                             loading="lazy" decoding="async"
+                             onerror="noriaHandleImgError(this)">
+                        {% endif %}
+
+                        <div class="producto-placeholder {{ tema_cat }} {{ 'd-none' if p.imagen_url else '' }}"
+                             aria-hidden="{{ 'true' if p.imagen_url else 'false' }}">
+                            <div class="producto-placeholder-emblem">
+                                <i class="bi {{ icono_cat }}"></i>
+                            </div>
+                            <div class="producto-placeholder-brand">NÓRIA.</div>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-2 p-sm-3 d-flex flex-column bg-white">
+                        <h3 class="producto-titulo mb-1">{{ p.nombre }}</h3>
+                        {% if p.descripcion %}
+                        <p class="producto-desc mb-2 flex-grow-1">{{ p.descripcion }}</p>
+                        {% else %}
+                        <div class="flex-grow-1"></div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-baseline mt-1 mb-2 pt-2"
+                             style="border-top: 1px solid rgba(30, 40, 31, 0.07);">
+                            <span class="precio-noria">${{ "%.2f"|format(p.precio_venta) }}</span>
+                            <span class="text-muted d-none d-sm-inline" style="font-size: 0.7rem; font-weight: 600;">MXN</span>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('carrito_agregar', id_producto=p.id_producto) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="cantidad" value="1" min="1"
+                                       max="{{ p.stock_actual|int }}"
+                                       aria-label="Cantidad de {{ p.nombre }}"
+                                       class="form-control qty-input-noria">
+                                <button type="submit" class="btn btn-agregar-noria flex-grow-1 py-2">
+                                    <i class="bi bi-plus-lg me-1"></i>Agregar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="pilar-card p-5 text-center reveal-fade">
+                    <div class="icon-circle-noria mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.6rem;">
+                        <i class="bi bi-search"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2" style="color: #1E281F;">Sin resultados disponibles</h4>
+                    <p class="text-muted mb-3">
+                        No encontramos productos con ese filtro. Prueba otra búsqueda o vuelve a ver todo el surtido.
+                    </p>
+                    <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2">Ver todos los productos</a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- BOTÓN FLOTANTE CANASTA EXPRESS -->
+<button type="button" class="canasta-trigger-btn canasta-fab" data-canasta-open aria-label="Abrir Canasta Express">
+    <i class="bi bi-bag-check-fill" style="color: #E6CCA8;"></i>
+    <span class="d-none d-sm-inline">Canasta</span>
+    <span class="badge rounded-pill px-2 py-1" style="background-color: #FAF7F2; color: #1E281F;">
+        {{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }}
+    </span>
+</button>
+
+<!-- DRAWER DESLIZABLE SUAVE: CANASTA EXPRESS -->
+<div id="canastaBackdrop" class="canasta-backdrop" aria-hidden="true"></div>
+<aside id="canastaDrawer" class="canasta-drawer" role="dialog" aria-modal="true" aria-labelledby="canastaDrawerTitle" aria-hidden="true">
+    <div class="canasta-drawer-header d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-bag-check-fill fs-5" style="color: #E6CCA8;"></i>
+            <div>
+                <h5 id="canastaDrawerTitle" class="mb-0 fw-bold text-white font-serif-noria">Tu Canasta Express</h5>
+                <small style="color: rgba(250, 247, 242, 0.72);">
+                    {{ items_carrito|length }} {{ 'artículo' if items_carrito|length == 1 else 'artículos' }} seleccionados
+                </small>
+            </div>
+        </div>
+        <button type="button" id="canastaCloseBtn" class="btn btn-sm btn-noria-outline-light px-2 py-1" aria-label="Cerrar canasta">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <div class="canasta-drawer-body">
+        {% if items_carrito %}
+        <ul class="list-group list-group-flush mb-3">
+            {% for item in items_carrito %}
+            <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-2"
+                style="border-color: rgba(30, 40, 31, 0.08);">
+                <div class="min-w-0">
+                    <div class="small fw-bold text-truncate" style="color: #1E281F;">{{ item.nombre }}</div>
+                    <small class="text-muted">
+                        {{ "%.0f"|format(item.cantidad) if item.cantidad == item.cantidad|int else item.cantidad }}
+                        × ${{ "%.2f"|format(item.precio_venta) }}
+                    </small>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <span class="small fw-bold" style="color: #1E281F;">${{ "%.2f"|format(item.subtotal) }}</span>
+                    <form method="POST" action="{{ url_for('carrito_quitar', id_producto=item.id_producto) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-quitar-item" title="Quitar" aria-label="Quitar {{ item.nombre }}">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </form>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+
+        <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-4">
+            <span class="fw-bold" style="color: #1E281F;">Total estimado</span>
+            <span class="fs-4 fw-bold" style="color: #1E281F;">${{ "%.2f"|format(total_carrito) }}</span>
+        </div>
+
+        <form method="POST" action="{{ url_for('confirmar_pedido_express') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Tu nombre *</label>
+                <input type="text" name="cliente_express" class="form-control noria-input py-2"
+                       placeholder="Ej. María López" required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Teléfono / WhatsApp *</label>
+                <input type="tel" name="telefono_express" class="form-control noria-input py-2"
+                       placeholder="10 dígitos" required>
+            </div>
+            <div class="d-grid">
+                <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
+                    <i class="bi bi-check2-circle me-2"></i>Confirmar Pedido Express
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <div class="text-center py-5 px-3">
+            <div class="icon-circle-noria mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.7rem;">
+                <i class="bi bi-basket2"></i>
+            </div>
+            <h6 class="fw-bold mb-2" style="color: #1E281F;">Tu canasta está vacía</h6>
+            <p class="small text-muted mb-4">
+                Agrega productos del catálogo para apartar tu pedido y recogerlo en minutos sin filas.
+            </p>
+            <button type="button" class="btn btn-noria-outline-dark px-4 py-2" data-canasta-close>
+                Seguir explorando
+            </button>
+        </div>
+        {% endif %}
+    </div>
+</aside>
+
+{% include 'tienda/_asistente.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const drawer = document.getElementById('canastaDrawer');
+    const backdrop = document.getElementById('canastaBackdrop');
+    const closeBtn = document.getElementById('canastaCloseBtn');
+    const openTriggers = document.querySelectorAll('[data-canasta-open]');
+    const closeTriggers = document.querySelectorAll('[data-canasta-close]');
+
+    function openCanasta() {
+        drawer.classList.add('is-open');
+        backdrop.classList.add('is-open');
+        drawer.setAttribute('aria-hidden', 'false');
+        backdrop.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeCanasta() {
+        drawer.classList.remove('is-open');
+        backdrop.classList.remove('is-open');
+        drawer.setAttribute('aria-hidden', 'true');
+        backdrop.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+    }
+
+    openTriggers.forEach((btn) => btn.addEventListener('click', openCanasta));
+    closeTriggers.forEach((btn) => btn.addEventListener('click', closeCanasta));
+    if (closeBtn) closeBtn.addEventListener('click', closeCanasta);
+    if (backdrop) backdrop.addEventListener('click', closeCanasta);
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && drawer.classList.contains('is-open')) {
+            closeCanasta();
+        }
+    });
+})();
+</script>
+{% endblock %}

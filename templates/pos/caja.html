@@ -2,89 +2,169 @@
 {% block title %}Caja POS | NÓRIA{% endblock %}
 
 {% block content %}
-<div class="row g-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold mb-0" style="color: #1E281F;">
+            <i class="bi bi-upc-scan me-2" style="color: #5C725D;"></i>Caja POS de Mostrador
+        </h4>
+        <div class="small text-muted">Escaneo rápido, filtro instantáneo y cobro ágil</div>
+    </div>
+    <div class="d-none d-md-flex flex-wrap align-items-center gap-3">
+        <span class="pos-kbd-hint"><kbd>F2</kbd> Escáner</span>
+        <span class="pos-kbd-hint"><kbd>F3</kbd> Filtrar tabla</span>
+        {% if items_ticket %}
+        <span class="pos-kbd-hint"><kbd>F4</kbd> Recibido $</span>
+        {% endif %}
+        <span class="pos-kbd-hint"><kbd>Esc</kbd> Limpiar filtro</span>
+    </div>
+</div>
+
+<div class="row g-4 align-items-start">
+    <!-- Columna Izquierda: Escáner + Tabla de Inventario con Buscador en Vivo -->
     <div class="col-lg-7">
-        <div class="card border-warning mb-3 shadow-sm">
-            <div class="card-body bg-white">
-                <form method="POST" action="{{ url_for('pos_caja_agregar') }}" class="row g-2">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="col-md-7">
-                        <label class="form-label small fw-semibold mb-1">
-                            <i class="bi bi-upc-scan me-1"></i>Código de barras o nombre del producto
-                        </label>
-                        <input type="text" name="termino" class="form-control form-control-lg"
-                               placeholder="Escanea o escribe aquí..." autofocus required>
+        <!-- Tarjeta de Escaneo / Agregado Rápido -->
+        <div class="pos-scanner-card p-3 p-md-4 mb-4">
+            <form method="POST" action="{{ url_for('pos_caja_agregar') }}" class="row g-2 align-items-end">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-12 col-md-7">
+                    <label for="inputTerminoCaja" class="form-label small fw-bold mb-1" style="color: #1E281F;">
+                        <i class="bi bi-upc-scan me-1" style="color: #5C725D;"></i>Código de barras o nombre del producto
+                    </label>
+                    <div class="input-group input-group-lg">
+                        <span class="input-group-text bg-light border-end-0">
+                            <i class="bi bi-search" style="color: #5C725D;"></i>
+                        </span>
+                        <input type="text" id="inputTerminoCaja" name="termino"
+                               class="form-control border-start-0"
+                               placeholder="Escanea código o escribe y presiona Enter..."
+                               autocomplete="off" autofocus required>
                     </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold mb-1">Cant.</label>
-                        <input type="number" name="cantidad" value="1" step="0.25" min="0.25" class="form-control form-control-lg">
-                    </div>
-                    <div class="col-md-3 d-grid align-items-end">
-                        <button type="submit" class="btn btn-noria-oliva btn-lg">
-                            <i class="bi bi-plus-lg"></i> Agregar
-                        </button>
-                    </div>
-                </form>
-            </div>
+                </div>
+                <div class="col-5 col-md-2">
+                    <label for="inputCantidadCaja" class="form-label small fw-bold mb-1" style="color: #1E281F;">Cant.</label>
+                    <input type="number" id="inputCantidadCaja" name="cantidad" value="1"
+                           step="0.25" min="0.25" class="form-control form-control-lg text-center fw-bold">
+                </div>
+                <div class="col-7 col-md-3 d-grid">
+                    <button type="submit" class="btn btn-noria-oliva btn-lg">
+                        <i class="bi bi-plus-lg me-1"></i>Agregar
+                    </button>
+                </div>
+            </form>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-bold">
-                Artículos en Inventario (Clic rápido para agregar 1 unidad)
+        <!-- Tabla de Artículos con Buscador en Vivo JS -->
+        <div class="pos-inventory-card">
+            <div class="p-3 bg-white border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fw-bold" style="color: #1E281F;">
+                        <i class="bi bi-box-seam me-1" style="color: #5C725D;"></i>Artículos en Inventario
+                    </span>
+                    <span id="contadorFiltroInventario" class="badge rounded-pill"
+                          style="background-color: #EEF2ED; color: #1E281F;">
+                        {{ productos|length }} de {{ productos|length }}
+                    </span>
+                </div>
+
+                <div class="input-group input-group-sm" style="max-width: 280px;">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-funnel" style="color: #5C725D;"></i>
+                    </span>
+                    <input type="text" id="filtroInventarioCaja"
+                           class="form-control border-start-0 border-end-0"
+                           placeholder="Filtrar en vivo (nombre o CB)..."
+                           autocomplete="off" aria-label="Filtrar inventario en vivo">
+                    <button type="button" id="btnLimpiarFiltro"
+                            class="btn btn-outline-secondary border-start-0 d-none"
+                            title="Limpiar filtro" aria-label="Limpiar filtro">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </div>
             </div>
-            <div class="table-responsive bg-white" style="max-height: 420px;">
-                <table class="table table-hover table-sm align-middle mb-0">
-                    <thead class="table-dark sticky-top">
+
+            <div class="table-responsive bg-white" style="max-height: 460px;">
+                <table class="table table-hover table-sm align-middle mb-0" id="tablaInventarioCaja">
+                    <thead class="pos-table-thead sticky-top">
                         <tr>
-                            <th>Código</th>
+                            <th class="ps-3">Código</th>
                             <th>Producto</th>
                             <th class="text-end">Precio</th>
                             <th class="text-center">Stock</th>
-                            <th></th>
+                            <th class="text-end pe-3">Acción</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for p in productos %}
-                        <tr>
-                            <td><small class="text-muted">{{ p.codigo_barras or 'S/C' }}</small></td>
-                            <td class="fw-medium">{{ p.nombre }}</td>
-                            <td class="text-end fw-bold">${{ "%.2f"|format(p.precio_venta) }}</td>
-                            <td class="text-center">{{ p.stock_actual|cant }}</td>
-                            <td class="text-end">
+                        <tr class="fila-producto-caja"
+                            data-codigo="{{ (p.codigo_barras or '')|lower }}"
+                            data-nombre="{{ p.nombre|lower }}">
+                            <td class="ps-3">
+                                <small class="text-muted font-monospace">{{ p.codigo_barras or 'S/C' }}</small>
+                            </td>
+                            <td class="fw-semibold" style="color: #1E281F;">{{ p.nombre }}</td>
+                            <td class="text-end fw-bold" style="color: #2B3A2C;">${{ "%.2f"|format(p.precio_venta) }}</td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill {{ 'text-bg-warning text-dark' if p.stock_actual <= 5 else '' }}"
+                                      {% if p.stock_actual > 5 %}style="background-color: #EEF2ED; color: #1E281F;"{% endif %}>
+                                    {{ p.stock_actual|cant }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-3">
                                 <form method="POST" action="{{ url_for('pos_caja_agregar') }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="termino" value="{{ p.id_producto }}">
                                     <input type="hidden" name="cantidad" value="1">
-                                    <button type="submit" class="btn btn-sm btn-noria-arena">+1</button>
+                                    <button type="submit" class="btn btn-sm btn-noria-arena px-2 fw-bold" title="Agregar 1 unidad">
+                                        <i class="bi bi-plus-lg"></i>1
+                                    </button>
                                 </form>
                             </td>
                         </tr>
                         {% endfor %}
+                        <tr id="filaSinResultados" class="d-none">
+                            <td colspan="5" class="text-center text-muted py-4">
+                                <i class="bi bi-search d-block fs-4 mb-1" style="color: #5C725D;"></i>
+                                No se encontraron productos con ese filtro.
+                            </td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
 
+    <!-- Columna Derecha: Ticket de Mostrador Mejorado -->
     <div class="col-lg-5">
-        <div class="card border-0 shadow-sm overflow-hidden">
-            <div class="card-header text-white fw-bold d-flex justify-content-between align-items-center" style="background-color: #2B3A2C;">
-                <span><i class="bi bi-receipt me-2"></i>Ticket de Mostrador</span>
+        <div class="pos-ticket-card sticky-lg-top" style="top: 5.25rem;">
+            <div class="pos-ticket-header d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-receipt-cutoff fs-5" style="color: #E6CCA8;"></i>
+                    <div>
+                        <div class="fw-bold lh-sm">Ticket de Mostrador</div>
+                        <small style="color: rgba(250, 247, 242, 0.72);">
+                            {{ items_ticket|length }} {{ 'artículo' if items_ticket|length == 1 else 'artículos' }} en venta
+                        </small>
+                    </div>
+                </div>
                 {% if items_ticket %}
                 <form method="POST" action="{{ url_for('pos_caja_vaciar') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn btn-sm btn-outline-light py-0">Limpiar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-outline-light px-3 py-1">
+                        <i class="bi bi-trash3 me-1"></i>Limpiar
+                    </button>
                 </form>
                 {% endif %}
             </div>
-            <div class="card-body bg-white">
+
+            <div class="p-3 p-md-4 bg-white">
                 {% if items_ticket %}
-                    <div class="table-responsive mb-3">
-                        <table class="table table-sm align-middle">
-                            <thead>
+                    <!-- Lista de artículos en el ticket -->
+                    <div class="table-responsive mb-3" style="max-height: 260px;">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="small text-muted border-bottom">
                                 <tr>
                                     <th>Artículo</th>
-                                    <th class="text-center">Cant.</th>
+                                    <th class="text-center">Cantidad</th>
                                     <th class="text-end">Subtotal</th>
                                     <th></th>
                                 </tr>
@@ -93,16 +173,36 @@
                                 {% for item in items_ticket %}
                                 <tr>
                                     <td>
-                                        <div class="fw-medium">{{ item.nombre }}</div>
+                                        <div class="fw-semibold small" style="color: #1E281F;">{{ item.nombre }}</div>
                                         <small class="text-muted">${{ "%.2f"|format(item.precio_venta) }} c/u</small>
                                     </td>
-                                    <td class="text-center">{{ item.cantidad|cant }}</td>
-                                    <td class="text-end fw-bold">${{ "%.2f"|format(item.subtotal) }}</td>
+                                    <td class="text-center">
+                                        <div class="d-inline-flex align-items-center gap-1">
+                                            <form method="POST" action="{{ url_for('pos_caja_restar', id_producto=item.id_producto) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="pos-qty-btn" title="Restar 1" aria-label="Restar 1 de {{ item.nombre }}">
+                                                    <i class="bi bi-dash"></i>
+                                                </button>
+                                            </form>
+                                            <span class="fw-bold px-1" style="min-width: 26px; color: #1E281F;">{{ item.cantidad|cant }}</span>
+                                            <form method="POST" action="{{ url_for('pos_caja_agregar') }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <input type="hidden" name="termino" value="{{ item.id_producto }}">
+                                                <input type="hidden" name="cantidad" value="1">
+                                                <button type="submit" class="pos-qty-btn" title="Sumar 1" aria-label="Sumar 1 de {{ item.nombre }}">
+                                                    <i class="bi bi-plus"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                    <td class="text-end fw-bold small" style="color: #1E281F;">
+                                        ${{ "%.2f"|format(item.subtotal) }}
+                                    </td>
                                     <td class="text-end">
                                         <form method="POST" action="{{ url_for('pos_caja_eliminar', id_producto=item.id_producto) }}">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1">
-                                                <i class="bi bi-x"></i>
+                                            <button type="submit" class="pos-delete-btn" title="Eliminar artículo" aria-label="Eliminar {{ item.nombre }}">
+                                                <i class="bi bi-trash3"></i>
                                             </button>
                                         </form>
                                     </td>
@@ -112,16 +212,27 @@
                         </table>
                     </div>
 
-                    <div class="total-box-noria p-3 mb-3 d-flex justify-content-between align-items-center">
-                        <span class="fs-5 fw-semibold">TOTAL A COBRAR:</span>
-                        <span class="display-6 fw-bold" style="color: #2B3A2C;">${{ "%.2f"|format(total_ticket) }}</span>
+                    <!-- Total Grande y Destacado -->
+                    <div class="pos-total-hero mb-3 d-flex justify-content-between align-items-center"
+                         id="posTotalHero" data-total="{{ '%.2f'|format(total_ticket) }}">
+                        <div>
+                            <div class="small text-uppercase fw-bold" style="color: #E6CCA8; letter-spacing: 0.1em; font-size: 0.72rem;">
+                                Total a cobrar
+                            </div>
+                            <div class="small" style="color: rgba(250, 247, 242, 0.72);">MXN · IVA incluido</div>
+                        </div>
+                        <div class="pos-total-amount">${{ "%.2f"|format(total_ticket) }}</div>
                     </div>
 
-                    <form method="POST" action="{{ url_for('pos_caja_cobrar') }}">
+                    <!-- Formulario de Cobro -->
+                    <form method="POST" action="{{ url_for('pos_caja_cobrar') }}" id="formCobrarPos">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Método de Pago</label>
-                            <select name="metodo_pago" id="selectMetodoPago" class="form-select" onchange="toggleAfiliado()">
+
+                        <div class="mb-3">
+                            <label for="selectMetodoPago" class="form-label small fw-bold mb-1" style="color: #1E281F;">
+                                Método de Pago
+                            </label>
+                            <select name="metodo_pago" id="selectMetodoPago" class="form-select noria-input fw-semibold" onchange="toggleMetodoPago()">
                                 <option value="Efectivo">Efectivo</option>
                                 <option value="Transferencia">Transferencia</option>
                                 <option value="Tarjeta">Tarjeta</option>
@@ -129,9 +240,43 @@
                             </select>
                         </div>
 
+                        <!-- Calculadora de Cambio en Tiempo Real (Solo Efectivo, frontend) -->
+                        <div class="pos-cash-box mb-3" id="bloqueEfectivo">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <label for="inputRecibido" class="form-label small fw-bold mb-0" style="color: #1E281F;">
+                                    <i class="bi bi-cash-stack me-1" style="color: #5C725D;"></i>Recibido $
+                                </label>
+                                <span class="small text-muted" style="font-size: 0.72rem;">Cálculo en tiempo real</span>
+                            </div>
+
+                            <div class="input-group mb-2">
+                                <span class="input-group-text bg-white fw-bold" style="color: #1E281F;">$</span>
+                                <input type="number" id="inputRecibido" step="0.50" min="0"
+                                       class="form-control form-control-lg fw-bold"
+                                       placeholder="0.00" autocomplete="off">
+                                <button type="button" id="btnLimpiarRecibido" class="btn btn-outline-secondary" title="Limpiar monto">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                <button type="button" class="pos-bill-chip" data-bill="exact">Exacto</button>
+                                <button type="button" class="pos-bill-chip" data-bill="50">$50</button>
+                                <button type="button" class="pos-bill-chip" data-bill="100">$100</button>
+                                <button type="button" class="pos-bill-chip" data-bill="200">$200</button>
+                                <button type="button" class="pos-bill-chip" data-bill="500">$500</button>
+                            </div>
+
+                            <div id="bloqueCambio" class="pos-change-display pos-change-neutral d-flex justify-content-between align-items-center">
+                                <span id="cambioLabel" class="small fw-semibold">Ingresa el monto recibido</span>
+                                <span id="cambioValor" class="fs-5 fw-bold">—</span>
+                            </div>
+                        </div>
+
+                        <!-- Selector de Afiliado (Solo Crédito) -->
                         <div class="mb-3 d-none" id="bloqueAfiliado">
-                            <label class="form-label small fw-semibold">Seleccionar Afiliado *</label>
-                            <select name="id_afiliado" class="form-select">
+                            <label class="form-label small fw-bold mb-1" style="color: #1E281F;">Seleccionar Afiliado *</label>
+                            <select name="id_afiliado" class="form-select noria-input">
                                 <option value="">-- Elige un cliente afiliado --</option>
                                 {% for af in afiliados %}
                                     {% set disp = af.limite_credito - af.saldo_deudor %}
@@ -143,30 +288,206 @@
                         </div>
 
                         <div class="d-grid">
-                            <button type="submit" class="btn btn-success btn-lg fw-bold">
-                                <i class="bi bi-cash-coin me-2"></i>Cobrar y Cerrar Venta
+                            <button type="submit" class="btn btn-noria-oliva btn-lg py-3 fw-bold">
+                                <i class="bi bi-cash-coin me-2" style="color: #E6CCA8;"></i>Cobrar y Cerrar Venta
                             </button>
                         </div>
                     </form>
                 {% else %}
-                    <p class="text-muted text-center my-5">
-                        Escanea un código de barras o selecciona un artículo de la lista para iniciar el cobro.
-                    </p>
+                    <div class="text-center py-5 px-3">
+                        <div class="icon-circle-noria mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.6rem;">
+                            <i class="bi bi-upc-scan"></i>
+                        </div>
+                        <h6 class="fw-bold mb-1" style="color: #1E281F;">Listo para cobrar</h6>
+                        <p class="text-muted small mb-0">
+                            Escanea un código de barras o haz clic en <strong>+1</strong> en cualquier artículo del inventario para iniciar el ticket.
+                        </p>
+                    </div>
                 {% endif %}
             </div>
         </div>
     </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
 <script>
-function toggleAfiliado() {
-    const metodo = document.getElementById('selectMetodoPago').value;
-    const bloque = document.getElementById('bloqueAfiliado');
-    if (metodo === 'Credito') {
-        bloque.classList.remove('d-none');
-    } else {
-        bloque.classList.add('d-none');
+function toggleMetodoPago() {
+    const select = document.getElementById('selectMetodoPago');
+    if (!select) return;
+    const metodo = select.value;
+    const bloqueAfiliado = document.getElementById('bloqueAfiliado');
+    const bloqueEfectivo = document.getElementById('bloqueEfectivo');
+
+    if (bloqueAfiliado) {
+        bloqueAfiliado.classList.toggle('d-none', metodo !== 'Credito');
+    }
+    if (bloqueEfectivo) {
+        bloqueEfectivo.classList.toggle('d-none', metodo !== 'Efectivo');
     }
 }
+
+(function () {
+    const inputTermino = document.getElementById('inputTerminoCaja');
+    const inputFiltro = document.getElementById('filtroInventarioCaja');
+    const btnLimpiarFiltro = document.getElementById('btnLimpiarFiltro');
+    const contadorFiltro = document.getElementById('contadorFiltroInventario');
+    const filas = Array.from(document.querySelectorAll('.fila-producto-caja'));
+    const filaSinResultados = document.getElementById('filaSinResultados');
+    const totalProductos = filas.length;
+
+    // 1. Enfoque automático al cargar y al volver del historial/POST
+    function enfocarEscaner() {
+        if (inputTermino) {
+            inputTermino.focus();
+            inputTermino.select();
+        }
+    }
+    enfocarEscaner();
+    window.addEventListener('pageshow', enfocarEscaner);
+
+    // 2. Filtro en vivo sobre la tabla de inventario (sin recargar)
+    function normalizar(texto) {
+        return (texto || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+    }
+
+    function aplicarFiltroTabla(consulta) {
+        const q = normalizar(consulta);
+        let visibles = 0;
+
+        filas.forEach((fila) => {
+            const nombre = normalizar(fila.dataset.nombre);
+            const codigo = normalizar(fila.dataset.codigo);
+            const coincide = !q || nombre.includes(q) || codigo.includes(q);
+            fila.classList.toggle('d-none', !coincide);
+            if (coincide) visibles++;
+        });
+
+        if (filaSinResultados) {
+            filaSinResultados.classList.toggle('d-none', visibles > 0 || totalProductos === 0);
+        }
+        if (contadorFiltro) {
+            contadorFiltro.textContent = `${visibles} de ${totalProductos}`;
+        }
+        if (btnLimpiarFiltro && inputFiltro) {
+            btnLimpiarFiltro.classList.toggle('d-none', !inputFiltro.value.trim());
+        }
+    }
+
+    if (inputFiltro) {
+        inputFiltro.addEventListener('input', () => aplicarFiltroTabla(inputFiltro.value));
+    }
+
+    if (inputTermino) {
+        inputTermino.addEventListener('input', () => {
+            if (!inputFiltro || !inputFiltro.value.trim()) {
+                aplicarFiltroTabla(inputTermino.value);
+            }
+        });
+    }
+
+    if (btnLimpiarFiltro && inputFiltro) {
+        btnLimpiarFiltro.addEventListener('click', () => {
+            inputFiltro.value = '';
+            aplicarFiltroTabla(inputTermino ? inputTermino.value : '');
+            enfocarEscaner();
+        });
+    }
+
+    // 3. Calculadora de cambio en tiempo real (Efectivo)
+    const totalHero = document.getElementById('posTotalHero');
+    const inputRecibido = document.getElementById('inputRecibido');
+    const btnLimpiarRecibido = document.getElementById('btnLimpiarRecibido');
+    const bloqueCambio = document.getElementById('bloqueCambio');
+    const cambioLabel = document.getElementById('cambioLabel');
+    const cambioValor = document.getElementById('cambioValor');
+    const totalCobrar = totalHero ? parseFloat(totalHero.dataset.total || '0') : 0;
+
+    function actualizarCambio() {
+        if (!inputRecibido || !bloqueCambio) return;
+        const raw = inputRecibido.value.trim();
+
+        bloqueCambio.classList.remove('pos-change-neutral', 'pos-change-ok', 'pos-change-warn');
+
+        if (!raw) {
+            bloqueCambio.classList.add('pos-change-neutral');
+            cambioLabel.textContent = 'Ingresa el monto recibido';
+            cambioValor.textContent = '—';
+            return;
+        }
+
+        const recibido = parseFloat(raw);
+        if (isNaN(recibido) || recibido < 0) {
+            bloqueCambio.classList.add('pos-change-neutral');
+            cambioLabel.textContent = 'Monto no válido';
+            cambioValor.textContent = '—';
+            return;
+        }
+
+        const diff = +(recibido - totalCobrar).toFixed(2);
+        if (diff >= 0) {
+            bloqueCambio.classList.add('pos-change-ok');
+            cambioLabel.textContent = 'Cambio a entregar';
+            cambioValor.textContent = `$${diff.toFixed(2)}`;
+        } else {
+            bloqueCambio.classList.add('pos-change-warn');
+            cambioLabel.textContent = 'Falta por cubrir';
+            cambioValor.textContent = `$${Math.abs(diff).toFixed(2)}`;
+        }
+    }
+
+    if (inputRecibido) {
+        inputRecibido.addEventListener('input', actualizarCambio);
+    }
+
+    if (btnLimpiarRecibido && inputRecibido) {
+        btnLimpiarRecibido.addEventListener('click', () => {
+            inputRecibido.value = '';
+            actualizarCambio();
+            inputRecibido.focus();
+        });
+    }
+
+    document.querySelectorAll('.pos-bill-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            if (!inputRecibido) return;
+            const val = chip.dataset.bill;
+            inputRecibido.value = val === 'exact' ? totalCobrar.toFixed(2) : parseFloat(val).toFixed(2);
+            actualizarCambio();
+            inputRecibido.focus();
+        });
+    });
+
+    toggleMetodoPago();
+
+    // 4. Atajos de teclado en mostrador (F2 escáner, F3 filtro, F4 recibido, Esc limpiar)
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'F2') {
+            e.preventDefault();
+            enfocarEscaner();
+        } else if (e.key === 'F3' && inputFiltro) {
+            e.preventDefault();
+            inputFiltro.focus();
+            inputFiltro.select();
+        } else if (e.key === 'F4' && inputRecibido) {
+            const bloqueEfectivo = document.getElementById('bloqueEfectivo');
+            if (bloqueEfectivo && !bloqueEfectivo.classList.contains('d-none')) {
+                e.preventDefault();
+                inputRecibido.focus();
+                inputRecibido.select();
+            }
+        } else if (e.key === 'Escape') {
+            if (inputFiltro && inputFiltro.value) {
+                inputFiltro.value = '';
+                aplicarFiltroTabla('');
+            }
+            enfocarEscaner();
+        }
+    });
+})();
 </script>
 {% endblock %}

@@ -1,0 +1,30 @@
+{%- macro cat_icon(nombre) -%}
+    {%- set n = (nombre or '')|lower -%}
+    {%- if 'bebida' in n or 'refresco' in n or 'jugo' in n or 'agua' in n -%}bi-cup-straw
+    {%- elif 'café' in n or 'cafe' in n or 'té' in n -%}bi-cup-hot
+    {%- elif 'botana' in n or 'snack' in n or 'dulce' in n or 'galleta' in n or 'papa' in n -%}bi-cookie
+    {%- elif 'lácteo' in n or 'lacteo' in n or 'salchichon' in n or 'leche' in n or 'queso' in n or 'huevo' in n -%}bi-egg-fried
+    {%- elif 'limpieza' in n or 'hogar' in n or 'detergente' in n or 'jabón' in n or 'jabon' in n -%}bi-stars
+    {%- elif 'pan' in n or 'reposter' in n or 'tortilla' in n -%}bi-cake2
+    {%- elif 'fruta' in n or 'verdura' in n or 'fresco' in n -%}bi-flower1
+    {%- elif 'abarrote' in n or 'despensa' in n or 'grano' in n or 'conserva' in n -%}bi-basket2
+    {%- elif 'higiene' in n or 'personal' in n or 'salud' in n or 'farmacia' in n -%}bi-heart-pulse
+    {%- elif 'congelado' in n or 'helado' in n or 'hielo' in n -%}bi-snow2
+    {%- else -%}bi-bag-heart
+    {%- endif -%}
+{%- endmacro -%}
+
+{%- macro cat_theme(nombre) -%}
+    {%- set n = (nombre or '')|lower -%}
+    {%- if 'bebida' in n or 'refresco' in n or 'jugo' in n or 'agua' in n -%}cat-theme-bebidas
+    {%- elif 'café' in n or 'cafe' in n or 'té' in n -%}cat-theme-cafe
+    {%- elif 'botana' in n or 'snack' in n or 'dulce' in n or 'galleta' in n or 'papa' in n -%}cat-theme-botanas
+    {%- elif 'lácteo' in n or 'lacteo' in n or 'salchichon' in n or 'leche' in n or 'queso' in n or 'huevo' in n -%}cat-theme-lacteos
+    {%- elif 'limpieza' in n or 'hogar' in n or 'detergente' in n or 'jabón' in n or 'jabon' in n or 'congelado' in n or 'helado' in n -%}cat-theme-limpieza
+    {%- elif 'pan' in n or 'reposter' in n or 'tortilla' in n -%}cat-theme-pan
+    {%- elif 'fruta' in n or 'verdura' in n or 'fresco' in n -%}cat-theme-frescos
+    {%- elif 'abarrote' in n or 'despensa' in n or 'grano' in n or 'conserva' in n -%}cat-theme-abarrotes
+    {%- elif 'higiene' in n or 'personal' in n or 'salud' in n or 'farmacia' in n -%}cat-theme-higiene
+    {%- else -%}cat-theme-abarrotes
+    {%- endif -%}
+{%- endmacro -%}

@@ -2,14 +2,14 @@
 
 :root {
     --noria-bosque: #1E281F;
-    --noria-bosque-profundo: #151D16;
+    --noria-bosque-profundo: #141C15;
     --noria-oliva: #2B3A2C;
     --noria-oliva-hover: #182219;
     --noria-oliva-medio: #5C725D;
     --noria-oliva-suave: #4A5D4B;
     --noria-oliva-tint: #EEF2ED;
     --noria-oliva-borde: rgba(30, 40, 31, 0.11);
-    --noria-marfil: #F8F5EE;
+    --noria-marfil: #F7F5F0;
     --noria-arena: #EFE9DD;
     --noria-arena-borde: #DFD6C7;
     --noria-madera: #B08456;
@@ -20,7 +20,7 @@
     --noria-ease: cubic-bezier(0.22, 1, 0.36, 1);
     --noria-shadow-sm: 0 4px 16px rgba(21, 29, 22, 0.055);
     --noria-shadow-md: 0 14px 32px rgba(21, 29, 22, 0.095);
-    --noria-shadow-lg: 0 24px 48px rgba(21, 29, 22, 0.16);
+    --noria-shadow-lg: 0 24px 52px rgba(21, 29, 22, 0.17);
 }
 
 html {
@@ -30,10 +30,10 @@ html {
 
 body {
     background-color: var(--noria-marfil);
-    background-image: radial-gradient(circle at 50% -10%, rgba(92, 114, 93, 0.08) 0%, transparent 45%);
     color: var(--noria-texto);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    line-height: 1.6;
+    line-height: 1.65;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
 }
 
@@ -43,15 +43,122 @@ h1, h2, h3, .font-serif-noria {
 }
 
 /* =========================================================
+   BANDAS FULL-WIDTH EDITORIALES (DISEÑO ABIERTO)
+   ========================================================= */
+.band-forest {
+    background: linear-gradient(135deg, var(--noria-bosque-profundo) 0%, var(--noria-bosque) 46%, var(--noria-oliva) 85%, #374A38 100%);
+    color: #FAF7F2;
+    position: relative;
+    overflow: hidden;
+}
+
+.band-forest::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(rgba(230, 204, 168, 0.13) 1px, transparent 1px);
+    background-size: 26px 26px;
+    mask-image: linear-gradient(145deg, rgba(0, 0, 0, 0.52) 0%, transparent 72%);
+    -webkit-mask-image: linear-gradient(145deg, rgba(0, 0, 0, 0.52) 0%, transparent 72%);
+    pointer-events: none;
+}
+
+.band-forest::after {
+    content: "";
+    position: absolute;
+    top: -25%;
+    right: -8%;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(230, 204, 168, 0.18) 0%, rgba(92, 114, 93, 0.14) 45%, transparent 72%);
+    pointer-events: none;
+}
+
+.band-ivory {
+    background-color: var(--noria-marfil);
+    position: relative;
+}
+
+.band-white {
+    background-color: var(--noria-blanco);
+    position: relative;
+}
+
+.band-space {
+    padding-top: clamp(3rem, 6vw, 5.25rem);
+    padding-bottom: clamp(3rem, 6vw, 5.25rem);
+}
+
+.band-space-lg {
+    padding-top: clamp(4rem, 8vw, 6.75rem);
+    padding-bottom: clamp(4rem, 8vw, 6.75rem);
+}
+
+.page-header-band {
+    padding-top: clamp(2.75rem, 5.5vw, 4.5rem);
+    padding-bottom: clamp(2.75rem, 5.5vw, 4.5rem);
+}
+
+.section-heading-editorial {
+    font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+    line-height: 1.12;
+    font-weight: 800;
+    color: var(--noria-bosque);
+}
+
+.band-forest .section-heading-editorial {
+    color: #FFFFFF;
+}
+
+/* =========================================================
+   ANIMACIONES DE ENTRADA AL HACER SCROLL (INTERSECTION OBSERVER)
+   ========================================================= */
+.reveal-up,
+.reveal-fade,
+.reveal-scale {
+    opacity: 0;
+    will-change: opacity, transform;
+    transition:
+        opacity 0.72s var(--noria-ease) var(--reveal-delay, 0ms),
+        transform 0.72s var(--noria-ease) var(--reveal-delay, 0ms);
+}
+
+.reveal-up {
+    transform: translateY(28px);
+}
+
+.reveal-scale {
+    transform: translateY(18px) scale(0.97);
+}
+
+.reveal-up.is-visible,
+.reveal-fade.is-visible,
+.reveal-scale.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal-up,
+    .reveal-fade,
+    .reveal-scale {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+}
+
+/* =========================================================
    NAVEGACIÓN EDITORIAL NÓRIA
    ========================================================= */
 .navbar-noria {
-    background: rgba(30, 40, 31, 0.95);
+    background: rgba(30, 40, 31, 0.96);
     border-bottom: 1px solid rgba(230, 204, 168, 0.16);
-    padding-top: 0.72rem;
-    padding-bottom: 0.72rem;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
+    transition: box-shadow 0.25s ease, background-color 0.25s ease;
 }
 
 .navbar-noria .navbar-brand {
@@ -69,19 +176,19 @@ h1, h2, h3, .font-serif-noria {
 
 .brand-subtag {
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 0.62rem;
+    font-size: 0.61rem;
     font-weight: 700;
     letter-spacing: 0.16em;
     text-transform: uppercase;
-    color: rgba(230, 204, 168, 0.85);
+    color: rgba(230, 204, 168, 0.88);
     padding: 0.2rem 0.55rem;
     border-radius: 999px;
-    border: 1px solid rgba(230, 204, 168, 0.25);
+    border: 1px solid rgba(230, 204, 168, 0.28);
     background-color: rgba(250, 247, 242, 0.05);
 }
 
 .navbar-noria .navbar-toggler {
-    border: 1px solid rgba(230, 204, 168, 0.32);
+    border: 1px solid rgba(230, 204, 168, 0.34);
     border-radius: 11px;
     padding: 0.35rem 0.6rem;
     transition: background-color 0.2s ease, transform 0.2s ease;
@@ -94,12 +201,13 @@ h1, h2, h3, .font-serif-noria {
 }
 
 .navbar-noria .nav-link {
-    color: rgba(250, 247, 242, 0.84) !important;
+    color: rgba(250, 247, 242, 0.82) !important;
     font-weight: 500;
-    font-size: 0.89rem;
-    padding: 0.45rem 0.9rem !important;
+    font-size: 0.9rem;
+    padding: 0.48rem 0.95rem !important;
     border-radius: 999px;
-    transition: background-color 0.22s var(--noria-ease), color 0.22s ease, transform 0.22s var(--noria-ease);
+    position: relative;
+    transition: background-color 0.24s var(--noria-ease), color 0.2s ease, transform 0.24s var(--noria-ease);
 }
 
 .navbar-noria .nav-link:hover,
@@ -109,14 +217,21 @@ h1, h2, h3, .font-serif-noria {
     transform: translateY(-1px);
 }
 
+.navbar-noria .nav-link.active {
+    color: #FFFFFF !important;
+    font-weight: 700;
+    background-color: rgba(230, 204, 168, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(230, 204, 168, 0.36);
+}
+
 .navbar-noria .nav-link-pos {
     color: var(--noria-madera-clara) !important;
     background-color: rgba(230, 204, 168, 0.12);
-    border: 1px solid rgba(230, 204, 168, 0.22);
+    border: 1px solid rgba(230, 204, 168, 0.24);
 }
 
 .navbar-noria .nav-link-pos:hover {
-    background-color: rgba(230, 204, 168, 0.22);
+    background-color: rgba(230, 204, 168, 0.24);
     color: #FFFFFF !important;
 }
 
@@ -154,7 +269,7 @@ h1, h2, h3, .font-serif-noria {
 }
 
 /* =========================================================
-   BOTONES Y FORMULARIOS DE ALTO CONTRASTE
+   BOTONES Y FORMULARIOS
    ========================================================= */
 .btn-noria-oliva {
     background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
@@ -163,7 +278,7 @@ h1, h2, h3, .font-serif-noria {
     border: 1px solid var(--noria-bosque);
     border-radius: 12px;
     letter-spacing: 0.01em;
-    transition: all 0.24s var(--noria-ease);
+    transition: all 0.26s var(--noria-ease);
 }
 
 .btn-noria-oliva:hover,
@@ -172,7 +287,7 @@ h1, h2, h3, .font-serif-noria {
     border-color: var(--noria-oliva-medio);
     color: #FFFFFF;
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(30, 40, 31, 0.24);
+    box-shadow: 0 10px 22px rgba(30, 40, 31, 0.24);
 }
 
 .btn-noria-oliva:active {
@@ -188,7 +303,7 @@ h1, h2, h3, .font-serif-noria {
     font-weight: 600;
     border: 1px solid var(--noria-arena-borde);
     border-radius: 12px;
-    transition: all 0.22s var(--noria-ease);
+    transition: all 0.24s var(--noria-ease);
 }
 
 .btn-noria-arena:hover,
@@ -201,11 +316,11 @@ h1, h2, h3, .font-serif-noria {
 
 .btn-noria-outline-light {
     color: #FAF7F2;
-    border: 1px solid rgba(230, 204, 168, 0.42);
+    border: 1px solid rgba(230, 204, 168, 0.45);
     border-radius: 999px;
     font-weight: 600;
     background-color: rgba(250, 247, 242, 0.04);
-    transition: all 0.24s var(--noria-ease);
+    transition: all 0.26s var(--noria-ease);
 }
 
 .btn-noria-outline-light:hover,
@@ -213,8 +328,26 @@ h1, h2, h3, .font-serif-noria {
     background-color: #FAF7F2;
     border-color: #FAF7F2;
     color: var(--noria-bosque);
-    transform: translateY(-1px);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+}
+
+.btn-noria-outline-dark {
+    color: var(--noria-bosque);
+    border: 1.5px solid rgba(30, 40, 31, 0.28);
+    border-radius: 999px;
+    font-weight: 700;
+    background-color: transparent;
+    transition: all 0.26s var(--noria-ease);
+}
+
+.btn-noria-outline-dark:hover,
+.btn-noria-outline-dark:focus {
+    background-color: var(--noria-bosque);
+    border-color: var(--noria-bosque);
+    color: #FAF7F2;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(30, 40, 31, 0.18);
 }
 
 .btn-noria-cta {
@@ -223,8 +356,8 @@ h1, h2, h3, .font-serif-noria {
     font-weight: 800;
     border: 1px solid #F6E9D5;
     border-radius: 999px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.26);
-    transition: all 0.26s var(--noria-ease);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    transition: all 0.28s var(--noria-ease);
 }
 
 .btn-noria-cta:hover,
@@ -232,16 +365,16 @@ h1, h2, h3, .font-serif-noria {
     background: linear-gradient(135deg, #FFFFFF 0%, #F4E4CE 100%);
     color: var(--noria-bosque-profundo);
     transform: translateY(-2px);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+    box-shadow: 0 16px 34px rgba(0, 0, 0, 0.36);
 }
 
 .btn-noria-cta .cta-arrow {
     display: inline-block;
-    transition: transform 0.24s var(--noria-ease);
+    transition: transform 0.26s var(--noria-ease);
 }
 
 .btn-noria-cta:hover .cta-arrow {
-    transform: translateY(2px);
+    transform: translateX(4px);
 }
 
 .form-control:focus,
@@ -259,46 +392,14 @@ h1, h2, h3, .font-serif-noria {
 
 .noria-alert {
     border-radius: 16px;
-    border: 1px solid rgba(30, 40, 31, 0.08);
+    border: 1px solid rgba(30, 40, 31, 0.09);
     box-shadow: var(--noria-shadow-sm);
     font-size: 0.92rem;
 }
 
 /* =========================================================
-   HERO BANNER EDITORIAL VERDE BOSQUE PROFUNDO
+   HERO FULL-WIDTH EDITORIAL
    ========================================================= */
-.hero-noria {
-    background: linear-gradient(135deg, #141C15 0%, #1E281F 42%, #2B3A2C 78%, #3B4E3C 100%);
-    color: #FAF7F2;
-    border-radius: 28px;
-    position: relative;
-    overflow: hidden;
-    border: 1px solid rgba(230, 204, 168, 0.2);
-    box-shadow: var(--noria-shadow-lg);
-}
-
-.hero-noria::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image: radial-gradient(rgba(230, 204, 168, 0.14) 1px, transparent 1px);
-    background-size: 24px 24px;
-    mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
-    -webkit-mask-image: linear-gradient(135deg, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
-    pointer-events: none;
-}
-
-.hero-noria::after {
-    content: "";
-    position: absolute;
-    top: -30%;
-    right: -12%;
-    width: 420px;
-    height: 420px;
-    background: radial-gradient(circle, rgba(230, 204, 168, 0.2) 0%, rgba(92, 114, 93, 0.15) 45%, transparent 72%);
-    pointer-events: none;
-}
-
 .hero-eyebrow {
     color: var(--noria-madera-clara);
     font-size: 0.72rem;
@@ -308,7 +409,7 @@ h1, h2, h3, .font-serif-noria {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.36rem 0.95rem;
+    padding: 0.38rem 1rem;
     border-radius: 999px;
     background-color: rgba(250, 247, 242, 0.08);
     border: 1px solid rgba(230, 204, 168, 0.3);
@@ -320,12 +421,12 @@ h1, h2, h3, .font-serif-noria {
     height: 7px;
     border-radius: 50%;
     background-color: #9EE2A0;
-    box-shadow: 0 0 0 4px rgba(158, 226, 160, 0.2);
+    box-shadow: 0 0 0 4px rgba(158, 226, 160, 0.22);
 }
 
 .hero-title {
-    font-size: clamp(2rem, 4.8vw, 3.35rem);
-    line-height: 1.08;
+    font-size: clamp(2.25rem, 5.4vw, 4rem);
+    line-height: 1.06;
     font-weight: 800;
     letter-spacing: -0.025em;
     color: #FFFFFF;
@@ -341,52 +442,106 @@ h1, h2, h3, .font-serif-noria {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    font-size: clamp(0.98rem, 1.8vw, 1.15rem);
+    font-size: clamp(1rem, 1.8vw, 1.2rem);
     font-weight: 700;
     color: #F4E9D8;
-    letter-spacing: -0.01em;
 }
 
 .hero-card-accent {
-    background: linear-gradient(160deg, rgba(250, 247, 242, 0.1) 0%, rgba(250, 247, 242, 0.04) 100%);
-    border: 1px solid rgba(230, 204, 168, 0.24);
-    border-radius: 22px;
+    background: linear-gradient(160deg, rgba(250, 247, 242, 0.11) 0%, rgba(250, 247, 242, 0.04) 100%);
+    border: 1px solid rgba(230, 204, 168, 0.25);
+    border-radius: 24px;
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .hero-feature-pill {
-    font-size: 0.78rem;
+    font-size: 0.84rem;
     color: rgba(250, 247, 242, 0.88);
     display: flex;
     align-items: center;
-    gap: 0.55rem;
+    gap: 0.6rem;
 }
 
 /* =========================================================
-   BUSCADOR DESTACADO Y PÍLDORAS DE CATEGORÍAS CON ÍCONOS
+   TARJETAS DE CATEGORÍAS DESTACADAS (INICIO)
    ========================================================= */
-.noria-filter-bar {
-    background-color: var(--noria-blanco);
-    border: 1px solid rgba(30, 40, 31, 0.1);
+.category-showcase-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
     border-radius: 24px;
-    box-shadow: var(--noria-shadow-md);
+    padding: 1.65rem;
+    border: 1px solid rgba(30, 40, 31, 0.09);
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+    transition: transform 0.34s var(--noria-ease), box-shadow 0.34s var(--noria-ease), border-color 0.28s ease;
+    background:
+        radial-gradient(circle at 85% 15%, var(--ph-glow, rgba(92, 114, 93, 0.22)) 0%, transparent 56%),
+        linear-gradient(145deg, var(--ph-bg-1, #F3EFE6) 0%, var(--ph-bg-2, #E3EAE2) 100%);
+    color: var(--ph-icon-color, var(--noria-bosque));
 }
 
+.category-showcase-card:hover {
+    transform: translateY(-7px);
+    box-shadow: var(--noria-shadow-md);
+    border-color: var(--ph-icon-border, rgba(92, 114, 93, 0.42));
+    color: var(--ph-icon-color, var(--noria-bosque));
+}
+
+.category-showcase-icon {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid var(--ph-icon-border, rgba(92, 114, 93, 0.28));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+    box-shadow: 0 8px 18px rgba(21, 29, 22, 0.07);
+    transition: transform 0.34s var(--noria-ease);
+}
+
+.category-showcase-card:hover .category-showcase-icon {
+    transform: scale(1.1) rotate(-4deg);
+}
+
+.category-showcase-arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.28s var(--noria-ease), background-color 0.22s ease, color 0.22s ease;
+}
+
+.category-showcase-card:hover .category-showcase-arrow {
+    transform: translateX(4px);
+    background: var(--noria-bosque);
+    color: #FAF7F2;
+}
+
+/* =========================================================
+   BUSCADOR DESTACADO Y PÍLDORAS DE CATEGORÍAS
+   ========================================================= */
 .noria-search-elevated {
-    background-color: var(--noria-marfil);
+    background-color: var(--noria-blanco);
     border: 1.5px solid rgba(92, 114, 93, 0.28);
-    border-radius: 16px;
-    padding: 0.3rem;
-    transition: all 0.25s var(--noria-ease);
-    box-shadow: inset 0 1px 2px rgba(21, 29, 22, 0.04);
+    border-radius: 18px;
+    padding: 0.35rem;
+    transition: all 0.26s var(--noria-ease);
+    box-shadow: var(--noria-shadow-sm);
 }
 
 .noria-search-elevated:focus-within {
-    background-color: var(--noria-blanco);
     border-color: var(--noria-bosque);
-    box-shadow: 0 10px 26px rgba(30, 40, 31, 0.1), 0 0 0 4px rgba(92, 114, 93, 0.16);
+    box-shadow: 0 12px 30px rgba(30, 40, 31, 0.12), 0 0 0 4px rgba(92, 114, 93, 0.16);
     transform: translateY(-1px);
 }
 
@@ -394,7 +549,7 @@ h1, h2, h3, .font-serif-noria {
     border: none;
     background: transparent;
     box-shadow: none;
-    font-size: 0.95rem;
+    font-size: 0.96rem;
     color: var(--noria-bosque);
 }
 
@@ -403,16 +558,16 @@ h1, h2, h3, .font-serif-noria {
 }
 
 .search-icon-badge {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
     background-color: var(--noria-oliva-tint);
     color: var(--noria-bosque);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: background-color 0.2s ease, color 0.2s ease;
+    transition: background-color 0.22s ease, color 0.22s ease;
 }
 
 .noria-search-elevated:focus-within .search-icon-badge {
@@ -427,7 +582,7 @@ h1, h2, h3, .font-serif-noria {
     flex-wrap: nowrap;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding: 0.2rem 0.1rem 0.3rem;
+    padding: 0.25rem 0.1rem 0.35rem;
 }
 
 .cat-scroll-strip::-webkit-scrollbar {
@@ -442,26 +597,27 @@ h1, h2, h3, .font-serif-noria {
 }
 
 .cat-pill {
-    background-color: var(--noria-marfil);
+    background-color: var(--noria-blanco);
     color: var(--noria-bosque);
     border: 1px solid var(--noria-arena-borde);
     border-radius: 999px;
     font-weight: 600;
-    font-size: 0.84rem;
-    padding: 0.48rem 1.05rem;
+    font-size: 0.85rem;
+    padding: 0.52rem 1.1rem;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.48rem;
     white-space: nowrap;
     flex: 0 0 auto;
-    transition: all 0.24s var(--noria-ease);
+    box-shadow: 0 2px 8px rgba(21, 29, 22, 0.04);
+    transition: all 0.25s var(--noria-ease);
 }
 
 .cat-pill i {
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     color: var(--noria-oliva-medio);
-    transition: color 0.22s ease, transform 0.22s var(--noria-ease);
+    transition: color 0.22s ease, transform 0.24s var(--noria-ease);
 }
 
 .cat-pill:hover {
@@ -469,19 +625,19 @@ h1, h2, h3, .font-serif-noria {
     color: var(--noria-bosque);
     border-color: var(--noria-oliva-medio);
     transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(30, 40, 31, 0.08);
+    box-shadow: 0 8px 18px rgba(30, 40, 31, 0.09);
 }
 
 .cat-pill:hover i {
     color: var(--noria-bosque);
-    transform: scale(1.12);
+    transform: scale(1.14);
 }
 
 .cat-pill.active {
     background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
     color: #FAF7F2;
     border-color: var(--noria-bosque);
-    box-shadow: 0 8px 18px rgba(30, 40, 31, 0.24);
+    box-shadow: 0 10px 20px rgba(30, 40, 31, 0.24);
 }
 
 .cat-pill.active i {
@@ -489,7 +645,7 @@ h1, h2, h3, .font-serif-noria {
 }
 
 /* =========================================================
-   TARJETAS DE PRODUCTO PREMIUM + BADGES FLOTANTES
+   TARJETAS DE PRODUCTO PREMIUM + ZOOM + BADGES FLOTANTES
    ========================================================= */
 .card-producto-noria {
     background-color: var(--noria-blanco);
@@ -497,17 +653,17 @@ h1, h2, h3, .font-serif-noria {
     border-radius: 22px;
     overflow: hidden;
     box-shadow: var(--noria-shadow-sm);
-    transition: transform 0.32s var(--noria-ease), box-shadow 0.32s var(--noria-ease), border-color 0.28s ease;
+    transition: transform 0.36s var(--noria-ease), box-shadow 0.36s var(--noria-ease), border-color 0.28s ease;
 }
 
 .card-producto-noria:hover {
-    transform: translateY(-6px);
-    box-shadow: 0 20px 38px rgba(21, 29, 22, 0.13);
-    border-color: rgba(92, 114, 93, 0.48);
+    transform: translateY(-7px);
+    box-shadow: 0 22px 42px rgba(21, 29, 22, 0.14);
+    border-color: rgba(92, 114, 93, 0.5);
 }
 
 .producto-img-wrap {
-    height: 186px;
+    height: 196px;
     position: relative;
     overflow: hidden;
     background-color: #EFEAE0;
@@ -518,21 +674,20 @@ h1, h2, h3, .font-serif-noria {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform 0.45s var(--noria-ease);
+    transition: transform 0.55s var(--noria-ease);
 }
 
 .card-producto-noria:hover .producto-img-wrap img.producto-img {
-    transform: scale(1.06);
+    transform: scale(1.08);
 }
 
-/* Badges flotantes sobre la imagen/placeholder */
 .badge-float-cat {
     position: absolute;
     top: 10px;
     left: 10px;
     z-index: 3;
     max-width: calc(100% - 92px);
-    background: rgba(30, 40, 31, 0.82);
+    background: rgba(30, 40, 31, 0.84);
     color: #FAF7F2;
     border: 1px solid rgba(250, 247, 242, 0.18);
     backdrop-filter: blur(8px);
@@ -545,7 +700,7 @@ h1, h2, h3, .font-serif-noria {
     display: inline-flex;
     align-items: center;
     gap: 0.32rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
 .badge-float-cat span {
@@ -564,7 +719,7 @@ h1, h2, h3, .font-serif-noria {
     top: 10px;
     right: 10px;
     z-index: 3;
-    background: rgba(255, 255, 255, 0.92);
+    background: rgba(255, 255, 255, 0.93);
     color: var(--noria-bosque);
     border: 1px solid rgba(30, 40, 31, 0.12);
     backdrop-filter: blur(8px);
@@ -610,7 +765,6 @@ h1, h2, h3, .font-serif-noria {
     --ph-bg-1: #F3EFE6;
     --ph-bg-2: #E3EAE2;
     --ph-glow: rgba(92, 114, 93, 0.22);
-    --ph-icon-bg: rgba(30, 40, 31, 0.09);
     --ph-icon-border: rgba(92, 114, 93, 0.32);
     --ph-icon-color: #1E281F;
     background:
@@ -622,44 +776,44 @@ h1, h2, h3, .font-serif-noria {
 .producto-placeholder::before {
     content: "";
     position: absolute;
-    width: 140px;
-    height: 140px;
+    width: 146px;
+    height: 146px;
     border-radius: 50%;
     border: 1px dashed var(--ph-icon-border);
-    opacity: 0.55;
+    opacity: 0.58;
     pointer-events: none;
-    transition: transform 0.5s var(--noria-ease);
+    transition: transform 0.55s var(--noria-ease);
 }
 
 .card-producto-noria:hover .producto-placeholder::before {
-    transform: scale(1.12) rotate(12deg);
+    transform: scale(1.14) rotate(14deg);
 }
 
 .producto-placeholder-emblem {
-    width: 68px;
-    height: 68px;
+    width: 70px;
+    height: 70px;
     border-radius: 22px;
-    background: rgba(255, 255, 255, 0.72);
+    background: rgba(255, 255, 255, 0.75);
     border: 1px solid var(--ph-icon-border);
     color: var(--ph-icon-color);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 2.1rem;
+    font-size: 2.15rem;
     box-shadow: 0 10px 22px rgba(21, 29, 22, 0.08);
     backdrop-filter: blur(6px);
     position: relative;
     z-index: 1;
-    transition: transform 0.32s var(--noria-ease), box-shadow 0.32s var(--noria-ease);
+    transition: transform 0.36s var(--noria-ease), box-shadow 0.36s var(--noria-ease);
 }
 
 .card-producto-noria:hover .producto-placeholder-emblem {
-    transform: scale(1.08) translateY(-2px);
-    box-shadow: 0 14px 26px rgba(21, 29, 22, 0.13);
+    transform: scale(1.1) translateY(-3px);
+    box-shadow: 0 16px 28px rgba(21, 29, 22, 0.14);
 }
 
 .producto-placeholder-brand {
-    margin-top: 0.5rem;
+    margin-top: 0.55rem;
     font-family: 'Playfair Display', Georgia, serif;
     font-size: 0.74rem;
     font-weight: 700;
@@ -670,7 +824,6 @@ h1, h2, h3, .font-serif-noria {
     z-index: 1;
 }
 
-/* Temas de color sutiles y editoriales por categoría */
 .cat-theme-bebidas {
     --ph-bg-1: #E4F0EA;
     --ph-bg-2: #CBE0D5;
@@ -796,7 +949,7 @@ h1, h2, h3, .font-serif-noria {
     border-top-right-radius: 12px !important;
     border-bottom-right-radius: 12px !important;
     white-space: nowrap;
-    transition: all 0.24s var(--noria-ease);
+    transition: all 0.25s var(--noria-ease);
 }
 
 .btn-agregar-noria:hover,
@@ -804,55 +957,265 @@ h1, h2, h3, .font-serif-noria {
     background: var(--noria-oliva-medio);
     border-color: var(--noria-oliva-medio);
     color: #FFFFFF;
-    box-shadow: 0 6px 16px rgba(30, 40, 31, 0.22);
+    box-shadow: 0 8px 18px rgba(30, 40, 31, 0.22);
 }
 
 .btn-agregar-noria i {
     display: inline-block;
-    transition: transform 0.22s var(--noria-ease);
+    transition: transform 0.24s var(--noria-ease);
 }
 
 .btn-agregar-noria:hover i {
-    transform: rotate(90deg) scale(1.1);
+    transform: rotate(90deg) scale(1.12);
 }
 
-/* Compatibilidad para vistas POS que usan badge-noria-linea / producto-img-box */
-.producto-img-box {
-    height: 165px;
-    background-color: #FCFBF9;
+/* =========================================================
+   CANASTA EXPRESS SLIDE-OVER DRAWER (TRANSICIÓN SUAVE)
+   ========================================================= */
+.canasta-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1060;
+    background-color: rgba(20, 28, 21, 0.56);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.34s var(--noria-ease), visibility 0.34s var(--noria-ease);
+}
+
+.canasta-backdrop.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.canasta-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1065;
+    width: min(430px, 94vw);
+    background-color: var(--noria-blanco);
+    box-shadow: -16px 0 48px rgba(20, 28, 21, 0.24);
     display: flex;
+    flex-direction: column;
+    transform: translateX(104%);
+    transition: transform 0.4s var(--noria-ease);
+}
+
+.canasta-drawer.is-open {
+    transform: translateX(0);
+}
+
+.canasta-drawer-header {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+    padding: 1.25rem 1.4rem;
+    flex-shrink: 0;
+}
+
+.canasta-drawer-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 1.25rem 1.4rem;
+}
+
+.canasta-trigger-btn {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+    border: 1px solid rgba(230, 204, 168, 0.32);
+    border-radius: 999px;
+    padding: 0.62rem 1.2rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    box-shadow: 0 10px 24px rgba(30, 40, 31, 0.22);
+    transition: all 0.26s var(--noria-ease);
+}
+
+.canasta-trigger-btn:hover,
+.canasta-trigger-btn:focus {
+    background: linear-gradient(135deg, var(--noria-oliva) 0%, var(--noria-oliva-medio) 100%);
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(30, 40, 31, 0.28);
+}
+
+.canasta-fab {
+    position: fixed;
+    bottom: 20px;
+    left: 18px;
+    z-index: 1045;
+}
+
+.total-box-noria {
+    background-color: var(--noria-oliva-tint);
+    border: 1px solid rgba(92, 114, 93, 0.28);
+    border-radius: 14px;
+}
+
+.btn-quitar-item {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 8px;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 16px;
-    border-bottom: 1px solid var(--noria-arena);
-    position: relative;
+    border: 1px solid rgba(220, 53, 69, 0.28);
+    color: #B42318;
+    background-color: #FEF3F2;
+    transition: all 0.2s ease;
 }
 
-.producto-img-box img {
-    max-height: 132px;
-    max-width: 100%;
-    object-fit: contain;
+.btn-quitar-item:hover {
+    background-color: #DC3545;
+    border-color: #DC3545;
+    color: #FFFFFF;
+    transform: scale(1.08);
 }
 
-.badge-noria-linea {
+/* =========================================================
+   TARJETAS EDITORIALES, RESEÑAS Y CONTACTO
+   ========================================================= */
+.pilar-card {
+    background-color: var(--noria-blanco);
+    border: 1px solid rgba(30, 40, 31, 0.09);
+    border-radius: 22px;
+    box-shadow: var(--noria-shadow-sm);
+    transition: border-color 0.24s ease, box-shadow 0.3s var(--noria-ease), transform 0.3s var(--noria-ease);
+}
+
+.pilar-card:hover {
+    border-color: rgba(92, 114, 93, 0.42);
+    box-shadow: var(--noria-shadow-md);
+}
+
+.review-card-noria:hover {
+    transform: translateY(-4px);
+}
+
+.section-eyebrow {
+    color: var(--noria-oliva-medio);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.band-forest .section-eyebrow {
+    color: var(--noria-madera-clara);
+}
+
+.avatar-noria {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva-medio) 100%);
+    color: #FAF7F2;
+    font-weight: 700;
+    font-size: 0.92rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.icon-circle-noria {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
     background-color: var(--noria-oliva-tint);
+    border: 1px solid rgba(92, 114, 93, 0.2);
     color: var(--noria-bosque);
-    border: 1px solid rgba(92, 114, 93, 0.22);
-    font-weight: 600;
-    font-size: 0.7rem;
-    letter-spacing: 0.03em;
-    border-radius: 999px;
-    padding: 0.22rem 0.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
 }
 
-/* Ajustes móviles para grilla de 2 columnas */
-@media (max-width: 575.98px) {
-    .hero-noria {
-        border-radius: 22px;
-    }
+.stat-card-editorial {
+    background: rgba(250, 247, 242, 0.08);
+    border: 1px solid rgba(230, 204, 168, 0.22);
+    border-radius: 20px;
+    backdrop-filter: blur(8px);
+}
 
+/* =========================================================
+   WIDGET FLOTANTE ASISTENTE IA NÓRIA
+   ========================================================= */
+#noria-chat-widget {
+    position: fixed;
+    bottom: 20px;
+    right: 18px;
+    z-index: 1050;
+}
+
+#noria-chat-box {
+    width: min(340px, calc(100vw - 32px));
+    border: 1px solid rgba(30, 40, 31, 0.14);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--noria-shadow-lg);
+}
+
+.chat-header-noria {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+}
+
+.chat-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: #9EE2A0;
+    display: inline-block;
+}
+
+#noria-chat-messages {
+    height: 270px;
+    overflow-y: auto;
+    font-size: 0.85rem;
+    background-color: var(--noria-marfil);
+}
+
+#noria-chat-toggle {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    border: 1px solid rgba(230, 204, 168, 0.32);
+    box-shadow: var(--noria-shadow-lg);
+}
+
+/* =========================================================
+   FOOTER EDITORIAL NÓRIA
+   ========================================================= */
+.footer-noria {
+    background: linear-gradient(180deg, var(--noria-bosque) 0%, var(--noria-bosque-profundo) 100%);
+    color: #FAF7F2;
+    border-top: 3px solid var(--noria-oliva-medio);
+}
+
+.footer-link-noria {
+    color: rgba(250, 247, 242, 0.72);
+    text-decoration: none;
+    display: inline-block;
+    transition: color 0.2s ease, transform 0.2s var(--noria-ease);
+}
+
+.footer-link-noria:hover {
+    color: var(--noria-madera-clara);
+    transform: translateX(4px);
+}
+
+/* Ajustes móviles */
+@media (max-width: 575.98px) {
     .producto-img-wrap {
-        height: 146px;
+        height: 150px;
     }
 
     .badge-float-cat {
@@ -875,8 +1238,8 @@ h1, h2, h3, .font-serif-noria {
     }
 
     .producto-placeholder::before {
-        width: 106px;
-        height: 106px;
+        width: 108px;
+        height: 108px;
     }
 
     .producto-placeholder-emblem {
@@ -913,205 +1276,36 @@ h1, h2, h3, .font-serif-noria {
 }
 
 /* =========================================================
-   CANASTA EXPRESS LATERAL Y ACCESO RÁPIDO MÓVIL
-   ========================================================= */
-.card-canasta-noria {
-    background-color: var(--noria-blanco);
-    border: 1px solid rgba(30, 40, 31, 0.11);
-    border-radius: 22px;
-    overflow: hidden;
-    box-shadow: var(--noria-shadow-md);
-}
-
-.card-canasta-header {
-    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
-    color: #FAF7F2;
-    padding: 1.05rem 1.3rem;
-}
-
-.canasta-sticky {
-    top: 5.25rem;
-}
-
-.total-box-noria {
-    background-color: var(--noria-oliva-tint);
-    border: 1px solid rgba(92, 114, 93, 0.28);
-    border-radius: 14px;
-}
-
-.btn-quitar-item {
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border-radius: 8px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid rgba(220, 53, 69, 0.28);
-    color: #B42318;
-    background-color: #FEF3F2;
-    transition: all 0.2s ease;
-}
-
-.btn-quitar-item:hover {
-    background-color: #DC3545;
-    border-color: #DC3545;
-    color: #FFFFFF;
-    transform: scale(1.06);
-}
-
-.mobile-cart-fab {
-    position: fixed;
-    bottom: 18px;
-    left: 16px;
-    z-index: 1040;
-    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
-    color: #FAF7F2;
-    border: 1px solid rgba(230, 204, 168, 0.32);
-    border-radius: 999px;
-    padding: 0.58rem 1rem;
-    box-shadow: var(--noria-shadow-lg);
-    text-decoration: none;
-    font-size: 0.84rem;
-    font-weight: 700;
-    transition: transform 0.22s var(--noria-ease);
-}
-
-.mobile-cart-fab:hover {
-    color: #FFFFFF;
-    transform: translateY(-2px);
-}
-
-/* =========================================================
-   SECCIONES INSTITUCIONALES, RESEÑAS Y CONTACTO
-   ========================================================= */
-.section-arena {
-    background-color: var(--noria-arena);
-    border-radius: 24px;
-    border: 1px solid var(--noria-arena-borde);
-}
-
-.pilar-card {
-    background-color: var(--noria-blanco);
-    border: 1px solid rgba(30, 40, 31, 0.09);
-    border-radius: 20px;
-    box-shadow: var(--noria-shadow-sm);
-    transition: border-color 0.24s ease, box-shadow 0.26s var(--noria-ease), transform 0.26s var(--noria-ease);
-}
-
-.pilar-card:hover {
-    border-color: rgba(92, 114, 93, 0.42);
-    box-shadow: var(--noria-shadow-md);
-}
-
-.review-card-noria:hover {
-    transform: translateY(-3px);
-}
-
-.section-eyebrow {
-    color: var(--noria-oliva-medio);
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
-.avatar-noria {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva-medio) 100%);
-    color: #FAF7F2;
-    font-weight: 700;
-    font-size: 0.9rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-}
-
-.icon-circle-noria {
-    width: 44px;
-    height: 44px;
-    border-radius: 13px;
-    background-color: var(--noria-oliva-tint);
-    border: 1px solid rgba(92, 114, 93, 0.2);
-    color: var(--noria-bosque);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.15rem;
-    flex-shrink: 0;
-}
-
-/* =========================================================
-   WIDGET FLOTANTE ASISTENTE IA NÓRIA
-   ========================================================= */
-#noria-chat-widget {
-    position: fixed;
-    bottom: 18px;
-    right: 16px;
-    z-index: 1050;
-}
-
-#noria-chat-box {
-    width: min(340px, calc(100vw - 32px));
-    border: 1px solid rgba(30, 40, 31, 0.14);
-    border-radius: 22px;
-    overflow: hidden;
-    box-shadow: var(--noria-shadow-lg);
-}
-
-.chat-header-noria {
-    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
-    color: #FAF7F2;
-}
-
-.chat-status-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background-color: #9EE2A0;
-    display: inline-block;
-}
-
-#noria-chat-messages {
-    height: 270px;
-    overflow-y: auto;
-    font-size: 0.85rem;
-    background-color: var(--noria-marfil);
-}
-
-#noria-chat-toggle {
-    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
-    border: 1px solid rgba(230, 204, 168, 0.3);
-    box-shadow: var(--noria-shadow-lg);
-}
-
-/* =========================================================
-   FOOTER EDITORIAL NÓRIA
-   ========================================================= */
-.footer-noria {
-    background: linear-gradient(180deg, var(--noria-bosque) 0%, var(--noria-bosque-profundo) 100%);
-    color: #FAF7F2;
-    border-top: 3px solid var(--noria-oliva-medio);
-}
-
-.footer-link-noria {
-    color: rgba(250, 247, 242, 0.72);
-    text-decoration: none;
-    display: inline-block;
-    transition: color 0.2s ease, transform 0.2s var(--noria-ease);
-}
-
-.footer-link-noria:hover {
-    color: var(--noria-madera-clara);
-    transform: translateX(4px);
-}
-
-/* =========================================================
    COMPATIBILIDAD ARMÓNICA PARA VISTAS INTERNAS DEL POS
    ========================================================= */
+.producto-img-box {
+    height: 165px;
+    background-color: #FCFBF9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    border-bottom: 1px solid var(--noria-arena);
+    position: relative;
+}
+
+.producto-img-box img {
+    max-height: 132px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
+.badge-noria-linea {
+    background-color: var(--noria-oliva-tint);
+    color: var(--noria-bosque);
+    border: 1px solid rgba(92, 114, 93, 0.22);
+    font-weight: 600;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    border-radius: 999px;
+    padding: 0.22rem 0.6rem;
+}
+
 .card .text-warning {
     color: #8C6239 !important;
 }
@@ -1139,4 +1333,485 @@ h1, h2, h3, .font-serif-noria {
 .btn-outline-warning:hover {
     background-color: #E67700 !important;
     color: #FFFFFF !important;
+}
+
+/* =========================================================
+   CAJA POS DE MOSTRADOR NÓRIA
+   ========================================================= */
+.pos-scanner-card {
+    background-color: var(--noria-blanco);
+    border: 1.5px solid rgba(43, 58, 44, 0.16);
+    border-radius: 20px;
+    box-shadow: var(--noria-shadow-sm);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.pos-scanner-card:focus-within {
+    border-color: var(--noria-oliva-medio);
+    box-shadow: 0 10px 28px rgba(30, 40, 31, 0.1);
+}
+
+.pos-kbd-hint {
+    font-size: 0.72rem;
+    color: var(--noria-gris);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.pos-kbd-hint kbd {
+    background-color: var(--noria-oliva-tint);
+    color: var(--noria-bosque);
+    border: 1px solid rgba(92, 114, 93, 0.3);
+    border-radius: 6px;
+    padding: 0.1rem 0.42rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+}
+
+.pos-inventory-card {
+    background-color: var(--noria-blanco);
+    border: 1px solid rgba(30, 40, 31, 0.11);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--noria-shadow-sm);
+}
+
+.pos-table-thead th {
+    background-color: var(--noria-bosque) !important;
+    color: #FAF7F2 !important;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom: none;
+    padding-top: 0.7rem;
+    padding-bottom: 0.7rem;
+}
+
+.pos-ticket-card {
+    background-color: var(--noria-blanco);
+    border: 1px solid rgba(30, 40, 31, 0.13);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--noria-shadow-md);
+}
+
+.pos-ticket-header {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+    padding: 1rem 1.25rem;
+}
+
+.pos-total-hero {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+    border-radius: 16px;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid rgba(230, 204, 168, 0.25);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.pos-total-amount {
+    font-size: clamp(1.85rem, 3vw, 2.35rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #FFFFFF;
+}
+
+.pos-qty-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    border: 1px solid var(--noria-arena-borde);
+    background-color: var(--noria-marfil);
+    color: var(--noria-bosque);
+    transition: all 0.18s ease;
+}
+
+.pos-qty-btn:hover {
+    background-color: var(--noria-bosque);
+    border-color: var(--noria-bosque);
+    color: #FFFFFF;
+}
+
+.pos-delete-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(220, 53, 69, 0.25);
+    background-color: #FEF3F2;
+    color: #B42318;
+    transition: all 0.18s ease;
+}
+
+.pos-delete-btn:hover {
+    background-color: #DC3545;
+    border-color: #DC3545;
+    color: #FFFFFF;
+}
+
+.pos-cash-box {
+    background-color: var(--noria-marfil);
+    border: 1px solid var(--noria-arena-borde);
+    border-radius: 16px;
+    padding: 1rem;
+}
+
+.pos-bill-chip {
+    background-color: var(--noria-blanco);
+    color: var(--noria-bosque);
+    border: 1px solid rgba(92, 114, 93, 0.3);
+    border-radius: 999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    transition: all 0.18s ease;
+}
+
+.pos-bill-chip:hover {
+    background-color: var(--noria-bosque);
+    border-color: var(--noria-bosque);
+    color: #FAF7F2;
+}
+
+.pos-change-display {
+    border-radius: 12px;
+    padding: 0.7rem 0.9rem;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.pos-change-neutral {
+    background-color: var(--noria-blanco);
+    border: 1px dashed var(--noria-arena-borde);
+    color: var(--noria-gris);
+}
+
+.pos-change-ok {
+    background-color: #E7F4EA;
+    border: 1px solid #96CFA3;
+    color: #1A5628;
+}
+
+.pos-change-warn {
+    background-color: #FFF4E5;
+    border: 1px solid #F0C27B;
+    color: #8A4F08;
+}
+
+/* =========================================================
+   DASHBOARD FINANCIERO EJECUTIVO NÓRIA
+   ========================================================= */
+.fin-header-bar {
+    background-color: var(--noria-blanco);
+    border: 1px solid rgba(30, 40, 31, 0.1);
+    border-radius: 22px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: var(--noria-shadow-sm);
+}
+
+.fin-period-group {
+    background-color: var(--noria-marfil);
+    border: 1px solid var(--noria-arena-borde);
+    border-radius: 999px;
+    padding: 0.25rem;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.2rem;
+}
+
+.fin-period-btn {
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--noria-bosque);
+    text-decoration: none;
+    transition: all 0.2s var(--noria-ease);
+}
+
+.fin-period-btn:hover {
+    background-color: var(--noria-oliva-tint);
+    color: var(--noria-bosque);
+}
+
+.fin-period-btn.active {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+    box-shadow: 0 4px 10px rgba(30, 40, 31, 0.2);
+}
+
+.fin-stock-alert {
+    background-color: #FFFBF4;
+    border: 1px solid rgba(217, 130, 43, 0.35);
+    border-left: 4px solid #D9822B;
+    border-radius: 16px;
+    padding: 0.9rem 1.15rem;
+    box-shadow: var(--noria-shadow-sm);
+}
+
+.fin-stock-chip {
+    background-color: var(--noria-blanco);
+    color: var(--noria-bosque);
+    border: 1px solid rgba(217, 130, 43, 0.35);
+    border-radius: 999px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.fin-kpi-card {
+    background-color: var(--noria-blanco);
+    border: 1px solid rgba(30, 40, 31, 0.1);
+    border-radius: 20px;
+    padding: 1.25rem 1.35rem;
+    box-shadow: var(--noria-shadow-sm);
+    height: 100%;
+    transition: transform 0.26s var(--noria-ease), box-shadow 0.26s var(--noria-ease), border-color 0.22s ease;
+}
+
+.fin-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--noria-shadow-md);
+    border-color: rgba(92, 114, 93, 0.38);
+}
+
+.fin-kpi-card-featured {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    border: 1px solid rgba(230, 204, 168, 0.28);
+    color: #FAF7F2;
+    box-shadow: var(--noria-shadow-md);
+}
+
+.fin-kpi-card-featured:hover {
+    border-color: rgba(230, 204, 168, 0.52);
+}
+
+.fin-kpi-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.fin-kpi-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--noria-gris);
+}
+
+.fin-kpi-card-featured .fin-kpi-label {
+    color: var(--noria-madera-clara);
+}
+
+.fin-kpi-value {
+    font-size: clamp(1.45rem, 2.3vw, 1.85rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.fin-chart-card {
+    background-color: var(--noria-blanco);
+    border: 1px solid rgba(30, 40, 31, 0.1);
+    border-radius: 20px;
+    padding: 1.35rem;
+    box-shadow: var(--noria-shadow-sm);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.fin-chart-box {
+    position: relative;
+    height: 290px;
+    width: 100%;
+}
+
+.fin-chart-box-sm {
+    position: relative;
+    height: 245px;
+    width: 100%;
+}
+
+@media (max-width: 575.98px) {
+    .fin-header-bar {
+        padding: 1rem;
+    }
+
+    .fin-chart-box {
+        height: 245px;
+    }
+
+    .fin-chart-box-sm {
+        height: 225px;
+    }
+}
+
+/* =========================================================
+   INTEGRACIÓN WHATSAPP NÓRIA (ACENTO VERDE + PALETA OLIVA)
+   ========================================================= */
+.wa-card-noria {
+    background: linear-gradient(135deg, var(--noria-bosque) 0%, var(--noria-oliva) 100%);
+    color: #FAF7F2;
+    border: 1px solid rgba(37, 211, 102, 0.32);
+    border-radius: 22px;
+    box-shadow: var(--noria-shadow-md);
+    position: relative;
+    overflow: hidden;
+}
+
+.wa-card-noria::after {
+    content: "";
+    position: absolute;
+    top: -35%;
+    right: -12%;
+    width: 220px;
+    height: 220px;
+    background: radial-gradient(circle, rgba(37, 211, 102, 0.2) 0%, transparent 70%);
+    pointer-events: none;
+}
+
+.wa-badge-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background-color: rgba(37, 211, 102, 0.16);
+    border: 1px solid rgba(37, 211, 102, 0.42);
+    color: #25D366;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    flex-shrink: 0;
+}
+
+.btn-wa-primary {
+    background: linear-gradient(135deg, #25D366 0%, #1DAA54 100%);
+    color: #0E2215;
+    border: 1px solid #25D366;
+    border-radius: 14px;
+    font-weight: 700;
+    transition: all 0.24s var(--noria-ease);
+}
+
+.btn-wa-primary:hover,
+.btn-wa-primary:focus {
+    background: linear-gradient(135deg, #2EE071 0%, #22BC5E 100%);
+    border-color: #2EE071;
+    color: #0B1B11;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(37, 211, 102, 0.28);
+}
+
+.btn-wa-outline {
+    background-color: rgba(250, 247, 242, 0.08);
+    color: #FAF7F2;
+    border: 1px solid rgba(37, 211, 102, 0.48);
+    border-radius: 14px;
+    font-weight: 600;
+    transition: all 0.24s var(--noria-ease);
+}
+
+.btn-wa-outline:hover,
+.btn-wa-outline:focus {
+    background-color: rgba(37, 211, 102, 0.18);
+    border-color: #25D366;
+    color: #FFFFFF;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Botón flotante de WhatsApp (posicionado encima de '¿Te ayudo?') */
+.wa-float-wrap {
+    position: fixed;
+    bottom: 76px;
+    right: 18px;
+    z-index: 1048;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.wa-float-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1E281F 0%, #2B3A2C 100%);
+    color: #25D366;
+    border: 2px solid #25D366;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.45rem;
+    text-decoration: none;
+    box-shadow: 0 10px 26px rgba(20, 28, 21, 0.3);
+    transition: transform 0.28s var(--noria-ease), background-color 0.24s ease, color 0.24s ease, box-shadow 0.28s var(--noria-ease);
+    animation: waPulseSoft 3.2s ease-in-out infinite;
+}
+
+.wa-float-btn:hover,
+.wa-float-btn:focus {
+    background: linear-gradient(135deg, #25D366 0%, #1DAA54 100%);
+    color: #FFFFFF;
+    transform: translateY(-3px) scale(1.06);
+    box-shadow: 0 14px 30px rgba(37, 211, 102, 0.38);
+    animation: none;
+}
+
+.wa-float-tooltip {
+    background-color: var(--noria-bosque);
+    color: #FAF7F2;
+    border: 1px solid rgba(230, 204, 168, 0.28);
+    border-radius: 999px;
+    padding: 0.38rem 0.85rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    box-shadow: var(--noria-shadow-md);
+    opacity: 0;
+    transform: translateX(8px);
+    pointer-events: none;
+    transition: opacity 0.24s var(--noria-ease), transform 0.24s var(--noria-ease);
+}
+
+.wa-float-wrap:hover .wa-float-tooltip,
+.wa-float-wrap:focus-within .wa-float-tooltip {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+@keyframes waPulseSoft {
+    0%, 100% {
+        box-shadow: 0 10px 24px rgba(20, 28, 21, 0.28), 0 0 0 0 rgba(37, 211, 102, 0.35);
+    }
+    55% {
+        box-shadow: 0 10px 24px rgba(20, 28, 21, 0.28), 0 0 0 9px rgba(37, 211, 102, 0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wa-float-btn {
+        animation: none;
+    }
 }

@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+
+{% block title %}Reseñas de Clientes | NÓRIA{% endblock %}
+
+{% block main_content %}
+<!-- 1. ENCABEZADO FULL-WIDTH (VERDE BOSQUE #1E281F) -->
+<section class="band-forest page-header-band">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8 reveal-up">
+                <span class="hero-eyebrow mb-3">
+                    <i class="bi bi-star-fill"></i>
+                    Comunidad NÓRIA
+                </span>
+                <h1 class="section-heading-editorial mb-2">Lo que opinan nuestros clientes</h1>
+                <p class="mb-0" style="color: rgba(250, 247, 242, 0.8); max-width: 560px;">
+                    Cada comentario nos ayuda a mejorar nuestro surtido, frescura y rapidez en Pedidos Express.
+                </p>
+            </div>
+            <div class="col-lg-4 reveal-up" data-delay="100">
+                <div class="stat-card-editorial p-4 d-flex align-items-center justify-content-between gap-3">
+                    <div>
+                        <div class="small text-uppercase fw-bold" style="color: #E6CCA8; letter-spacing: 0.1em; font-size: 0.7rem;">
+                            Calificación promedio
+                        </div>
+                        <div class="display-6 fw-bold text-white mb-0">{{ "%.1f"|format(promedio_calificacion) }}</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fs-5 mb-1" style="color: #E6CCA8;">
+                            <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+                        </div>
+                        <div class="small" style="color: rgba(250, 247, 242, 0.75);">
+                            {{ resenas|length }} {{ 'opinión publicada' if resenas|length == 1 else 'opiniones publicadas' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 2. MURO DE RESEÑAS FULL-WIDTH (MARFIL #F7F5F0) -->
+<section class="band-ivory band-space">
+    <div class="container">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5 reveal-up">
+            <div>
+                <span class="section-eyebrow d-block mb-2">Experiencias reales</span>
+                <h2 class="section-heading-editorial mb-0">Voces de nuestro barrio</h2>
+            </div>
+            <a href="#publicar-resena" class="btn btn-noria-oliva px-4 py-2 align-self-start align-self-md-end">
+                <i class="bi bi-pencil-square me-2"></i>Escribir una reseña
+            </a>
+        </div>
+
+        <div class="row g-4">
+            {% for r in resenas %}
+            <div class="col-md-6 col-lg-4 reveal-up" data-delay="{{ (loop.index0 % 3) * 80 }}">
+                <article class="pilar-card review-card-noria p-4 h-100 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span class="avatar-noria">{{ r.cliente_nombre[0]|upper if r.cliente_nombre else 'N' }}</span>
+                            <div class="min-w-0">
+                                <div class="fw-bold small text-truncate" style="color: #1E281F;">{{ r.cliente_nombre }}</div>
+                                <div class="text-muted" style="font-size: 0.74rem;">
+                                    {{ r.fecha_hora.strftime('%d/%m/%Y') }}
+                                </div>
+                            </div>
+                        </div>
+                        <span class="small flex-shrink-0" style="color: #D9822B;">
+                            {% for i in range(r.calificacion) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                            {% for i in range(5 - r.calificacion) %}<i class="bi bi-star"></i>{% endfor %}
+                        </span>
+                    </div>
+                    <p class="small text-muted mb-0 flex-grow-1" style="line-height: 1.65;">
+                        "{{ r.comentario }}"
+                    </p>
+                </article>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="pilar-card p-5 text-center reveal-fade">
+                    <div class="icon-circle-noria mx-auto mb-3" style="width: 58px; height: 58px; font-size: 1.5rem;">
+                        <i class="bi bi-chat-heart"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1" style="color: #1E281F;">Aún no hay reseñas publicadas</h5>
+                    <p class="small text-muted mb-0">¡Sé el primero en compartir tu experiencia comprando en NÓRIA!</p>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 3. FORMULARIO PARA PUBLICAR RESEÑA FULL-WIDTH (BLANCO #FFFFFF) -->
+<section id="publicar-resena" class="band-white band-space">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5 reveal-up">
+                <span class="section-eyebrow d-block mb-2">Tu opinión nos impulsa</span>
+                <h2 class="section-heading-editorial mb-3">Déjanos tu reseña</h2>
+                <p class="text-muted mb-4">
+                    Cuéntanos qué te pareció la calidad de los productos, la atención en sucursal o la rapidez de tu Pedido Express.
+                </p>
+                <div class="d-flex flex-column gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="icon-circle-noria"><i class="bi bi-lightning-charge"></i></span>
+                        <span class="small text-muted">Publicación inmediata en la comunidad NÓRIA.</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="icon-circle-noria"><i class="bi bi-heart"></i></span>
+                        <span class="small text-muted">Ayudas a otros vecinos a elegir con confianza.</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-7 reveal-up" data-delay="100">
+                <form method="POST" action="{{ url_for('resena_nueva') }}"
+                      class="p-4 p-md-5 rounded-4"
+                      style="background-color: #F7F5F0; border: 1px solid #DFD6C7;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Tu nombre *</label>
+                            <input type="text" name="cliente_nombre" class="form-control noria-input py-2"
+                                   placeholder="Ej. Laura G." required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Calificación *</label>
+                            <select name="calificacion" class="form-select noria-input py-2" required>
+                                <option value="5" selected>★★★★★ (5 - Excelente)</option>
+                                <option value="4">★★★★☆ (4 - Muy buena)</option>
+                                <option value="3">★★★☆☆ (3 - Buena)</option>
+                                <option value="2">★★☆☆☆ (2 - Regular)</option>
+                                <option value="1">★☆☆☆☆ (1 - Por mejorar)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Comentario *</label>
+                        <textarea name="comentario" rows="4" class="form-control noria-input"
+                                  placeholder="¿Qué te pareció tu compra?" required></textarea>
+                    </div>
+                    <div class="d-grid d-sm-flex justify-content-sm-end">
+                        <button type="submit" class="btn btn-noria-oliva px-5 py-3">
+                            <i class="bi bi-star-fill me-2" style="color: #E6CCA8;"></i>Publicar Reseña
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% include 'tienda/_asistente.html' %}
+{% endblock %}

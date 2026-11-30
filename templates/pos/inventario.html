@@ -2,6 +2,16 @@
 {% block title %}Inventario y Resurtido | NÓRIA{% endblock %}
 
 {% block content %}
+<script>
+function invHandleThumbError(img) {
+    if (!img) return;
+    img.onerror = null;
+    img.classList.add('d-none');
+    const fallback = img.parentElement && img.parentElement.querySelector('.inv-thumb-fallback');
+    if (fallback) fallback.classList.remove('d-none');
+}
+</script>
+
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="fw-bold mb-0" style="color: #2B3A2C;"><i class="bi bi-boxes me-2"></i>Control de Inventario</h4>
     <button class="btn btn-noria-oliva" type="button" data-bs-toggle="collapse" data-bs-target="#formNuevoProducto">
@@ -13,7 +23,7 @@
     <div class="card border-warning shadow-sm">
         <div class="card-header bg-warning fw-bold">Registrar Artículo en Catálogo</div>
         <div class="card-body bg-white">
-            <form method="POST" action="{{ url_for('pos_inventario_nuevo') }}" class="row g-3">
+            <form method="POST" action="{{ url_for('pos_inventario_nuevo') }}" enctype="multipart/form-data" class="row g-3">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-3">
                     <label class="form-label small fw-semibold">Código de barras</label>
@@ -58,9 +68,23 @@
                     <label class="form-label small fw-semibold">Stock Mínimo</label>
                     <input type="number" step="0.25" min="0" value="5" name="stock_minimo" class="form-control form-control-sm">
                 </div>
-                <div class="col-12">
+                <div class="col-md-7">
                     <label class="form-label small fw-semibold">Descripción corta (visible en catálogo web)</label>
                     <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej. Botella retornable 600 ml">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Imagen del producto (PNG, JPG, WEBP)</label>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="border rounded-3 bg-light d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
+                             style="width: 48px; height: 48px;">
+                            <img id="nuevoPreviewImg" src="" alt="Vista previa" class="d-none"
+                                 style="width: 48px; height: 48px; object-fit: cover;">
+                            <i id="nuevoPreviewPlaceholder" class="bi bi-image text-muted fs-5"></i>
+                        </div>
+                        <input type="file" name="imagen_archivo" id="nuevoImagenInput"
+                               accept="image/png, image/jpeg, image/webp"
+                               class="form-control form-control-sm">
+                    </div>
                 </div>
                 <div class="col-12 text-end">
                     <button type="submit" class="btn btn-success btn-sm fw-bold">Guardar Producto</button>
@@ -81,6 +105,7 @@
                     <th class="text-center">Existencia</th>
                     <th>Resurtir (+ Entrada)</th>
                     <th class="text-center">Catálogo Web</th>
+                    <th class="text-center">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -88,8 +113,25 @@
                 {% set bajo = p.stock_actual <= p.stock_minimo %}
                 <tr class="{{ 'table-danger' if bajo and p.activo else '' }}">
                     <td>
-                        <div class="fw-semibold">{{ p.nombre }}</div>
-                        <small class="text-muted">CB: {{ p.codigo_barras or 'N/A' }}</small>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="flex-shrink-0 rounded-2 border bg-light d-flex align-items-center justify-content-center overflow-hidden"
+                                 style="width: 40px; height: 40px;">
+                                {% if p.imagen_url %}
+                                <img src="{{ p.imagen_url }}" alt="{{ p.nombre }}"
+                                     loading="lazy"
+                                     style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px;"
+                                     onerror="invHandleThumbError(this)">
+                                {% endif %}
+                                <span class="inv-thumb-fallback text-muted {{ 'd-none' if p.imagen_url else '' }}"
+                                      title="Sin imagen">
+                                    <i class="bi bi-image"></i>
+                                </span>
+                            </div>
+                            <div>
+                                <div class="fw-semibold">{{ p.nombre }}</div>
+                                <small class="text-muted">CB: {{ p.codigo_barras or 'N/A' }}</small>
+                            </div>
+                        </div>
                     </td>
                     <td>
                         <span class="badge-noria-linea">{{ p.categoria }}</span>
@@ -125,10 +167,191 @@
                             </button>
                         </form>
                     </td>
+                    <td class="text-center">
+                        <button type="button"
+                                class="btn btn-sm btn-noria-arena btn-editar-producto"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEditarProducto"
+                                data-edit-url="{{ url_for('pos_inventario_editar', id_producto=p.id_producto) }}"
+                                data-codigo-barras="{{ p.codigo_barras or '' }}"
+                                data-nombre="{{ p.nombre }}"
+                                data-descripcion="{{ p.descripcion or '' }}"
+                                data-id-categoria="{{ p.id_categoria }}"
+                                data-id-proveedor="{{ p.id_proveedor or '' }}"
+                                data-precio-compra="{{ '%.2f'|format(p.precio_compra) }}"
+                                data-precio-venta="{{ '%.2f'|format(p.precio_venta) }}"
+                                data-stock-actual="{{ p.stock_actual }}"
+                                data-stock-minimo="{{ p.stock_minimo }}"
+                                data-imagen-url="{{ p.imagen_url or '' }}"
+                                title="Editar producto">
+                            <i class="bi bi-pencil-square me-1"></i>Editar
+                        </button>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
 </div>
+
+<!-- Modal Editar Producto -->
+<div class="modal fade" id="modalEditarProducto" tabindex="-1" aria-labelledby="modalEditarProductoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background-color: #2B3A2C;">
+                <h5 class="modal-title fw-bold" id="modalEditarProductoLabel">
+                    <i class="bi bi-pencil-square me-2"></i>Editar Producto
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEditarProducto" method="POST" action="" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body bg-white">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold">Código de barras</label>
+                            <input type="text" name="codigo_barras" id="editCodigoBarras" class="form-control form-control-sm" placeholder="Opcional">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold">Nombre del producto *</label>
+                            <input type="text" name="nombre" id="editNombre" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Categoría *</label>
+                            <select name="id_categoria" id="editIdCategoria" class="form-select form-select-sm" required>
+                                {% for c in categorias %}
+                                    <option value="{{ c.id_categoria }}">{{ c.nombre }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Proveedor</label>
+                            <select name="id_proveedor" id="editIdProveedor" class="form-select form-select-sm">
+                                <option value="">-- Sin proveedor asignado --</option>
+                                {% for pr in proveedores %}
+                                    <option value="{{ pr.id_proveedor }}">
+                                        {{ pr.nombre_empresa }} {% if pr.dias_visita %}({{ pr.dias_visita }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold">Precio Compra *</label>
+                            <input type="number" step="0.01" min="0" name="precio_compra" id="editPrecioCompra" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold">Precio Venta *</label>
+                            <input type="number" step="0.01" min="0.01" name="precio_venta" id="editPrecioVenta" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold">Stock Actual</label>
+                            <input type="number" step="0.25" min="0" name="stock_actual" id="editStockActual" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small fw-semibold">Stock Mínimo</label>
+                            <input type="number" step="0.25" min="0" name="stock_minimo" id="editStockMinimo" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Descripción corta (visible en catálogo web)</label>
+                            <input type="text" name="descripcion" id="editDescripcion" class="form-control form-control-sm" placeholder="Ej. Botella retornable 600 ml">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Imagen del producto (PNG, JPG, WEBP)</label>
+                            <div class="d-flex align-items-center gap-3 p-2 rounded-3 border bg-light">
+                                <div class="border rounded-3 bg-white d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
+                                     style="width: 64px; height: 64px;">
+                                    <img id="editPreviewImg" src="" alt="Vista previa actual" class="d-none"
+                                         style="width: 64px; height: 64px; object-fit: cover;">
+                                    <i id="editPreviewPlaceholder" class="bi bi-image text-muted fs-4"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <input type="file" name="imagen_archivo" id="editImagenInput"
+                                           accept="image/png, image/jpeg, image/webp"
+                                           class="form-control form-control-sm mb-1">
+                                    <div class="small text-muted" style="font-size: 0.76rem;">
+                                        Si no seleccionas una nueva imagen, se conservará la actual.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-oliva px-3">
+                        <i class="bi bi-check2-circle me-1"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    document.querySelectorAll('table img').forEach((img) => {
+        if (img.complete && img.naturalWidth === 0) {
+            invHandleThumbError(img);
+        }
+    });
+
+    function bindFilePreview(inputEl, imgEl, placeholderEl) {
+        if (!inputEl || !imgEl || !placeholderEl) return;
+        inputEl.addEventListener('change', () => {
+            const file = inputEl.files && inputEl.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imgEl.src = e.target.result;
+                imgEl.classList.remove('d-none');
+                placeholderEl.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        });
+    }
+
+    const nuevoInput = document.getElementById('nuevoImagenInput');
+    const nuevoImg = document.getElementById('nuevoPreviewImg');
+    const nuevoPlaceholder = document.getElementById('nuevoPreviewPlaceholder');
+    bindFilePreview(nuevoInput, nuevoImg, nuevoPlaceholder);
+
+    const editForm = document.getElementById('formEditarProducto');
+    const editInput = document.getElementById('editImagenInput');
+    const editImg = document.getElementById('editPreviewImg');
+    const editPlaceholder = document.getElementById('editPreviewPlaceholder');
+    bindFilePreview(editInput, editImg, editPlaceholder);
+
+    editImg.addEventListener('error', () => {
+        editImg.classList.add('d-none');
+        editPlaceholder.classList.remove('d-none');
+    });
+
+    document.querySelectorAll('.btn-editar-producto').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            editForm.action = btn.dataset.editUrl || '';
+            document.getElementById('editCodigoBarras').value = btn.dataset.codigoBarras || '';
+            document.getElementById('editNombre').value = btn.dataset.nombre || '';
+            document.getElementById('editDescripcion').value = btn.dataset.descripcion || '';
+            document.getElementById('editIdCategoria').value = btn.dataset.idCategoria || '';
+            document.getElementById('editIdProveedor').value = btn.dataset.idProveedor || '';
+            document.getElementById('editPrecioCompra').value = btn.dataset.precioCompra || '0.00';
+            document.getElementById('editPrecioVenta').value = btn.dataset.precioVenta || '0.01';
+            document.getElementById('editStockActual').value = btn.dataset.stockActual || '0';
+            document.getElementById('editStockMinimo').value = btn.dataset.stockMinimo || '5';
+            editInput.value = '';
+
+            const imgUrl = (btn.dataset.imagenUrl || '').trim();
+            if (imgUrl) {
+                editImg.src = imgUrl;
+                editImg.classList.remove('d-none');
+                editPlaceholder.classList.add('d-none');
+            } else {
+                editImg.removeAttribute('src');
+                editImg.classList.add('d-none');
+                editPlaceholder.classList.remove('d-none');
+            }
+        });
+    });
+})();
+</script>
 {% endblock %}
