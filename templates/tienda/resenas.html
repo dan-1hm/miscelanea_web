@@ -3,33 +3,44 @@
 {% block title %}Reseñas de Clientes | NÓRIA{% endblock %}
 
 {% block main_content %}
-<!-- 1. ENCABEZADO FULL-WIDTH (VERDE BOSQUE #1E281F) -->
+<!-- 1. ENCABEZADO EDITORIAL (VERDE BOSQUE + MOTIVO NORIA) -->
 <section class="band-forest page-header-band">
+    <div class="noria-wheel-bg-sm" aria-hidden="true">
+        <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="126" stroke="#F7F4EE" stroke-width="0.9"/>
+            <circle cx="200" cy="200" r="68" stroke="currentColor" stroke-width="1"/>
+            <g stroke="currentColor" stroke-width="0.9">
+                <line x1="200" y1="24" x2="200" y2="376"/>
+                <line x1="24" y1="200" x2="376" y2="200"/>
+                <line x1="75.5" y1="75.5" x2="324.5" y2="324.5"/>
+                <line x1="324.5" y1="75.5" x2="75.5" y2="324.5"/>
+            </g>
+        </svg>
+    </div>
+
     <div class="container position-relative" style="z-index: 2;">
         <div class="row align-items-center g-4">
             <div class="col-lg-8 reveal-up">
-                <span class="hero-eyebrow mb-3">
-                    <i class="bi bi-star-fill"></i>
-                    Comunidad NÓRIA
-                </span>
+                <span class="noria-hero-eyebrow mb-3">Comunidad NÓRIA</span>
                 <h1 class="section-heading-editorial mb-2">Lo que opinan nuestros clientes</h1>
-                <p class="mb-0" style="color: rgba(250, 247, 242, 0.8); max-width: 560px;">
+                <p class="mb-0" style="color: rgba(247, 244, 238, 0.8); max-width: 560px;">
                     Cada comentario nos ayuda a mejorar nuestro surtido, frescura y rapidez en Pedidos Express.
                 </p>
             </div>
             <div class="col-lg-4 reveal-up" data-delay="100">
                 <div class="stat-card-editorial p-4 d-flex align-items-center justify-content-between gap-3">
                     <div>
-                        <div class="small text-uppercase fw-bold" style="color: #E6CCA8; letter-spacing: 0.1em; font-size: 0.7rem;">
+                        <div class="small text-uppercase fw-bold" style="color: #C6A769; letter-spacing: 0.12em; font-size: 0.7rem;">
                             Calificación promedio
                         </div>
-                        <div class="display-6 fw-bold text-white mb-0">{{ "%.1f"|format(promedio_calificacion) }}</div>
+                        <div class="display-6 fw-bold text-white font-serif-noria mb-0">{{ "%.1f"|format(promedio_calificacion) }}</div>
                     </div>
                     <div class="text-end">
-                        <div class="fs-5 mb-1" style="color: #E6CCA8;">
+                        <div class="fs-5 mb-1" style="color: #C6A769;">
                             <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
                         </div>
-                        <div class="small" style="color: rgba(250, 247, 242, 0.75);">
+                        <div class="small" style="color: rgba(247, 244, 238, 0.75);">
                             {{ resenas|length }} {{ 'opinión publicada' if resenas|length == 1 else 'opiniones publicadas' }}
                         </div>
                     </div>

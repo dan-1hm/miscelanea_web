@@ -1,15 +1,22 @@
+{% set es_pos = request.path.startswith('/pos') %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#1E281F">
+    <meta name="theme-color" content="{{ '#1E281F' if es_pos else '#162A1F' }}">
     <title>{% block title %}NÓRIA | Todo cerca. Todo mejor.{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    {% if not es_pos %}
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&display=swap" rel="stylesheet">
+    {% endif %}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/estilos.css') }}" rel="stylesheet">
+    {% if not es_pos %}
+    <link href="{{ url_for('static', filename='css/tienda.css') }}" rel="stylesheet">
+    {% endif %}
     <script>
     function noriaHandleImgError(img) {
         if (!img) return;
@@ -23,8 +30,8 @@
     }
     </script>
 </head>
-<body class="d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-expand-lg navbar-dark navbar-noria sticky-top shadow-sm">
+<body class="d-flex flex-column min-vh-100 {{ 'noria-pos-view' if es_pos else 'noria-public-view' }}{{ ' noria-has-hero' if (not es_pos and request.endpoint == 'inicio') else '' }}">
+    <nav id="noriaNavbar" class="navbar navbar-expand-lg navbar-dark navbar-noria {{ 'sticky-top shadow-sm' if (es_pos or request.endpoint != 'inicio') else '' }}">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('inicio') }}">
                 <span>NÓRIA<span class="brand-dot">.</span></span>
@@ -134,23 +141,25 @@
     <main class="flex-grow-1">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <div class="container pt-3 pt-md-4">
-                    <div class="d-flex flex-column gap-2">
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }} alert-dismissible fade show noria-alert d-flex align-items-center mb-0" role="alert">
-                            {% if category == 'success' %}
-                                <i class="bi bi-check-circle-fill me-2 fs-5"></i>
-                            {% elif category == 'danger' %}
-                                <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i>
-                            {% elif category == 'warning' %}
-                                <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
-                            {% else %}
-                                <i class="bi bi-info-circle-fill me-2 fs-5"></i>
-                            {% endif %}
-                            <div class="flex-grow-1">{{ message }}</div>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <div class="noria-flash-wrap">
+                    <div class="container pt-3 pt-md-4">
+                        <div class="d-flex flex-column gap-2">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show noria-alert d-flex align-items-center mb-0" role="alert">
+                                {% if category == 'success' %}
+                                    <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="bi bi-exclamation-octagon-fill me-2 fs-5"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+                                {% else %}
+                                    <i class="bi bi-info-circle-fill me-2 fs-5"></i>
+                                {% endif %}
+                                <div class="flex-grow-1">{{ message }}</div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                            </div>
+                        {% endfor %}
                         </div>
-                    {% endfor %}
                     </div>
                 </div>
             {% endif %}
@@ -165,18 +174,18 @@
 
     <footer class="footer-noria mt-auto pt-5 pb-4">
         <div class="container">
-            <div class="row g-4 pb-4 border-bottom" style="border-color: rgba(250, 247, 242, 0.14) !important;">
+            <div class="row g-4 pb-4 border-bottom" style="border-color: rgba(198, 167, 105, 0.2) !important;">
                 <div class="col-12 col-md-5">
                     <h4 class="font-serif-noria mb-2" style="letter-spacing: 0.08em;">
-                        NÓRIA<span style="color: #E6CCA8;">.</span>
+                        NÓRIA<span style="color: #C6A769;">.</span>
                     </h4>
-                    <p class="small fw-semibold mb-2" style="color: #E6CCA8;">Todo cerca. Todo mejor.</p>
-                    <p class="small mb-0" style="color: rgba(250, 247, 242, 0.75); max-width: 420px;">
-                        Tiendas de proximidad diseñadas para acercar productos esenciales, precios competitivos y una experiencia de compra cálida y organizada a las comunidades de México.
+                    <p class="small fw-semibold mb-2" style="color: #C6A769;">Todo cerca. Todo mejor.</p>
+                    <p class="small mb-0" style="color: rgba(247, 244, 238, 0.75); max-width: 420px;">
+                        Despensa local pensada para acercar productos esenciales, frescura cotidiana y una experiencia de compra cálida y organizada a nuestra comunidad.
                     </p>
                 </div>
                 <div class="col-6 col-md-3">
-                    <h6 class="text-uppercase small fw-bold mb-3" style="color: #E6CCA8; letter-spacing: 0.1em;">Explorar</h6>
+                    <h6 class="footer-heading-gold mb-3" style="color: #C6A769; letter-spacing: 0.14em; font-size: 0.72rem;">Explorar</h6>
                     <ul class="list-unstyled small d-flex flex-column gap-2 mb-0">
                         <li><a href="{{ url_for('inicio') }}" class="footer-link-noria">Inicio</a></li>
                         <li><a href="{{ url_for('catalogo') }}" class="footer-link-noria">Catálogo Express</a></li>
@@ -185,25 +194,32 @@
                     </ul>
                 </div>
                 <div class="col-6 col-md-4">
-                    <h6 class="text-uppercase small fw-bold mb-3" style="color: #E6CCA8; letter-spacing: 0.1em;">Operación</h6>
-                    <p class="small mb-2 d-flex align-items-start gap-2" style="color: rgba(250, 247, 242, 0.75);">
-                        <i class="bi bi-bag-check mt-1" style="color: #E6CCA8;"></i>
-                        <span>Pedido en línea con recolección rápida en sucursal.</span>
+                    <h6 class="footer-heading-gold mb-3" style="color: #C6A769; letter-spacing: 0.14em; font-size: 0.72rem;">Contacto y Horario</h6>
+                    <p class="small mb-2 d-flex align-items-start gap-2" style="color: rgba(247, 244, 238, 0.78);">
+                        <i class="bi bi-clock mt-1" style="color: #C6A769;"></i>
+                        <span>Lunes a Domingo · 7:30 a.m. – 9:30 p.m.</span>
                     </p>
-                    <p class="small mb-0 d-flex align-items-start gap-2" style="color: rgba(250, 247, 242, 0.75);">
-                        <i class="bi bi-shield-check mt-1" style="color: #E6CCA8;"></i>
-                        <span>Precios transparentes y surtido cotidiano.</span>
+                    <p class="small mb-2 d-flex align-items-start gap-2" style="color: rgba(247, 244, 238, 0.78);">
+                        <i class="bi bi-bag-check mt-1" style="color: #C6A769;"></i>
+                        <span>Pedido Express con recolección rápida en sucursal.</span>
+                    </p>
+                    <p class="small mb-0 d-flex align-items-start gap-2" style="color: rgba(247, 244, 238, 0.78);">
+                        <i class="bi bi-whatsapp mt-1" style="color: #C6A769;"></i>
+                        <a href="https://wa.me/525554962911?text=Hola%20N%C3%93RIA%2C%20me%20gustar%C3%ADa%20recibir%20atenci%C3%B3n%20por%20WhatsApp."
+                           target="_blank" rel="noopener noreferrer" class="footer-link-noria">
+                            Atención directa por WhatsApp
+                        </a>
                     </p>
                 </div>
             </div>
-            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3 small" style="color: rgba(250, 247, 242, 0.62);">
-                <span>© 2026 NÓRIA — Tiendas de Proximidad. Todos los derechos reservados.</span>
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 pt-3 small" style="color: rgba(247, 244, 238, 0.6);">
+                <span>© 2026 NÓRIA — Despensa Local. Todos los derechos reservados.</span>
                 <span>Todo cerca. Todo mejor.</span>
             </div>
         </div>
     </footer>
 
-    {% if not request.path.startswith('/pos') %}
+    {% if not es_pos %}
     <!-- Botón Flotante de WhatsApp (solo vistas públicas) -->
     <div class="wa-float-wrap">
         <span class="wa-float-tooltip">Escríbenos por WhatsApp</span>
@@ -226,6 +242,35 @@
                 noriaHandleImgError(img);
             }
         });
+
+        // Navbar pública: transición suave al hacer scroll y al abrir menú móvil
+        if (document.body.classList.contains('noria-public-view')) {
+            const navbar = document.getElementById('noriaNavbar');
+            const navCollapse = document.getElementById('navPrincipal');
+            if (navbar) {
+                const syncNavScroll = () => {
+                    navbar.classList.toggle('is-scrolled', window.scrollY > 28);
+                };
+                syncNavScroll();
+                window.addEventListener('scroll', syncNavScroll, { passive: true });
+
+                if (navCollapse) {
+                    navCollapse.addEventListener('show.bs.collapse', () => navbar.classList.add('menu-open'));
+                    navCollapse.addEventListener('hidden.bs.collapse', () => navbar.classList.remove('menu-open'));
+                }
+            }
+
+            // Feedback visual sutil al agregar producto al carrito
+            document.querySelectorAll('form').forEach((form) => {
+                const addBtn = form.querySelector('[data-add-feedback]');
+                if (!addBtn) return;
+                form.addEventListener('submit', () => {
+                    addBtn.classList.add('is-adding');
+                    const icon = addBtn.querySelector('i');
+                    if (icon) icon.className = 'bi bi-check2';
+                });
+            });
+        }
 
         const revealEls = document.querySelectorAll('.reveal-up, .reveal-fade, .reveal-scale');
         if (!revealEls.length) return;

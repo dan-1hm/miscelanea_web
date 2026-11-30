@@ -4,26 +4,37 @@
 {% block title %}Catálogo de Productos | NÓRIA{% endblock %}
 
 {% block main_content %}
-<!-- 1. ENCABEZADO FULL-WIDTH (VERDE BOSQUE #1E281F) -->
+<!-- 1. ENCABEZADO EDITORIAL (VERDE BOSQUE + MOTIVO NORIA) -->
 <section class="band-forest page-header-band">
+    <div class="noria-wheel-bg-sm" aria-hidden="true">
+        <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="126" stroke="#F7F4EE" stroke-width="0.9"/>
+            <circle cx="200" cy="200" r="68" stroke="currentColor" stroke-width="1"/>
+            <g stroke="currentColor" stroke-width="0.9">
+                <line x1="200" y1="24" x2="200" y2="376"/>
+                <line x1="24" y1="200" x2="376" y2="200"/>
+                <line x1="75.5" y1="75.5" x2="324.5" y2="324.5"/>
+                <line x1="324.5" y1="75.5" x2="75.5" y2="324.5"/>
+            </g>
+        </svg>
+    </div>
+
     <div class="container position-relative" style="z-index: 2;">
         <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-4">
             <div class="reveal-up">
-                <span class="hero-eyebrow mb-3">
-                    <i class="bi bi-lightning-charge-fill"></i>
-                    Pedidos Express en minutos
-                </span>
+                <span class="noria-hero-eyebrow mb-3">Despensa Local · Pedidos Express</span>
                 <h1 class="section-heading-editorial mb-2">Catálogo de Productos</h1>
-                <p class="mb-0" style="color: rgba(250, 247, 242, 0.8); max-width: 560px;">
+                <p class="mb-0" style="color: rgba(247, 244, 238, 0.8); max-width: 540px;">
                     Filtra por categoría o busca lo que necesitas. Agrega a tu Canasta Express y pasa a recoger sin filas.
                 </p>
             </div>
 
-            <div class="reveal-up" data-delay="100">
+            <div class="reveal-up" data-delay="90">
                 <button type="button" class="canasta-trigger-btn" data-canasta-open>
-                    <i class="bi bi-bag-check-fill" style="color: #E6CCA8;"></i>
+                    <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
                     <span>Tu Canasta Express</span>
-                    <span class="badge rounded-pill px-2 py-1" style="background-color: #FAF7F2; color: #1E281F;">
+                    <span class="badge rounded-pill px-2 py-1" style="background-color: #F7F4EE; color: #162A1F;">
                         {{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }}
                     </span>
                 </button>
@@ -32,8 +43,8 @@
     </div>
 </section>
 
-<!-- 2. BUSCADOR Y FILTROS FULL-WIDTH (BLANCO #FFFFFF) -->
-<section class="band-white py-4 border-bottom" style="border-color: rgba(30, 40, 31, 0.08) !important;">
+<!-- 2. BUSCADOR Y FILTROS (BLANCO CÁLIDO) -->
+<section class="band-white py-4 border-bottom" style="border-color: rgba(22, 42, 31, 0.08) !important;">
     <div class="container">
         <div class="row g-3 align-items-center mb-3">
             <div class="col-lg-9">
@@ -57,9 +68,9 @@
                 </form>
             </div>
             <div class="col-lg-3 text-lg-end">
-                <span class="badge rounded-pill px-3 py-2 fw-bold"
-                      style="background-color: #EEF2ED; color: #1E281F; border: 1px solid rgba(92, 114, 93, 0.25);">
-                    <i class="bi bi-box-seam me-1" style="color: #5C725D;"></i>
+                <span class="badge rounded-pill px-3 py-2 fw-semibold"
+                      style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                    <i class="bi bi-box-seam me-1" style="color: #4A5D4E;"></i>
                     {{ productos|length }} {{ 'producto disponible' if productos|length == 1 else 'productos disponibles' }}
                 </span>
             </div>
@@ -82,27 +93,27 @@
     </div>
 </section>
 
-<!-- 3. GRID ABIERTO DE PRODUCTOS FULL-WIDTH (MARFIL #F7F5F0) -->
+<!-- 3. GRID EDITORIAL DE PRODUCTOS (CREMA CÁLIDO #F7F4EE) -->
 <section class="band-ivory band-space">
     <div class="container">
         {% if items_carrito %}
         <div class="pilar-card p-3 p-md-4 mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 reveal-fade"
-             style="background: linear-gradient(90deg, #FFFFFF 0%, #EEF2ED 100%);">
+             style="background-color: #FFFFFF; border-color: rgba(198, 167, 105, 0.45);">
             <div class="d-flex align-items-center gap-3">
-                <span class="icon-circle-noria">
+                <span class="icon-circle-noria" style="background-color: #F7F4EE; color: #162A1F; border-color: rgba(22, 42, 31, 0.1);">
                     <i class="bi bi-bag-check-fill"></i>
                 </span>
                 <div>
-                    <div class="fw-bold" style="color: #1E281F;">
+                    <div class="fw-bold" style="color: #162A1F;">
                         Tu Canasta Express tiene {{ items_carrito|length }} {{ 'producto' if items_carrito|length == 1 else 'productos' }}
                     </div>
                     <div class="small text-muted">
-                        Total estimado: <strong style="color: #1E281F;">${{ "%.2f"|format(total_carrito) }}</strong>
+                        Total estimado: <strong style="color: #162A1F;">${{ "%.2f"|format(total_carrito) }}</strong>
                     </div>
                 </div>
             </div>
             <button type="button" class="btn btn-noria-oliva px-4 py-2" data-canasta-open>
-                <i class="bi bi-bag-check me-2"></i>Abrir Canasta y Confirmar
+                <i class="bi bi-bag-check me-2" style="color: #C6A769;"></i>Abrir Canasta y Confirmar
             </button>
         </div>
         {% endif %}
@@ -111,17 +122,20 @@
             {% for p in productos %}
             {% set icono_cat = cat_icon(p.categoria) %}
             {% set tema_cat = cat_theme(p.categoria) %}
-            <div class="col reveal-up" data-delay="{{ (loop.index0 % 4) * 70 }}">
-                <article class="card card-producto-noria h-100">
-                    <div class="producto-img-wrap">
-                        <span class="badge-float-cat" title="{{ p.categoria }}">
+            <div class="col reveal-up" data-delay="{{ (loop.index0 % 4) * 65 }}">
+                <article class="noria-product-card">
+                    <div class="noria-product-media">
+                        <span class="noria-product-tag" title="{{ p.categoria }}">
                             <i class="bi {{ icono_cat }}"></i>
                             <span>{{ p.categoria }}</span>
                         </span>
-                        <span class="badge-float-stock" title="Stock disponible">
-                            <span class="stock-dot {{ 'stock-dot-low' if p.stock_actual <= 5 else '' }}"></span>
-                            <span>{{ "%.0f"|format(p.stock_actual) if p.stock_actual == p.stock_actual|int else p.stock_actual }} disp.</span>
+
+                        {% if p.stock_actual <= 5 %}
+                        <span class="noria-product-stock-pill" title="Últimas unidades disponibles">
+                            <span class="stock-dot-gold"></span>
+                            <span>Últimas {{ "%.0f"|format(p.stock_actual) if p.stock_actual == p.stock_actual|int else p.stock_actual }}</span>
                         </span>
+                        {% endif %}
 
                         {% if p.imagen_url %}
                         <img src="{{ p.imagen_url }}" class="producto-img" alt="{{ p.nombre }}"
@@ -138,42 +152,43 @@
                         </div>
                     </div>
 
-                    <div class="card-body p-2 p-sm-3 d-flex flex-column bg-white">
-                        <h3 class="producto-titulo mb-1">{{ p.nombre }}</h3>
+                    <div class="noria-product-body">
+                        <h3 class="noria-product-title">{{ p.nombre }}</h3>
                         {% if p.descripcion %}
-                        <p class="producto-desc mb-2 flex-grow-1">{{ p.descripcion }}</p>
+                        <p class="noria-product-desc">{{ p.descripcion }}</p>
                         {% else %}
                         <div class="flex-grow-1"></div>
                         {% endif %}
 
-                        <div class="d-flex justify-content-between align-items-baseline mt-1 mb-2 pt-2"
-                             style="border-top: 1px solid rgba(30, 40, 31, 0.07);">
-                            <span class="precio-noria">${{ "%.2f"|format(p.precio_venta) }}</span>
-                            <span class="text-muted d-none d-sm-inline" style="font-size: 0.7rem; font-weight: 600;">MXN</span>
-                        </div>
-
-                        <form method="POST" action="{{ url_for('carrito_agregar', id_producto=p.id_producto) }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <div class="input-group input-group-sm">
-                                <input type="number" name="cantidad" value="1" min="1"
-                                       max="{{ p.stock_actual|int }}"
-                                       aria-label="Cantidad de {{ p.nombre }}"
-                                       class="form-control qty-input-noria">
-                                <button type="submit" class="btn btn-agregar-noria flex-grow-1 py-2">
-                                    <i class="bi bi-plus-lg me-1"></i>Agregar
-                                </button>
+                        <div class="noria-product-footer">
+                            <div class="noria-product-price-wrap">
+                                <span class="noria-product-price">${{ "%.2f"|format(p.precio_venta) }}</span>
+                                <span class="noria-product-currency">MXN</span>
                             </div>
-                        </form>
+
+                            <form method="POST" action="{{ url_for('carrito_agregar', id_producto=p.id_producto) }}" class="m-0">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="cantidad" value="1">
+                                <button type="submit"
+                                        class="btn-noria-add"
+                                        data-add-feedback
+                                        aria-label="Agregar {{ p.nombre }} al carrito"
+                                        title="Agregar al carrito">
+                                    <i class="bi bi-plus-lg"></i>
+                                    <span class="add-label">Agregar</span>
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </article>
             </div>
             {% else %}
             <div class="col-12">
                 <div class="pilar-card p-5 text-center reveal-fade">
-                    <div class="icon-circle-noria mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.6rem;">
+                    <div class="icon-circle-noria mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.5rem; background-color: #F7F4EE; color: #162A1F;">
                         <i class="bi bi-search"></i>
                     </div>
-                    <h4 class="fw-bold mb-2" style="color: #1E281F;">Sin resultados disponibles</h4>
+                    <h4 class="fw-semibold font-serif-noria mb-2" style="color: #162A1F;">Sin resultados disponibles</h4>
                     <p class="text-muted mb-3">
                         No encontramos productos con ese filtro. Prueba otra búsqueda o vuelve a ver todo el surtido.
                     </p>
@@ -187,9 +202,9 @@
 
 <!-- BOTÓN FLOTANTE CANASTA EXPRESS -->
 <button type="button" class="canasta-trigger-btn canasta-fab" data-canasta-open aria-label="Abrir Canasta Express">
-    <i class="bi bi-bag-check-fill" style="color: #E6CCA8;"></i>
+    <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
     <span class="d-none d-sm-inline">Canasta</span>
-    <span class="badge rounded-pill px-2 py-1" style="background-color: #FAF7F2; color: #1E281F;">
+    <span class="badge rounded-pill px-2 py-1" style="background-color: #F7F4EE; color: #162A1F;">
         {{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }}
     </span>
 </button>
@@ -199,10 +214,10 @@
 <aside id="canastaDrawer" class="canasta-drawer" role="dialog" aria-modal="true" aria-labelledby="canastaDrawerTitle" aria-hidden="true">
     <div class="canasta-drawer-header d-flex justify-content-between align-items-center">
         <div class="d-flex align-items-center gap-2">
-            <i class="bi bi-bag-check-fill fs-5" style="color: #E6CCA8;"></i>
+            <i class="bi bi-bag-check-fill fs-5" style="color: #C6A769;"></i>
             <div>
-                <h5 id="canastaDrawerTitle" class="mb-0 fw-bold text-white font-serif-noria">Tu Canasta Express</h5>
-                <small style="color: rgba(250, 247, 242, 0.72);">
+                <h5 id="canastaDrawerTitle" class="mb-0 fw-semibold text-white font-serif-noria">Tu Canasta Express</h5>
+                <small style="color: rgba(247, 244, 238, 0.72);">
                     {{ items_carrito|length }} {{ 'artículo' if items_carrito|length == 1 else 'artículos' }} seleccionados
                 </small>
             </div>
@@ -217,16 +232,16 @@
         <ul class="list-group list-group-flush mb-3">
             {% for item in items_carrito %}
             <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-2"
-                style="border-color: rgba(30, 40, 31, 0.08);">
+                style="border-color: rgba(22, 42, 31, 0.08);">
                 <div class="min-w-0">
-                    <div class="small fw-bold text-truncate" style="color: #1E281F;">{{ item.nombre }}</div>
+                    <div class="small fw-bold text-truncate" style="color: #162A1F;">{{ item.nombre }}</div>
                     <small class="text-muted">
                         {{ "%.0f"|format(item.cantidad) if item.cantidad == item.cantidad|int else item.cantidad }}
                         × ${{ "%.2f"|format(item.precio_venta) }}
                     </small>
                 </div>
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                    <span class="small fw-bold" style="color: #1E281F;">${{ "%.2f"|format(item.subtotal) }}</span>
+                    <span class="small fw-bold" style="color: #162A1F;">${{ "%.2f"|format(item.subtotal) }}</span>
                     <form method="POST" action="{{ url_for('carrito_quitar', id_producto=item.id_producto) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn-quitar-item" title="Quitar" aria-label="Quitar {{ item.nombre }}">
@@ -239,34 +254,34 @@
         </ul>
 
         <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-4">
-            <span class="fw-bold" style="color: #1E281F;">Total estimado</span>
-            <span class="fs-4 fw-bold" style="color: #1E281F;">${{ "%.2f"|format(total_carrito) }}</span>
+            <span class="fw-bold" style="color: #162A1F;">Total estimado</span>
+            <span class="fs-4 fw-bold" style="color: #162A1F;">${{ "%.2f"|format(total_carrito) }}</span>
         </div>
 
         <form method="POST" action="{{ url_for('confirmar_pedido_express') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="mb-3">
-                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Tu nombre *</label>
+                <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Tu nombre *</label>
                 <input type="text" name="cliente_express" class="form-control noria-input py-2"
                        placeholder="Ej. María López" required>
             </div>
             <div class="mb-4">
-                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Teléfono / WhatsApp *</label>
+                <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Teléfono / WhatsApp *</label>
                 <input type="tel" name="telefono_express" class="form-control noria-input py-2"
                        placeholder="10 dígitos" required>
             </div>
             <div class="d-grid">
                 <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
-                    <i class="bi bi-check2-circle me-2"></i>Confirmar Pedido Express
+                    <i class="bi bi-check2-circle me-2" style="color: #C6A769;"></i>Confirmar Pedido Express
                 </button>
             </div>
         </form>
         {% else %}
         <div class="text-center py-5 px-3">
-            <div class="icon-circle-noria mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.7rem;">
+            <div class="icon-circle-noria mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.7rem; background-color: #F7F4EE; color: #162A1F;">
                 <i class="bi bi-basket2"></i>
             </div>
-            <h6 class="fw-bold mb-2" style="color: #1E281F;">Tu canasta está vacía</h6>
+            <h6 class="fw-semibold font-serif-noria mb-2" style="color: #162A1F;">Tu canasta está vacía</h6>
             <p class="small text-muted mb-4">
                 Agrega productos del catálogo para apartar tu pedido y recogerlo en minutos sin filas.
             </p>

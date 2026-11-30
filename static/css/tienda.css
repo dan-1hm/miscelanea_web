@@ -1,0 +1,1021 @@
+/* =========================================================
+   NÓRIA — TIENDA PÚBLICA (ESTILO EDITORIAL PREMIUM)
+   Aislado exclusivamente a vistas públicas (.noria-public-view)
+   para preservar intactas todas las vistas internas del POS.
+   ========================================================= */
+
+.noria-public-view {
+    --noria-forest: #162A1F;
+    --noria-forest-deep: #0E1D15;
+    --noria-forest-mid: #1F392B;
+    --noria-cream: #F7F4EE;
+    --noria-cream-soft: #FBF9F5;
+    --noria-white: #FFFFFF;
+    --noria-olive: #4A5D4E;
+    --noria-olive-tint: #EEF2EE;
+    --noria-gold: #C6A769;
+    --noria-gold-soft: rgba(198, 167, 105, 0.22);
+    --noria-ink: #162A1F;
+    --noria-ink-soft: #314137;
+    --noria-muted: #616E65;
+    --noria-hairline: rgba(22, 42, 31, 0.085);
+    --noria-ease-pub: cubic-bezier(0.22, 1, 0.36, 1);
+    --noria-shadow-card: 0 4px 24px rgba(22, 42, 31, 0.045);
+    --noria-shadow-card-hover: 0 18px 40px rgba(22, 42, 31, 0.095);
+
+    background-color: var(--noria-cream);
+    color: var(--noria-ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+}
+
+.noria-public-view h1,
+.noria-public-view h2,
+.noria-public-view h3,
+.noria-public-view .font-serif-noria {
+    font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+}
+
+/* =========================================================
+   NAVBAR PÚBLICA INTEGRADA Y TRANSICIÓN AL SCROLL
+   ========================================================= */
+.noria-public-view .navbar-noria {
+    background-color: rgba(22, 42, 31, 0.94);
+    border-bottom: 1px solid rgba(198, 167, 105, 0.14);
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    transition: background-color 0.32s var(--noria-ease-pub),
+                padding 0.32s var(--noria-ease-pub),
+                box-shadow 0.32s var(--noria-ease-pub),
+                border-color 0.32s var(--noria-ease-pub);
+}
+
+.noria-public-view.noria-has-hero .navbar-noria {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 1030;
+    background-color: rgba(22, 42, 31, 0.18);
+    border-bottom-color: rgba(247, 244, 238, 0.1);
+    box-shadow: none !important;
+}
+
+.noria-public-view .navbar-noria.is-scrolled,
+.noria-public-view .navbar-noria.menu-open {
+    background-color: rgba(22, 42, 31, 0.96);
+    border-bottom-color: rgba(198, 167, 105, 0.22);
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+    box-shadow: 0 10px 30px rgba(10, 20, 14, 0.22) !important;
+}
+
+.noria-public-view .navbar-noria .navbar-brand {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 700;
+    font-size: 1.5rem;
+    letter-spacing: 0.08em;
+    color: var(--noria-cream) !important;
+}
+
+.noria-public-view .navbar-noria .brand-dot {
+    color: var(--noria-gold);
+}
+
+.noria-public-view .brand-subtag {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    color: rgba(247, 244, 238, 0.78);
+    border: 1px solid rgba(198, 167, 105, 0.32);
+    background-color: rgba(198, 167, 105, 0.08);
+    padding: 0.22rem 0.6rem;
+}
+
+.noria-public-view .navbar-noria .nav-link {
+    color: rgba(247, 244, 238, 0.82) !important;
+    font-size: 0.88rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    padding: 0.45rem 0.9rem !important;
+    border-radius: 999px;
+    transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.noria-public-view .navbar-noria .nav-link:hover,
+.noria-public-view .navbar-noria .nav-link:focus {
+    color: var(--noria-white) !important;
+    background-color: rgba(247, 244, 238, 0.09);
+    transform: none;
+}
+
+.noria-public-view .navbar-noria .nav-link.active {
+    color: var(--noria-white) !important;
+    font-weight: 600;
+    background-color: rgba(198, 167, 105, 0.16);
+    box-shadow: inset 0 0 0 1px rgba(198, 167, 105, 0.38);
+}
+
+.noria-public-view.noria-has-hero .noria-flash-wrap {
+    position: relative;
+    z-index: 25;
+    padding-top: 5.5rem !important;
+    background-color: var(--noria-forest);
+}
+
+/* =========================================================
+   HERO EDITORIAL NÓRIA CON FONDO FLUIDO + NORIA SVG (60s)
+   ========================================================= */
+.noria-hero-editorial {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--noria-forest);
+    color: var(--noria-cream);
+    padding-top: clamp(7.25rem, 11vw, 9.75rem);
+    padding-bottom: clamp(4.25rem, 8vw, 6.75rem);
+    isolation: isolate;
+}
+
+.noria-hero-fluid {
+    position: absolute;
+    inset: -25%;
+    z-index: 0;
+    background:
+        radial-gradient(46% 52% at 18% 24%, rgba(74, 93, 78, 0.62) 0%, rgba(22, 42, 31, 0) 70%),
+        radial-gradient(50% 56% at 84% 22%, rgba(198, 167, 105, 0.14) 0%, rgba(22, 42, 31, 0) 68%),
+        radial-gradient(52% 58% at 72% 84%, rgba(74, 93, 78, 0.5) 0%, rgba(14, 29, 21, 0) 72%),
+        linear-gradient(135deg, #0F1F17 0%, #162A1F 48%, #213A2C 100%);
+    animation: noriaFluidDrift 22s ease-in-out infinite alternate;
+    pointer-events: none;
+    will-change: transform;
+}
+
+@keyframes noriaFluidDrift {
+    0% {
+        transform: translate3d(-2%, -1.5%, 0) scale(1);
+    }
+    50% {
+        transform: translate3d(2%, 1.5%, 0) scale(1.05);
+    }
+    100% {
+        transform: translate3d(-1%, 2%, 0) scale(1.02);
+    }
+}
+
+/* Motivo geométrico minimalista de Noria */
+.noria-wheel-bg {
+    position: absolute;
+    top: 50%;
+    right: -140px;
+    width: clamp(460px, 56vw, 760px);
+    height: clamp(460px, 56vw, 760px);
+    transform: translateY(-50%);
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.085;
+    color: var(--noria-gold);
+}
+
+.noria-wheel-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    animation: noriaWheelRotate 60s linear infinite;
+    transform-origin: center center;
+    will-change: transform;
+}
+
+.noria-wheel-bg-sm {
+    position: absolute;
+    top: 50%;
+    right: -110px;
+    width: clamp(280px, 34vw, 440px);
+    height: clamp(280px, 34vw, 440px);
+    transform: translateY(-50%);
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.075;
+    color: var(--noria-gold);
+}
+
+@keyframes noriaWheelRotate {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.noria-hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--noria-gold);
+    margin-bottom: 1.5rem;
+}
+
+.noria-hero-eyebrow::before {
+    content: "";
+    width: 28px;
+    height: 1px;
+    background-color: var(--noria-gold);
+    opacity: 0.8;
+}
+
+.noria-hero-headline {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(2.35rem, 5.1vw, 4.15rem);
+    line-height: 1.07;
+    letter-spacing: -0.028em;
+    color: var(--noria-white);
+    max-width: 16ch;
+}
+
+.noria-hero-headline em {
+    font-style: italic;
+    font-weight: 500;
+    color: #E7D5AE;
+}
+
+.noria-hero-lead {
+    color: rgba(247, 244, 238, 0.8);
+    font-size: clamp(0.98rem, 1.35vw, 1.12rem);
+    line-height: 1.72;
+    max-width: 540px;
+    font-weight: 400;
+}
+
+/* Botones Hero (transiciones suaves 300ms) */
+.btn-noria-hero-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    padding: 0.82rem 1.85rem;
+    border-radius: 999px;
+    background-color: var(--noria-cream);
+    color: var(--noria-forest);
+    border: 1px solid var(--noria-cream);
+    font-weight: 700;
+    font-size: 0.93rem;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+    transition: background-color 300ms var(--noria-ease-pub),
+                color 300ms var(--noria-ease-pub),
+                transform 300ms var(--noria-ease-pub),
+                box-shadow 300ms var(--noria-ease-pub),
+                border-color 300ms var(--noria-ease-pub);
+}
+
+.btn-noria-hero-primary:hover,
+.btn-noria-hero-primary:focus {
+    background-color: var(--noria-white);
+    border-color: var(--noria-gold);
+    color: var(--noria-forest-deep);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+}
+
+.btn-noria-hero-primary .btn-arrow {
+    transition: transform 300ms var(--noria-ease-pub);
+}
+
+.btn-noria-hero-primary:hover .btn-arrow {
+    transform: translateX(4px);
+}
+
+.btn-noria-hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 48px;
+    padding: 0.82rem 1.7rem;
+    border-radius: 999px;
+    background-color: rgba(247, 244, 238, 0.04);
+    color: var(--noria-cream);
+    border: 1px solid rgba(198, 167, 105, 0.45);
+    font-weight: 600;
+    font-size: 0.93rem;
+    text-decoration: none;
+    transition: background-color 300ms var(--noria-ease-pub),
+                border-color 300ms var(--noria-ease-pub),
+                color 300ms var(--noria-ease-pub),
+                transform 300ms var(--noria-ease-pub);
+}
+
+.btn-noria-hero-secondary:hover,
+.btn-noria-hero-secondary:focus {
+    background-color: rgba(198, 167, 105, 0.16);
+    border-color: var(--noria-gold);
+    color: var(--noria-white);
+    transform: translateY(-2px);
+}
+
+.noria-hero-meta {
+    margin-top: clamp(2.5rem, 5vw, 3.75rem);
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(247, 244, 238, 0.12);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 2.25rem;
+}
+
+.noria-hero-meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.84rem;
+    color: rgba(247, 244, 238, 0.78);
+}
+
+.noria-hero-meta-item i {
+    color: var(--noria-gold);
+    font-size: 1rem;
+}
+
+.noria-hero-aside-card {
+    background: linear-gradient(165deg, rgba(247, 244, 238, 0.09) 0%, rgba(247, 244, 238, 0.03) 100%);
+    border: 1px solid rgba(198, 167, 105, 0.24);
+    border-radius: 20px;
+    padding: 2rem;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+/* =========================================================
+   BANDAS EDITORIALES Y JERARQUÍA DE SECCIÓN
+   ========================================================= */
+.noria-public-view .band-forest {
+    background: linear-gradient(135deg, var(--noria-forest-deep) 0%, var(--noria-forest) 52%, #233B2E 100%);
+    color: var(--noria-cream);
+}
+
+.noria-public-view .band-forest::before {
+    background-image: none;
+}
+
+.noria-public-view .band-forest::after {
+    background: radial-gradient(circle, rgba(198, 167, 105, 0.12) 0%, rgba(74, 93, 78, 0.14) 45%, transparent 72%);
+}
+
+.noria-public-view .band-ivory {
+    background-color: var(--noria-cream);
+}
+
+.noria-public-view .band-white {
+    background-color: var(--noria-white);
+}
+
+.noria-public-view .section-eyebrow {
+    color: var(--noria-olive);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.noria-public-view .band-forest .section-eyebrow {
+    color: var(--noria-gold);
+}
+
+.noria-public-view .section-heading-editorial {
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 600;
+    font-size: clamp(1.75rem, 3.2vw, 2.55rem);
+    line-height: 1.14;
+    letter-spacing: -0.024em;
+    color: var(--noria-forest);
+}
+
+.noria-public-view .band-forest .section-heading-editorial {
+    color: var(--noria-white);
+}
+
+/* =========================================================
+   FRANJA DE BENEFICIOS / PILARES DE NÓRIA
+   ========================================================= */
+.noria-pillars-band {
+    background-color: var(--noria-white);
+    border-bottom: 1px solid var(--noria-hairline);
+    padding-top: clamp(2.75rem, 5vw, 4.25rem);
+    padding-bottom: clamp(2.75rem, 5vw, 4.25rem);
+}
+
+.noria-pillar-item {
+    padding: 1.5rem 1.35rem;
+    border-radius: 16px;
+    background-color: var(--noria-cream-soft);
+    border: 1px solid var(--noria-hairline);
+    height: 100%;
+    transition: transform 300ms var(--noria-ease-pub),
+                border-color 300ms ease,
+                box-shadow 300ms var(--noria-ease-pub);
+}
+
+.noria-pillar-item:hover {
+    transform: translateY(-3px);
+    border-color: rgba(198, 167, 105, 0.45);
+    box-shadow: var(--noria-shadow-card);
+}
+
+.noria-pillar-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background-color: var(--noria-white);
+    border: 1px solid rgba(22, 42, 31, 0.1);
+    color: var(--noria-forest);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 2px 10px rgba(22, 42, 31, 0.04);
+}
+
+.noria-pillar-title {
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: var(--noria-forest);
+    margin-bottom: 0.4rem;
+}
+
+.noria-pillar-desc {
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--noria-muted);
+    margin-bottom: 0;
+}
+
+/* =========================================================
+   TARJETAS DE CATEGORÍA (LIMPIAS Y EDITORIALES)
+   ========================================================= */
+.noria-cat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    padding: 1.45rem;
+    border-radius: 16px;
+    background-color: var(--noria-white);
+    border: 1px solid var(--noria-hairline);
+    text-decoration: none;
+    color: var(--noria-forest);
+    box-shadow: var(--noria-shadow-card);
+    transition: transform 300ms var(--noria-ease-pub),
+                box-shadow 300ms var(--noria-ease-pub),
+                border-color 300ms ease;
+}
+
+.noria-cat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--noria-shadow-card-hover);
+    border-color: rgba(198, 167, 105, 0.55);
+    color: var(--noria-forest);
+}
+
+.noria-cat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background-color: var(--noria-cream);
+    border: 1px solid rgba(22, 42, 31, 0.07);
+    color: var(--noria-forest);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    transition: background-color 300ms ease, color 300ms ease, transform 300ms var(--noria-ease-pub);
+}
+
+.noria-cat-card:hover .noria-cat-icon {
+    background-color: var(--noria-forest);
+    color: var(--noria-gold);
+    transform: scale(1.05);
+}
+
+.noria-cat-arrow {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--noria-cream);
+    color: var(--noria-olive);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: background-color 300ms ease, color 300ms ease, transform 300ms var(--noria-ease-pub);
+}
+
+.noria-cat-card:hover .noria-cat-arrow {
+    background-color: var(--noria-forest);
+    color: var(--noria-white);
+    transform: translateX(3px);
+}
+
+/* =========================================================
+   TARJETAS DE PRODUCTO — ESTILO EDITORIAL LIMPIO
+   (Superficie blanca cálida, 14px-16px, aspect-ratio 1/1,
+    precio a la izquierda + botón verde bosque a la derecha)
+   ========================================================= */
+.noria-product-card {
+    background-color: var(--noria-white);
+    border: 1px solid var(--noria-hairline);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: var(--noria-shadow-card);
+    transition: transform 300ms var(--noria-ease-pub),
+                box-shadow 300ms var(--noria-ease-pub),
+                border-color 300ms ease;
+}
+
+.noria-product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--noria-shadow-card-hover);
+    border-color: rgba(74, 93, 78, 0.24);
+}
+
+.noria-product-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background-color: #F4F0E8;
+    border-bottom: 1px solid rgba(22, 42, 31, 0.05);
+}
+
+.noria-product-media img.producto-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 420ms var(--noria-ease-pub);
+}
+
+.noria-product-card:hover .noria-product-media img.producto-img {
+    transform: scale(1.03);
+}
+
+.noria-product-tag {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 3;
+    max-width: calc(100% - 24px);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.26rem 0.68rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.9);
+    border: 1px solid rgba(22, 42, 31, 0.08);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--noria-forest);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.noria-product-tag i {
+    color: var(--noria-olive);
+    font-size: 0.72rem;
+    flex-shrink: 0;
+}
+
+.noria-product-stock-pill {
+    position: absolute;
+    bottom: 10px;
+    right: 10px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+    padding: 0.2rem 0.56rem;
+    border-radius: 999px;
+    background-color: rgba(22, 42, 31, 0.84);
+    color: var(--noria-cream);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(6px);
+}
+
+.noria-product-stock-pill .stock-dot-gold {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--noria-gold);
+}
+
+/* Placeholder limpio editorial cuando un producto no tiene imagen */
+.noria-product-media .producto-placeholder {
+    padding: 1.5rem;
+    background:
+        radial-gradient(circle at 80% 20%, rgba(198, 167, 105, 0.14) 0%, transparent 55%),
+        linear-gradient(155deg, #FAF8F3 0%, #EFEAE0 100%);
+}
+
+.noria-product-media .producto-placeholder::before {
+    width: 126px;
+    height: 126px;
+    border: 1px dashed rgba(22, 42, 31, 0.14);
+}
+
+.noria-product-media .producto-placeholder-emblem {
+    width: 62px;
+    height: 62px;
+    border-radius: 18px;
+    background-color: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(22, 42, 31, 0.09);
+    color: var(--noria-forest);
+    font-size: 1.75rem;
+    box-shadow: 0 8px 20px rgba(22, 42, 31, 0.06);
+}
+
+.noria-product-card:hover .producto-placeholder-emblem {
+    transform: scale(1.05);
+}
+
+.noria-product-media .producto-placeholder-brand {
+    font-family: 'Fraunces', Georgia, serif;
+    color: var(--noria-olive);
+    font-size: 0.72rem;
+    letter-spacing: 0.2em;
+    margin-top: 0.65rem;
+}
+
+.noria-product-body {
+    padding: 1.05rem 1.15rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    background-color: var(--noria-white);
+}
+
+.noria-product-title {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 0.96rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--noria-forest);
+    margin-bottom: 0.3rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.noria-product-desc {
+    font-size: 0.79rem;
+    line-height: 1.5;
+    color: var(--noria-muted);
+    margin-bottom: 0.9rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.noria-product-footer {
+    margin-top: auto;
+    padding-top: 0.8rem;
+    border-top: 1px solid rgba(22, 42, 31, 0.065);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.noria-product-price-wrap {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    min-width: 0;
+}
+
+.noria-product-price {
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: var(--noria-forest);
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+}
+
+.noria-product-currency {
+    font-size: 0.66rem;
+    font-weight: 600;
+    color: var(--noria-muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-top: 0.15rem;
+}
+
+/* Botón píldora verde bosque con feedback visual al clic */
+.btn-noria-add {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.38rem;
+    min-height: 40px;
+    padding: 0.45rem 0.98rem;
+    border-radius: 999px;
+    background-color: var(--noria-forest);
+    color: var(--noria-white);
+    border: 1px solid var(--noria-forest);
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 260ms var(--noria-ease-pub),
+                border-color 260ms ease,
+                transform 220ms var(--noria-ease-pub),
+                box-shadow 260ms var(--noria-ease-pub);
+}
+
+.btn-noria-add:hover,
+.btn-noria-add:focus {
+    background-color: var(--noria-olive);
+    border-color: var(--noria-olive);
+    color: var(--noria-white);
+    box-shadow: 0 8px 18px rgba(22, 42, 31, 0.18);
+}
+
+.btn-noria-add:active {
+    transform: scale(0.95);
+}
+
+.btn-noria-add.is-adding {
+    background-color: var(--noria-olive);
+    border-color: var(--noria-gold);
+    transform: scale(0.96);
+}
+
+.btn-noria-add i {
+    font-size: 0.92rem;
+    color: var(--noria-gold);
+    transition: transform 260ms var(--noria-ease-pub);
+}
+
+.btn-noria-add:hover i {
+    transform: scale(1.12);
+}
+
+/* =========================================================
+   BOTONES Y BUSCADOR DE LA TIENDA PÚBLICA
+   ========================================================= */
+.noria-public-view .btn-noria-oliva {
+    background: var(--noria-forest);
+    border-color: var(--noria-forest);
+    color: var(--noria-cream);
+    border-radius: 999px;
+    transition: background-color 300ms var(--noria-ease-pub),
+                border-color 300ms ease,
+                transform 300ms var(--noria-ease-pub),
+                box-shadow 300ms var(--noria-ease-pub);
+}
+
+.noria-public-view .btn-noria-oliva:hover,
+.noria-public-view .btn-noria-oliva:focus {
+    background: var(--noria-olive);
+    border-color: var(--noria-olive);
+    color: var(--noria-white);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px rgba(22, 42, 31, 0.2);
+}
+
+.noria-public-view .btn-noria-outline-dark {
+    color: var(--noria-forest);
+    border-color: rgba(22, 42, 31, 0.24);
+    transition: all 300ms var(--noria-ease-pub);
+}
+
+.noria-public-view .btn-noria-outline-dark:hover,
+.noria-public-view .btn-noria-outline-dark:focus {
+    background-color: var(--noria-forest);
+    border-color: var(--noria-forest);
+    color: var(--noria-cream);
+}
+
+.noria-public-view .noria-search-elevated {
+    border: 1px solid rgba(22, 42, 31, 0.14);
+    border-radius: 999px;
+    padding: 0.32rem 0.36rem 0.32rem 0.45rem;
+    box-shadow: var(--noria-shadow-card);
+}
+
+.noria-public-view .noria-search-elevated:focus-within {
+    border-color: var(--noria-forest);
+    box-shadow: 0 10px 28px rgba(22, 42, 31, 0.1), 0 0 0 3px rgba(198, 167, 105, 0.22);
+}
+
+.noria-public-view .search-icon-badge {
+    border-radius: 999px;
+    background-color: var(--noria-cream);
+    color: var(--noria-forest);
+}
+
+.noria-public-view .noria-search-elevated:focus-within .search-icon-badge {
+    background-color: var(--noria-forest);
+    color: var(--noria-gold);
+}
+
+.noria-public-view .cat-pill {
+    border-color: rgba(22, 42, 31, 0.11);
+    color: var(--noria-forest);
+    font-weight: 600;
+    font-size: 0.84rem;
+    padding: 0.5rem 1.05rem;
+    box-shadow: none;
+}
+
+.noria-public-view .cat-pill i {
+    color: var(--noria-olive);
+}
+
+.noria-public-view .cat-pill:hover {
+    background-color: var(--noria-cream);
+    border-color: var(--noria-olive);
+    color: var(--noria-forest);
+}
+
+.noria-public-view .cat-pill.active {
+    background: var(--noria-forest);
+    border-color: var(--noria-forest);
+    color: var(--noria-cream);
+    box-shadow: 0 8px 20px rgba(22, 42, 31, 0.18);
+}
+
+.noria-public-view .cat-pill.active i {
+    color: var(--noria-gold);
+}
+
+/* Canasta Express Drawer + Trigger */
+.noria-public-view .canasta-trigger-btn {
+    background: var(--noria-forest);
+    border: 1px solid rgba(198, 167, 105, 0.38);
+    color: var(--noria-cream);
+}
+
+.noria-public-view .canasta-trigger-btn:hover,
+.noria-public-view .canasta-trigger-btn:focus {
+    background: var(--noria-olive);
+    border-color: var(--noria-gold);
+    color: var(--noria-white);
+}
+
+.noria-public-view .canasta-drawer-header {
+    background: linear-gradient(135deg, var(--noria-forest-deep) 0%, var(--noria-forest) 100%);
+    border-bottom: 1px solid rgba(198, 167, 105, 0.22);
+}
+
+.noria-public-view .pilar-card {
+    border-radius: 16px;
+    border-color: var(--noria-hairline);
+    box-shadow: var(--noria-shadow-card);
+}
+
+/* =========================================================
+   FOOTER EDITORIAL NÓRIA (VERDE BOSQUE + DETALLE DORADO)
+   ========================================================= */
+.noria-public-view .footer-noria {
+    background: linear-gradient(180deg, var(--noria-forest) 0%, var(--noria-forest-deep) 100%);
+    color: var(--noria-cream);
+    border-top: 1px solid rgba(198, 167, 105, 0.32);
+}
+
+.noria-public-view .footer-heading-gold {
+    color: var(--noria-gold);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.noria-public-view .footer-link-noria {
+    color: rgba(247, 244, 238, 0.76);
+}
+
+.noria-public-view .footer-link-noria:hover {
+    color: var(--noria-gold);
+}
+
+/* =========================================================
+   REFINAMIENTO SCROLL REVEAL
+   ========================================================= */
+.noria-public-view .reveal-up {
+    transform: translateY(18px);
+}
+
+/* =========================================================
+   AJUSTES RESPONSIVE & TÁCTIL EN CELULAR
+   ========================================================= */
+@media (max-width: 767.98px) {
+    .noria-wheel-bg {
+        right: -190px;
+        width: 420px;
+        height: 420px;
+        opacity: 0.065;
+    }
+
+    .noria-public-view .noria-search-elevated {
+        border-radius: 18px;
+        padding: 0.45rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .noria-hero-editorial {
+        padding-top: 6.25rem;
+        padding-bottom: 3.5rem;
+    }
+
+    .noria-product-body {
+        padding: 0.8rem 0.82rem 0.88rem;
+    }
+
+    .noria-product-title {
+        font-size: 0.86rem;
+    }
+
+    .noria-product-desc {
+        font-size: 0.73rem;
+        margin-bottom: 0.65rem;
+    }
+
+    .noria-product-price {
+        font-size: 1.02rem;
+    }
+
+    .noria-product-tag {
+        top: 8px;
+        left: 8px;
+        font-size: 0.62rem;
+        padding: 0.2rem 0.52rem;
+    }
+
+    .btn-noria-add {
+        min-height: 38px;
+        min-width: 38px;
+        padding: 0.4rem 0.68rem;
+        font-size: 0.74rem;
+    }
+
+    .btn-noria-add .add-label {
+        display: none;
+    }
+
+    .btn-noria-add {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .btn-noria-add i {
+        font-size: 1.05rem;
+    }
+}
+
+/* =========================================================
+   ACCESIBILIDAD: PREFERS-REDUCED-MOTION
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+    .noria-hero-fluid,
+    .noria-wheel-svg {
+        animation: none !important;
+    }
+
+    .noria-product-card,
+    .noria-product-media img.producto-img,
+    .noria-cat-card,
+    .noria-pillar-item,
+    .btn-noria-hero-primary,
+    .btn-noria-hero-secondary,
+    .btn-noria-add,
+    .noria-public-view .navbar-noria {
+        transition: none !important;
+        transform: none !important;
+    }
+}
