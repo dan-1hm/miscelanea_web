@@ -2,18 +2,41 @@
 {% block title %}Créditos y Afiliados | NÓRIA{% endblock %}
 
 {% block content %}
+<!-- Cabecera POS NÓRIA -->
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Cartera POS · NÓRIA</span>
+            <h3 class="fw-semibold mb-1" style="color: #162A1F;">
+                <i class="bi bi-people me-2" style="color: #4A5D4E;"></i>Créditos y Afiliados
+            </h3>
+            <small class="text-muted">Control de líneas de crédito autorizadas, saldos deudores y registro de abonos</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                <i class="bi bi-person-check me-1" style="color: #4A5D4E;"></i>{{ afiliados|length }} {{ 'afiliado' if afiliados|length == 1 else 'afiliados' }}
+            </span>
+            <a href="{{ url_for('pos_caja') }}" class="btn btn-sm btn-noria-oliva px-3 py-2">
+                <i class="bi bi-upc-scan me-1" style="color: #C6A769;"></i>Ir a Caja POS
+            </a>
+        </div>
+    </div>
+</div>
+
 <div class="row g-4">
+    <!-- Columna Izquierda: Abono + Nuevo Afiliado -->
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-success text-white fw-bold">
-                <i class="bi bi-cash-stack me-2"></i>Registrar Abono a Cuenta
+        <div class="pos-ticket-card mb-4">
+            <div class="pos-ticket-header fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-cash-stack" style="color: #C6A769;"></i>
+                <span>Registrar Abono a Cuenta</span>
             </div>
-            <div class="card-body bg-white">
+            <div class="p-3 p-md-4 bg-white">
                 <form method="POST" action="{{ url_for('pos_afiliados_abonar') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Cliente Afiliado *</label>
-                        <select name="id_afiliado" class="form-select form-select-sm" required>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Cliente Afiliado *</label>
+                        <select name="id_afiliado" class="form-select form-select-sm noria-input py-2" required>
                             <option value="">-- Selecciona cliente --</option>
                             {% for af in afiliados %}
                                 {% if af.saldo_deudor > 0 %}
@@ -24,43 +47,48 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Monto del Abono ($) *</label>
-                        <input type="number" step="0.01" min="0.01" name="monto" class="form-control form-control-sm" required>
-                    </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Observaciones</label>
-                        <input type="text" name="observaciones" class="form-control form-control-sm" placeholder="Ej. Abono semanal">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Monto del Abono ($) *</label>
+                        <input type="number" step="0.01" min="0.01" name="monto" class="form-control form-control-sm noria-input py-2" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Observaciones</label>
+                        <input type="text" name="observaciones" class="form-control form-control-sm noria-input py-2" placeholder="Ej. Abono semanal">
                     </div>
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-success fw-bold">Aplicar Abono</button>
+                        <button type="submit" class="btn btn-noria-oliva py-2">
+                            <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Aplicar Abono
+                        </button>
                     </div>
                 </form>
             </div>
         </div>
 
         {% if session.get('empleado_rol') == 'Admin' %}
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-bold">
-                <i class="bi bi-person-plus-fill me-2" style="color: #2B3A2C;"></i>Nuevo Afiliado
+        <div class="pos-inventory-card">
+            <div class="p-3 bg-white border-bottom fw-bold d-flex align-items-center gap-2" style="color: #162A1F;">
+                <i class="bi bi-person-plus-fill" style="color: #4A5D4E;"></i>
+                <span>Nuevo Afiliado</span>
             </div>
-            <div class="card-body bg-white">
+            <div class="p-3 p-md-4 bg-white">
                 <form method="POST" action="{{ url_for('pos_afiliados_nuevo') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Nombre completo *</label>
-                        <input type="text" name="nombre_completo" class="form-control form-control-sm" required>
-                    </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Teléfono</label>
-                        <input type="tel" name="telefono" class="form-control form-control-sm">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Nombre completo *</label>
+                        <input type="text" name="nombre_completo" class="form-control form-control-sm noria-input py-2" placeholder="Ej. Doña Leticia" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Límite de crédito autorizado ($)</label>
-                        <input type="number" step="10" min="0" value="500" name="limite_credito" class="form-control form-control-sm" required>
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Teléfono</label>
+                        <input type="tel" name="telefono" class="form-control form-control-sm noria-input py-2" placeholder="10 dígitos">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Límite de crédito autorizado ($)</label>
+                        <input type="number" step="10" min="0" value="500" name="limite_credito" class="form-control form-control-sm noria-input py-2" required>
                     </div>
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-noria-oliva btn-sm">Registrar Afiliado</button>
+                        <button type="submit" class="btn btn-noria-arena py-2 fw-bold">
+                            <i class="bi bi-plus-circle me-1"></i>Registrar Afiliado
+                        </button>
                     </div>
                 </form>
             </div>
@@ -68,39 +96,55 @@
         {% endif %}
     </div>
 
+    <!-- Columna Derecha: Cartera + Últimos Abonos -->
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                <span>Cartera de Clientes Afiliados</span>
-                <small class="text-muted fw-normal">Clic en el nombre para ver estado de cuenta</small>
+        <div class="pos-inventory-card mb-4">
+            <div class="p-3 bg-white border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+                <h6 class="fw-bold mb-0" style="color: #162A1F;">
+                    <i class="bi bi-journal-bookmark me-2" style="color: #4A5D4E;"></i>Cartera de Clientes Afiliados
+                </h6>
+                <small class="text-muted">Clic en el nombre para ver estado de cuenta</small>
             </div>
             <div class="table-responsive bg-white">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-dark">
+                    <thead class="pos-table-thead">
                         <tr>
-                            <th>Cliente</th>
+                            <th class="ps-3">Cliente</th>
                             <th>Teléfono</th>
                             <th class="text-end">Límite</th>
                             <th class="text-end">Saldo Deudor</th>
-                            <th class="text-end">Crédito Disponible</th>
+                            <th class="text-end pe-3">Crédito Disponible</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for af in afiliados %}
                         {% set disponible = af.limite_credito - af.saldo_deudor %}
                         <tr>
-                            <td>
+                            <td class="ps-3">
                                 <a href="{{ url_for('pos_afiliado_estado', id_afiliado=af.id_afiliado) }}"
-                                   class="fw-bold text-decoration-none" style="color: #2B3A2C;">
-                                    {{ af.nombre_completo }} <i class="bi bi-box-arrow-up-right small ms-1"></i>
+                                   class="d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style="color: #162A1F;">
+                                    <span class="pos-avatar-hex">{{ af.nombre_completo[0]|upper if af.nombre_completo else 'A' }}</span>
+                                    <span>{{ af.nombre_completo }}</span>
+                                    <i class="bi bi-box-arrow-up-right small text-muted"></i>
                                 </a>
                             </td>
-                            <td>{{ af.telefono or 'N/A' }}</td>
-                            <td class="text-end">${{ "%.2f"|format(af.limite_credito) }}</td>
+                            <td class="small text-muted">{{ af.telefono or 'N/A' }}</td>
+                            <td class="text-end fw-medium">${{ "%.2f"|format(af.limite_credito) }}</td>
                             <td class="text-end fw-bold {{ 'text-danger' if af.saldo_deudor > 0 else 'text-success' }}">
                                 ${{ "%.2f"|format(af.saldo_deudor) }}
                             </td>
-                            <td class="text-end fw-bold" style="color: #0B7285;">${{ "%.2f"|format(disponible) }}</td>
+                            <td class="text-end pe-3 fw-bold" style="color: #162A1F;">
+                                <span class="badge rounded-pill px-3 py-1" style="background-color: #EEF2EE; color: #162A1F;">
+                                    ${{ "%.2f"|format(disponible) }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-5">
+                                <i class="bi bi-people d-block fs-3 mb-2" style="color: #4A5D4E;"></i>
+                                Aún no hay clientes afiliados registrados.
+                            </td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -108,31 +152,38 @@
             </div>
         </div>
 
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-bold">Últimos Abonos Recibidos</div>
+        <div class="pos-inventory-card">
+            <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0" style="color: #162A1F;">
+                    <i class="bi bi-clock-history me-2" style="color: #4A5D4E;"></i>Últimos Abonos Recibidos
+                </h6>
+                <span class="badge rounded-pill" style="background-color: #EEF2EE; color: #162A1F;">
+                    {{ historial_abonos|length }}
+                </span>
+            </div>
             <div class="table-responsive bg-white">
-                <table class="table table-sm align-middle mb-0">
-                    <thead>
+                <table class="table table-hover table-sm align-middle mb-0">
+                    <thead class="pos-table-thead">
                         <tr>
-                            <th>Fecha</th>
+                            <th class="ps-3">Fecha</th>
                             <th>Afiliado</th>
                             <th>Recibió</th>
                             <th>Nota</th>
-                            <th class="text-end">Monto</th>
+                            <th class="text-end pe-3">Monto</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for ab in historial_abonos %}
                         <tr>
-                            <td class="small text-muted">{{ ab.fecha_hora }}</td>
-                            <td>{{ ab.afiliado }}</td>
-                            <td class="small">{{ ab.empleado }}</td>
-                            <td class="small text-muted">{{ ab.observaciones or '-' }}</td>
-                            <td class="text-end fw-bold text-success">+${{ "%.2f"|format(ab.monto) }}</td>
+                            <td class="ps-3 small text-muted text-nowrap">{{ ab.fecha_hora }}</td>
+                            <td class="fw-semibold" style="color: #162A1F;">{{ ab.afiliado }}</td>
+                            <td class="small text-muted">{{ ab.empleado }}</td>
+                            <td class="small text-muted">{{ ab.observaciones or '—' }}</td>
+                            <td class="text-end pe-3 fw-bold text-success">+${{ "%.2f"|format(ab.monto) }}</td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-3">No hay abonos registrados todavía.</td>
+                            <td colspan="5" class="text-center text-muted py-4">No hay abonos registrados todavía.</td>
                         </tr>
                         {% endfor %}
                     </tbody>

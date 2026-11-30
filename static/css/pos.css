@@ -1,0 +1,362 @@
+/* =========================================================
+   NÓRIA — SISTEMA VISUAL INTERNO DEL POS (.noria-pos-view)
+   Paleta institucional unificada (#162A1F, #F7F4EE, #FFFFFF,
+   #4A5D4E, #C6A769) + Subnavegación sin desbordamiento.
+   ========================================================= */
+
+.noria-pos-view {
+    --pos-forest: #162A1F;
+    --pos-forest-deep: #0E1D15;
+    --pos-olive: #4A5D4E;
+    --pos-olive-tint: #EEF2EE;
+    --pos-cream: #F7F4EE;
+    --pos-arena: #EFE9DF;
+    --pos-arena-borde: #DDD4C5;
+    --pos-gold: #C6A769;
+    --pos-white: #FFFFFF;
+    --pos-ink: #162A1F;
+    --pos-muted: #5F6B62;
+    --pos-hairline: rgba(22, 42, 31, 0.09);
+    --pos-shadow-sm: 0 4px 18px rgba(22, 42, 31, 0.045);
+    --pos-shadow-md: 0 14px 32px rgba(22, 42, 31, 0.09);
+    --pos-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+    background-color: var(--pos-cream);
+    color: var(--pos-ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+}
+
+.noria-pos-view h1,
+.noria-pos-view h2,
+.noria-pos-view h3,
+.noria-pos-view h4,
+.noria-pos-view .font-serif-noria {
+    font-family: 'Fraunces', Georgia, serif;
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+}
+
+/* =========================================================
+   NAVBAR SUPERIOR DEL POS (LIMPIA, SIN AMONTONAR ENLACES)
+   ========================================================= */
+.noria-pos-view .navbar-noria {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 100%);
+    border-bottom: 1px solid rgba(198, 167, 105, 0.24);
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+
+.noria-pos-view .navbar-noria .navbar-brand {
+    font-family: 'Fraunces', Georgia, serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 1.5rem;
+    letter-spacing: 0.04em;
+    color: var(--pos-white) !important;
+}
+
+.noria-pos-view .navbar-noria .brand-dot {
+    color: var(--pos-gold);
+    font-style: normal;
+}
+
+.noria-pos-view .brand-subtag {
+    font-style: normal;
+    font-size: 0.6rem;
+    letter-spacing: 0.16em;
+    color: var(--pos-gold);
+    border: 1px solid rgba(198, 167, 105, 0.35);
+    background-color: rgba(198, 167, 105, 0.1);
+}
+
+.noria-pos-view .user-pill-noria {
+    background-color: rgba(247, 244, 238, 0.08);
+    border: 1px solid rgba(198, 167, 105, 0.28);
+    color: var(--pos-cream);
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* =========================================================
+   BARRA DEDICADA DE MÓDULOS POS (CABEN TODOS SIN CORTARSE)
+   ========================================================= */
+.pos-subnav-bar {
+    background-color: var(--pos-white);
+    border-bottom: 1px solid var(--pos-hairline);
+    box-shadow: 0 4px 16px rgba(22, 42, 31, 0.04);
+    position: sticky;
+    top: 58px;
+    z-index: 1015;
+}
+
+.pos-subnav-scroll {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding: 0.58rem 0;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+
+.pos-subnav-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.pos-subnav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.46rem 0.92rem;
+    border-radius: 999px;
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--pos-ink);
+    text-decoration: none;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    border: 1px solid transparent;
+    transition: background-color 220ms var(--pos-ease),
+                color 220ms ease,
+                border-color 220ms ease,
+                transform 220ms var(--pos-ease);
+}
+
+.pos-subnav-link i {
+    font-size: 0.92rem;
+    color: var(--pos-olive);
+    transition: color 200ms ease;
+}
+
+.pos-subnav-link:hover,
+.pos-subnav-link:focus {
+    background-color: var(--pos-cream);
+    border-color: rgba(22, 42, 31, 0.12);
+    color: var(--pos-forest);
+}
+
+.pos-subnav-link.active {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 100%);
+    color: var(--pos-white);
+    border-color: var(--pos-forest);
+    box-shadow: 0 6px 16px rgba(22, 42, 31, 0.18);
+}
+
+.pos-subnav-link.active i {
+    color: var(--pos-gold);
+}
+
+.pos-subnav-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.16rem 0.46rem;
+    border-radius: 999px;
+}
+
+/* =========================================================
+   COMPONENTES UNIFICADOS EN TODAS LAS VISTAS DEL POS
+   ========================================================= */
+.noria-pos-view .fin-header-bar {
+    background-color: var(--pos-white);
+    border: 1px solid var(--pos-hairline);
+    border-radius: 20px;
+    padding: 1.2rem 1.45rem;
+    box-shadow: var(--pos-shadow-sm);
+}
+
+.noria-pos-view .section-eyebrow {
+    color: var(--pos-olive);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.noria-pos-view .pos-inventory-card,
+.noria-pos-view .pos-ticket-card {
+    background-color: var(--pos-white);
+    border: 1px solid var(--pos-hairline);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--pos-shadow-sm);
+}
+
+.noria-pos-view .pos-ticket-header {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 100%);
+    color: var(--pos-cream);
+    padding: 0.95rem 1.25rem;
+    border-bottom: 1px solid rgba(198, 167, 105, 0.22);
+}
+
+.noria-pos-view .pos-table-thead th {
+    background-color: var(--pos-forest) !important;
+    color: var(--pos-cream) !important;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    border-bottom: none;
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+}
+
+.noria-pos-view .btn-noria-oliva {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 100%);
+    border: 1px solid var(--pos-forest);
+    color: var(--pos-cream);
+    border-radius: 12px;
+    font-weight: 700;
+    transition: all 240ms var(--pos-ease);
+}
+
+.noria-pos-view .btn-noria-oliva:hover,
+.noria-pos-view .btn-noria-oliva:focus {
+    background: var(--pos-olive);
+    border-color: var(--pos-olive);
+    color: var(--pos-white);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px rgba(22, 42, 31, 0.18);
+}
+
+.noria-pos-view .btn-noria-arena {
+    background-color: var(--pos-arena);
+    color: var(--pos-forest);
+    border: 1px solid var(--pos-arena-borde);
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.noria-pos-view .btn-noria-arena:hover,
+.noria-pos-view .btn-noria-arena:focus {
+    background-color: #E3D9C8;
+    border-color: var(--pos-olive);
+    color: var(--pos-forest-deep);
+}
+
+.noria-pos-view .noria-input,
+.noria-pos-view .form-control,
+.noria-pos-view .form-select {
+    border-radius: 11px;
+    border-color: var(--pos-arena-borde);
+}
+
+.noria-pos-view .form-control:focus,
+.noria-pos-view .form-select:focus {
+    border-color: var(--pos-olive);
+    box-shadow: 0 0 0 0.2rem rgba(74, 93, 78, 0.18);
+}
+
+.noria-pos-view .fin-kpi-card {
+    background-color: var(--pos-white);
+    border: 1px solid var(--pos-hairline);
+    border-radius: 18px;
+    box-shadow: var(--pos-shadow-sm);
+}
+
+.noria-pos-view .fin-kpi-card-featured {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 100%);
+    border-color: rgba(198, 167, 105, 0.32);
+}
+
+.noria-pos-view .pos-total-hero {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 100%);
+    border-color: rgba(198, 167, 105, 0.3);
+}
+
+.noria-pos-view .footer-noria {
+    background: linear-gradient(180deg, var(--pos-forest) 0%, var(--pos-forest-deep) 100%);
+    border-top: 1px solid rgba(198, 167, 105, 0.28);
+}
+
+/* Avatar hexagonal pequeño para empleados/afiliados en tablas */
+.pos-avatar-hex {
+    width: 34px;
+    height: 34px;
+    clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);
+    background: linear-gradient(135deg, var(--pos-forest) 0%, var(--pos-olive) 100%);
+    color: var(--pos-cream);
+    font-family: 'Fraunces', Georgia, serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Tarjeta de pedido express modernizada */
+.pos-order-card {
+    background-color: var(--pos-white);
+    border: 1px solid var(--pos-hairline);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--pos-shadow-sm);
+    transition: transform 240ms var(--pos-ease), box-shadow 240ms var(--pos-ease);
+}
+
+.pos-order-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--pos-shadow-md);
+}
+
+.pos-order-card.is-pendiente {
+    border-top: 3px solid #D9822B;
+}
+
+.pos-order-card.is-listo {
+    border-top: 3px solid #0B7285;
+}
+
+.pos-order-card.is-completado {
+    border-top: 3px solid #2E7D47;
+}
+
+.pos-order-card.is-cancelado {
+    border-top: 3px solid #B42318;
+    opacity: 0.85;
+}
+
+/* Noria SVG watermark sutil para Login / Setup */
+.pos-auth-hero {
+    background: linear-gradient(135deg, var(--pos-forest-deep) 0%, var(--pos-forest) 60%, #233B2E 100%);
+    color: var(--pos-cream);
+    position: relative;
+    overflow: hidden;
+}
+
+.pos-auth-wheel {
+    position: absolute;
+    top: 50%;
+    right: -70px;
+    width: 210px;
+    height: 210px;
+    transform: translateY(-50%);
+    opacity: 0.1;
+    color: var(--pos-gold);
+    pointer-events: none;
+}
+
+.pos-auth-wheel svg {
+    width: 100%;
+    height: 100%;
+    animation: posWheelSpin 60s linear infinite;
+}
+
+@keyframes posWheelSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pos-auth-wheel svg {
+        animation: none !important;
+    }
+    .pos-order-card,
+    .pos-subnav-link {
+        transition: none !important;
+        transform: none !important;
+    }
+}

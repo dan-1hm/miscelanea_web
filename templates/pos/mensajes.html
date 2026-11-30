@@ -2,71 +2,103 @@
 {% block title %}Mensajes y Reseñas | NÓRIA{% endblock %}
 
 {% block content %}
-<h4 class="fw-bold mb-4" style="color: #2B3A2C;">
-    <i class="bi bi-chat-left-text me-2"></i>Mensajes de Contacto y Reseñas
-</h4>
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Comunicación · NÓRIA</span>
+            <h3 class="fw-semibold mb-1" style="color: #162A1F;">
+                <i class="bi bi-chat-left-text me-2" style="color: #4A5D4E;"></i>Mensajes de Contacto y Reseñas
+            </h3>
+            <small class="text-muted">Atiende consultas de clientes o proveedores y modera las opiniones públicas</small>
+        </div>
+        <div class="d-flex gap-2">
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                {{ mensajes|length }} mensajes
+            </span>
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #EEF2EE; color: #162A1F;">
+                {{ resenas|length }} reseñas
+            </span>
+        </div>
+    </div>
+</div>
 
 <div class="row g-4">
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header text-white fw-bold" style="background-color: #2B3A2C;">
-                <i class="bi bi-envelope me-2"></i>Mensajes Recibidos
+        <div class="pos-ticket-card h-100">
+            <div class="pos-ticket-header fw-bold d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-envelope me-2" style="color: #C6A769;"></i>Mensajes Recibidos</span>
+                <span class="badge rounded-pill" style="background-color: rgba(198, 167, 105, 0.22); color: #F7F4EE;">{{ mensajes|length }}</span>
             </div>
             <div class="list-group list-group-flush">
                 {% for m in mensajes %}
-                <div class="list-group-item {{ 'bg-light' if m.leido else 'bg-white' }}">
-                    <div class="d-flex justify-content-between align-items-start mb-1">
-                        <div>
-                            <span class="fw-bold">{{ m.nombre }}</span>
-                            {% if not m.leido %}
-                                <span class="badge text-bg-warning text-dark ms-1">Nuevo</span>
-                            {% endif %}
-                            <div class="small text-muted">{{ m.telefono_correo }}</div>
+                <div class="list-group-item p-3 p-md-4 {{ 'bg-light' if m.leido else 'bg-white' }}" style="border-color: rgba(22, 42, 31, 0.08);">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="pos-avatar-hex">{{ m.nombre[0]|upper if m.nombre else 'M' }}</span>
+                            <div>
+                                <span class="fw-bold" style="color: #162A1F;">{{ m.nombre }}</span>
+                                {% if not m.leido %}
+                                    <span class="badge rounded-pill text-bg-warning text-dark ms-1">Nuevo</span>
+                                {% endif %}
+                                <div class="small text-muted">{{ m.telefono_correo }}</div>
+                            </div>
                         </div>
-                        <small class="text-muted">{{ m.fecha_hora.strftime('%d/%m %H:%M') }}</small>
+                        <small class="text-muted text-nowrap">{{ m.fecha_hora.strftime('%d/%m %H:%M') }}</small>
                     </div>
-                    <p class="small mb-2">{{ m.mensaje }}</p>
+                    <p class="small mb-3" style="color: #314137;">{{ m.mensaje }}</p>
                     <form method="POST" action="{{ url_for('pos_mensaje_leido', id_mensaje=m.id_mensaje) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-sm {{ 'btn-outline-secondary' if m.leido else 'btn-outline-success' }}">
+                        <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-secondary' if m.leido else 'btn-noria-oliva' }}">
+                            <i class="bi {{ 'bi-envelope' if m.leido else 'bi-check2' }} me-1"></i>
                             {{ 'Marcar como no leído' if m.leido else 'Marcar como leído' }}
                         </button>
                     </form>
                 </div>
                 {% else %}
-                <div class="p-4 text-center text-muted small">Aún no has recibido mensajes de contacto.</div>
+                <div class="p-5 text-center text-muted small">
+                    <i class="bi bi-envelope-open d-block fs-3 mb-2" style="color: #4A5D4E;"></i>
+                    Aún no has recibido mensajes de contacto.
+                </div>
                 {% endfor %}
             </div>
         </div>
     </div>
 
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white fw-bold">
-                <i class="bi bi-star-fill text-warning me-2"></i>Moderación de Reseñas
+        <div class="pos-inventory-card h-100">
+            <div class="p-3 bg-white border-bottom fw-bold d-flex justify-content-between align-items-center" style="color: #162A1F;">
+                <span><i class="bi bi-star-fill me-2" style="color: #C6A769;"></i>Moderación de Reseñas</span>
+                <span class="badge rounded-pill" style="background-color: #EEF2EE; color: #162A1F;">{{ resenas|length }}</span>
             </div>
             <div class="list-group list-group-flush">
                 {% for r in resenas %}
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <div>
-                            <span class="fw-bold">{{ r.cliente_nombre }}</span>
-                            <span class="ms-2 small" style="color: #E67700;">
-                                {% for i in range(r.calificacion) %}<i class="bi bi-star-fill"></i>{% endfor %}
-                            </span>
+                <div class="list-group-item p-3 p-md-4 bg-white" style="border-color: rgba(22, 42, 31, 0.08);">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="pos-avatar-hex">{{ r.cliente_nombre[0]|upper if r.cliente_nombre else 'R' }}</span>
+                            <div>
+                                <div class="fw-bold" style="color: #162A1F;">{{ r.cliente_nombre }}</div>
+                                <div class="small" style="color: #C6A769;">
+                                    {% for i in range(r.calificacion) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                                </div>
+                            </div>
                         </div>
-                        <small class="text-muted">{{ r.fecha_hora.strftime('%d/%m/%Y') }}</small>
+                        <small class="text-muted text-nowrap">{{ r.fecha_hora.strftime('%d/%m/%Y') }}</small>
                     </div>
-                    <p class="small text-muted mb-2">{{ r.comentario }}</p>
+                    <p class="small text-muted mb-3">"{{ r.comentario }}"</p>
                     <form method="POST" action="{{ url_for('pos_resena_toggle', id_resena=r.id_resena) }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-sm {{ 'btn-success' if r.visible else 'btn-outline-secondary' }}">
+                        <button type="submit" class="btn btn-sm rounded-pill px-3 {{ 'btn-success' if r.visible else 'btn-outline-secondary' }}">
+                            <i class="bi {{ 'bi-eye' if r.visible else 'bi-eye-slash' }} me-1"></i>
                             {{ 'Visible en tienda' if r.visible else 'Oculta' }}
                         </button>
                     </form>
                 </div>
                 {% else %}
-                <div class="p-4 text-center text-muted small">Todavía no hay reseñas registradas.</div>
+                <div class="p-5 text-center text-muted small">
+                    <i class="bi bi-star d-block fs-3 mb-2" style="color: #4A5D4E;"></i>
+                    Todavía no hay reseñas registradas.
+                </div>
                 {% endfor %}
             </div>
         </div>

@@ -2,39 +2,58 @@
 {% block title %}Empleados | NÓRIA{% endblock %}
 
 {% block content %}
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Equipo Operativo · NÓRIA</span>
+            <h3 class="fw-semibold mb-1" style="color: #162A1F;">
+                <i class="bi bi-person-badge me-2" style="color: #4A5D4E;"></i>Gestión de Empleados
+            </h3>
+            <small class="text-muted">Alta de cuentas de acceso y administración de roles del personal POS</small>
+        </div>
+        <span class="badge rounded-pill px-3 py-2 fw-semibold align-self-start align-self-sm-center"
+              style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+            {{ empleados|length }} {{ 'empleado' if empleados|length == 1 else 'empleados' }}
+        </span>
+    </div>
+</div>
+
 <div class="row g-4">
     <div class="col-lg-4">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header text-white fw-bold" style="background-color: #2B3A2C;">
-                <i class="bi bi-person-plus-fill me-2"></i>Nuevo Empleado
+        <div class="pos-ticket-card">
+            <div class="pos-ticket-header fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-person-plus-fill" style="color: #C6A769;"></i>
+                <span>Nuevo Empleado</span>
             </div>
-            <div class="card-body bg-white">
+            <div class="p-3 p-md-4 bg-white">
                 <form method="POST" action="{{ url_for('pos_empleados_nuevo') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Nombre completo *</label>
-                        <input type="text" name="nombre_completo" class="form-control form-control-sm"
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Nombre completo *</label>
+                        <input type="text" name="nombre_completo" class="form-control form-control-sm noria-input py-2"
                                placeholder="Ej. Carlos Ramírez" required>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Correo de acceso *</label>
-                        <input type="email" name="correo" class="form-control form-control-sm"
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Correo de acceso *</label>
+                        <input type="email" name="correo" class="form-control form-control-sm noria-input py-2"
                                placeholder="cajero@noria.com" required>
                     </div>
-                    <div class="mb-2">
-                        <label class="form-label small fw-semibold">Rol *</label>
-                        <select name="rol" class="form-select form-select-sm" required>
-                            <option value="Cajero" selected>Cajero (Caja, Pedidos y Abonos)</option>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Rol *</label>
+                        <select name="rol" class="form-select form-select-sm noria-input py-2" required>
+                            <option value="Cajero" selected>Cajero (Caja, Ventas, Pedidos y Abonos)</option>
                             <option value="Admin">Admin (Acceso total)</option>
                         </select>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Contraseña inicial *</label>
-                        <input type="password" name="password" class="form-control form-control-sm"
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Contraseña inicial *</label>
+                        <input type="password" name="password" class="form-control form-control-sm noria-input py-2"
                                minlength="4" placeholder="Mínimo 4 caracteres" required>
                     </div>
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-noria-oliva btn-sm">Crear Cuenta</button>
+                        <button type="submit" class="btn btn-noria-oliva py-2">
+                            <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Crear Cuenta
+                        </button>
                     </div>
                 </form>
             </div>
@@ -42,46 +61,53 @@
     </div>
 
     <div class="col-lg-8">
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white fw-bold">
-                Personal Registrado en NÓRIA
+        <div class="pos-inventory-card">
+            <div class="p-3 bg-white border-bottom fw-bold d-flex justify-content-between align-items-center" style="color: #162A1F;">
+                <span><i class="bi bi-people me-2" style="color: #4A5D4E;"></i>Personal Registrado en NÓRIA</span>
             </div>
             <div class="table-responsive bg-white">
                 <table class="table table-hover align-middle mb-0">
-                    <thead class="table-dark">
+                    <thead class="pos-table-thead">
                         <tr>
-                            <th>Nombre</th>
+                            <th class="ps-3">Nombre</th>
                             <th>Correo</th>
                             <th class="text-center">Rol</th>
                             <th class="text-center">Estado</th>
-                            <th class="text-end">Acción</th>
+                            <th class="text-end pe-3">Acción</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for emp in empleados %}
                         <tr>
-                            <td class="fw-semibold">{{ emp.nombre_completo }}</td>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="pos-avatar-hex">{{ emp.nombre_completo[0]|upper if emp.nombre_completo else 'E' }}</span>
+                                    <span class="fw-semibold" style="color: #162A1F;">{{ emp.nombre_completo }}</span>
+                                </div>
+                            </td>
                             <td class="small text-muted">{{ emp.correo or 'Sin correo' }}</td>
                             <td class="text-center">
-                                <span class="badge {{ 'text-bg-dark' if emp.rol == 'Admin' else 'text-bg-secondary' }}">
+                                <span class="badge rounded-pill px-3"
+                                      style="background-color: {{ '#162A1F' if emp.rol == 'Admin' else '#EEF2EE' }}; color: {{ '#F7F4EE' if emp.rol == 'Admin' else '#162A1F' }};">
                                     {{ emp.rol }}
                                 </span>
                             </td>
                             <td class="text-center">
-                                <span class="badge {{ 'text-bg-success' if emp.estado else 'text-bg-danger' }}">
+                                <span class="badge rounded-pill"
+                                      style="background-color: {{ '#E7F4EA' if emp.estado else '#FEF3F2' }}; color: {{ '#1E6B34' if emp.estado else '#B42318' }};">
                                     {{ 'Activo' if emp.estado else 'Inactivo' }}
                                 </span>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end pe-3">
                                 {% if emp.id_empleado != session.get('empleado_id') %}
                                 <form method="POST" action="{{ url_for('pos_empleados_toggle', id_empleado=emp.id_empleado) }}">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if emp.estado else 'btn-outline-success' }}">
+                                    <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-danger' if emp.estado else 'btn-outline-success' }}">
                                         {{ 'Desactivar' if emp.estado else 'Reactivar' }}
                                     </button>
                                 </form>
                                 {% else %}
-                                    <span class="small text-muted">Tu sesión</span>
+                                    <span class="badge rounded-pill" style="background-color: #F7F4EE; color: #4A5D4E;">Tu sesión</span>
                                 {% endif %}
                             </td>
                         </tr>

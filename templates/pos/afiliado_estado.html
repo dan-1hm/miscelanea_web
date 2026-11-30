@@ -2,70 +2,101 @@
 {% block title %}Estado de Cuenta | NÓRIA{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <div>
-        <h4 class="fw-bold mb-0" style="color: #2B3A2C;">Estado de Cuenta: {{ afiliado.nombre_completo }}</h4>
-        <small class="text-muted">Teléfono: {{ afiliado.telefono or 'No registrado' }}</small>
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="pos-avatar-hex" style="width: 46px; height: 46px; font-size: 1.1rem;">
+                {{ afiliado.nombre_completo[0]|upper if afiliado.nombre_completo else 'A' }}
+            </span>
+            <div>
+                <span class="section-eyebrow d-block mb-0">Estado de Cuenta · Afiliado</span>
+                <h3 class="fw-semibold mb-0" style="color: #162A1F;">{{ afiliado.nombre_completo }}</h3>
+                <small class="text-muted"><i class="bi bi-telephone me-1"></i>{{ afiliado.telefono or 'Sin teléfono registrado' }}</small>
+            </div>
+        </div>
+        <a href="{{ url_for('pos_afiliados') }}" class="btn btn-noria-arena btn-sm px-3 py-2 align-self-start align-self-sm-center">
+            <i class="bi bi-arrow-left me-1"></i>Volver a Afiliados
+        </a>
     </div>
-    <a href="{{ url_for('pos_afiliados') }}" class="btn btn-noria-arena btn-sm px-3">
-        <i class="bi bi-arrow-left me-1"></i>Volver a Afiliados
-    </a>
 </div>
 
-<div class="row g-3 mb-4">
+<div class="row g-3 g-md-4 mb-4">
     <div class="col-md-4">
-        <div class="pilar-card p-3">
-            <small class="text-muted d-block">Límite Autorizado</small>
-            <span class="fs-4 fw-bold">${{ "%.2f"|format(afiliado.limite_credito) }}</span>
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="fin-kpi-label">Límite Autorizado</span>
+                <span class="fin-kpi-icon" style="background-color: #EEF2EE; color: #162A1F;">
+                    <i class="bi bi-shield-check"></i>
+                </span>
+            </div>
+            <div class="fin-kpi-value" style="color: #162A1F;">${{ "%.2f"|format(afiliado.limite_credito) }}</div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="pilar-card p-3">
-            <small class="text-muted d-block">Saldo Deudor Actual</small>
-            <span class="fs-4 fw-bold {{ 'text-danger' if afiliado.saldo_deudor > 0 else 'text-success' }}">
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="fin-kpi-label">Saldo Deudor Actual</span>
+                <span class="fin-kpi-icon" style="background-color: {{ '#FEF3F2' if afiliado.saldo_deudor > 0 else '#E7F4EA' }}; color: {{ '#B42318' if afiliado.saldo_deudor > 0 else '#1E6B34' }};">
+                    <i class="bi bi-wallet2"></i>
+                </span>
+            </div>
+            <div class="fin-kpi-value {{ 'text-danger' if afiliado.saldo_deudor > 0 else 'text-success' }}">
                 ${{ "%.2f"|format(afiliado.saldo_deudor) }}
-            </span>
+            </div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="pilar-card p-3">
-            <small class="text-muted d-block">Crédito Disponible</small>
-            <span class="fs-4 fw-bold" style="color: #0B7285;">
+        <div class="fin-kpi-card fin-kpi-card-featured d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="fin-kpi-label">Crédito Disponible</span>
+                <span class="fin-kpi-icon" style="background-color: rgba(198, 167, 105, 0.18); color: #C6A769;">
+                    <i class="bi bi-check-circle"></i>
+                </span>
+            </div>
+            <div class="fin-kpi-value text-white">
                 ${{ "%.2f"|format(afiliado.limite_credito - afiliado.saldo_deudor) }}
-            </span>
+            </div>
         </div>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white fw-bold">Historial de Cargos y Abonos</div>
+<div class="pos-inventory-card">
+    <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0" style="color: #162A1F;">
+            <i class="bi bi-clock-history me-2" style="color: #4A5D4E;"></i>Historial de Cargos y Abonos
+        </h6>
+        <span class="badge rounded-pill" style="background-color: #EEF2EE; color: #162A1F;">
+            {{ movimientos|length }} {{ 'movimiento' if movimientos|length == 1 else 'movimientos' }}
+        </span>
+    </div>
     <div class="table-responsive bg-white">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-dark">
+            <thead class="pos-table-thead">
                 <tr>
-                    <th>Fecha y Hora</th>
+                    <th class="ps-3">Fecha y Hora</th>
                     <th>Movimiento</th>
                     <th>Detalle</th>
-                    <th class="text-end">Monto</th>
+                    <th class="text-end pe-3">Monto</th>
                 </tr>
             </thead>
             <tbody>
                 {% for m in movimientos %}
                 <tr>
-                    <td class="small text-muted">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
+                    <td class="ps-3 small text-muted text-nowrap">{{ m.fecha.strftime('%d/%m/%Y %H:%M') }}</td>
                     <td>
-                        <span class="badge {{ 'text-bg-success' if m.tipo == 'Abono' else 'text-bg-danger' }}">
+                        <span class="badge rounded-pill"
+                              style="background-color: {{ '#E7F4EA' if m.tipo == 'Abono' else '#FEF3F2' }}; color: {{ '#1E6B34' if m.tipo == 'Abono' else '#B42318' }};">
                             {{ m.tipo }}
                         </span>
                     </td>
-                    <td>{{ m.detalle }}</td>
-                    <td class="text-end fw-bold {{ 'text-success' if m.tipo == 'Abono' else 'text-danger' }}">
+                    <td class="fw-medium" style="color: #162A1F;">{{ m.detalle }}</td>
+                    <td class="text-end pe-3 fw-bold {{ 'text-success' if m.tipo == 'Abono' else 'text-danger' }}">
                         {{ '-' if m.tipo == 'Abono' else '+' }}${{ "%.2f"|format(m.monto) }}
                     </td>
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="4" class="text-center text-muted py-4">Sin movimientos registrados todavía.</td>
+                    <td colspan="4" class="text-center text-muted py-5">Sin movimientos registrados todavía.</td>
                 </tr>
                 {% endfor %}
             </tbody>

@@ -12,38 +12,57 @@ function invHandleThumbError(img) {
 }
 </script>
 
-<div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="fw-bold mb-0" style="color: #2B3A2C;"><i class="bi bi-boxes me-2"></i>Control de Inventario</h4>
-    <button class="btn btn-noria-oliva" type="button" data-bs-toggle="collapse" data-bs-target="#formNuevoProducto">
-        <i class="bi bi-plus-circle me-1"></i>Nuevo Producto
-    </button>
+<!-- Cabecera Ejecutiva POS -->
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Almacén y Catálogo · NÓRIA</span>
+            <h3 class="fw-semibold mb-1" style="color: #162A1F;">
+                <i class="bi bi-boxes me-2" style="color: #4A5D4E;"></i>Control de Inventario
+            </h3>
+            <small class="text-muted">Administra precios, existencias, resurtido rápido y visibilidad en la tienda pública</small>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a href="{{ url_for('exportar_inventario_csv') }}" class="btn btn-sm btn-noria-arena px-3 py-2">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i>Exportar CSV
+            </a>
+            <button class="btn btn-sm btn-noria-oliva px-3 py-2" type="button" data-bs-toggle="collapse" data-bs-target="#formNuevoProducto">
+                <i class="bi bi-plus-circle me-1" style="color: #C6A769;"></i>Nuevo Producto
+            </button>
+        </div>
+    </div>
 </div>
 
+<!-- Formulario Colapsable: Nuevo Producto -->
 <div class="collapse mb-4" id="formNuevoProducto">
-    <div class="card border-warning shadow-sm">
-        <div class="card-header bg-warning fw-bold">Registrar Artículo en Catálogo</div>
-        <div class="card-body bg-white">
+    <div class="pos-ticket-card">
+        <div class="pos-ticket-header fw-bold d-flex align-items-center gap-2">
+            <i class="bi bi-plus-circle-fill" style="color: #C6A769;"></i>
+            <span>Registrar Artículo en Catálogo</span>
+        </div>
+        <div class="p-3 p-md-4 bg-white">
             <form method="POST" action="{{ url_for('pos_inventario_nuevo') }}" enctype="multipart/form-data" class="row g-3">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="col-md-3">
-                    <label class="form-label small fw-semibold">Código de barras</label>
-                    <input type="text" name="codigo_barras" class="form-control form-control-sm" placeholder="Opcional">
+                    <label class="form-label small fw-bold">Código de barras</label>
+                    <input type="text" name="codigo_barras" class="form-control form-control-sm noria-input" placeholder="Opcional">
                 </div>
                 <div class="col-md-5">
-                    <label class="form-label small fw-semibold">Nombre del producto *</label>
-                    <input type="text" name="nombre" class="form-control form-control-sm" required>
+                    <label class="form-label small fw-bold">Nombre del producto *</label>
+                    <input type="text" name="nombre" class="form-control form-control-sm noria-input" required>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Categoría *</label>
-                    <select name="id_categoria" class="form-select form-select-sm" required>
+                    <label class="form-label small fw-bold">Categoría *</label>
+                    <select name="id_categoria" class="form-select form-select-sm noria-input" required>
                         {% for c in categorias %}
                             <option value="{{ c.id_categoria }}">{{ c.nombre }}</option>
                         {% endfor %}
                     </select>
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label small fw-semibold">Proveedor</label>
-                    <select name="id_proveedor" class="form-select form-select-sm">
+                    <label class="form-label small fw-bold">Proveedor</label>
+                    <select name="id_proveedor" class="form-select form-select-sm noria-input">
                         <option value="">-- Sin proveedor asignado --</option>
                         {% for pr in proveedores %}
                             <option value="{{ pr.id_proveedor }}">
@@ -52,28 +71,28 @@ function invHandleThumbError(img) {
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Precio Compra *</label>
-                    <input type="number" step="0.01" min="0" name="precio_compra" class="form-control form-control-sm" required>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Precio Compra *</label>
+                    <input type="number" step="0.01" min="0" name="precio_compra" class="form-control form-control-sm noria-input" required>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Precio Venta *</label>
-                    <input type="number" step="0.01" min="0.01" name="precio_venta" class="form-control form-control-sm" required>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Precio Venta *</label>
+                    <input type="number" step="0.01" min="0.01" name="precio_venta" class="form-control form-control-sm noria-input" required>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Stock Inicial</label>
-                    <input type="number" step="0.25" min="0" value="0" name="stock_actual" class="form-control form-control-sm">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Stock Inicial</label>
+                    <input type="number" step="0.25" min="0" value="0" name="stock_actual" class="form-control form-control-sm noria-input">
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label small fw-semibold">Stock Mínimo</label>
-                    <input type="number" step="0.25" min="0" value="5" name="stock_minimo" class="form-control form-control-sm">
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold">Stock Mínimo</label>
+                    <input type="number" step="0.25" min="0" value="5" name="stock_minimo" class="form-control form-control-sm noria-input">
                 </div>
                 <div class="col-md-7">
-                    <label class="form-label small fw-semibold">Descripción corta (visible en catálogo web)</label>
-                    <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej. Botella retornable 600 ml">
+                    <label class="form-label small fw-bold">Descripción corta (visible en catálogo web)</label>
+                    <input type="text" name="descripcion" class="form-control form-control-sm noria-input" placeholder="Ej. Botella retornable 600 ml">
                 </div>
                 <div class="col-md-5">
-                    <label class="form-label small fw-semibold">Imagen del producto (PNG, JPG, WEBP)</label>
+                    <label class="form-label small fw-bold">Imagen del producto (PNG, JPG, WEBP)</label>
                     <div class="d-flex align-items-center gap-2">
                         <div class="border rounded-3 bg-light d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
                              style="width: 48px; height: 48px;">
@@ -83,43 +102,66 @@ function invHandleThumbError(img) {
                         </div>
                         <input type="file" name="imagen_archivo" id="nuevoImagenInput"
                                accept="image/png, image/jpeg, image/webp"
-                               class="form-control form-control-sm">
+                               class="form-control form-control-sm noria-input">
                     </div>
                 </div>
                 <div class="col-12 text-end">
-                    <button type="submit" class="btn btn-success btn-sm fw-bold">Guardar Producto</button>
+                    <button type="submit" class="btn btn-noria-oliva btn-sm px-4 py-2">
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Guardar Producto
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
+<!-- Tabla de Inventario con buscador en vivo -->
+<div class="pos-inventory-card">
+    <div class="p-3 bg-white border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h6 class="fw-bold mb-0" style="color: #162A1F;">
+                <i class="bi bi-list-ul me-2" style="color: #4A5D4E;"></i>Productos en Almacén
+            </h6>
+            <span id="invContador" class="badge rounded-pill" style="background-color: #EEF2EE; color: #162A1F;">
+                {{ productos|length }} de {{ productos|length }}
+            </span>
+        </div>
+
+        <div class="input-group input-group-sm" style="max-width: 280px;">
+            <span class="input-group-text bg-light border-end-0">
+                <i class="bi bi-search" style="color: #4A5D4E;"></i>
+            </span>
+            <input type="text" id="filtroInventarioAdmin" class="form-control border-start-0"
+                   placeholder="Filtrar nombre, categoría o CB..." autocomplete="off">
+        </div>
+    </div>
+
     <div class="table-responsive bg-white">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-dark">
+            <thead class="pos-table-thead">
                 <tr>
-                    <th>Producto</th>
+                    <th class="ps-3">Producto</th>
                     <th>Categoría / Proveedor</th>
                     <th class="text-end">Compra / Venta</th>
                     <th class="text-center">Existencia</th>
                     <th>Resurtir (+ Entrada)</th>
                     <th class="text-center">Catálogo Web</th>
-                    <th class="text-center">Acciones</th>
+                    <th class="text-center pe-3">Acciones</th>
                 </tr>
             </thead>
             <tbody>
                 {% for p in productos %}
                 {% set bajo = p.stock_actual <= p.stock_minimo %}
-                <tr class="{{ 'table-danger' if bajo and p.activo else '' }}">
-                    <td>
+                <tr class="fila-inv-admin {{ 'table-danger' if bajo and p.activo else '' }}"
+                    data-search="{{ (p.nombre ~ ' ' ~ (p.codigo_barras or '') ~ ' ' ~ p.categoria ~ ' ' ~ (p.proveedor or ''))|lower }}">
+                    <td class="ps-3">
                         <div class="d-flex align-items-center gap-2">
-                            <div class="flex-shrink-0 rounded-2 border bg-light d-flex align-items-center justify-content-center overflow-hidden"
-                                 style="width: 40px; height: 40px;">
+                            <div class="flex-shrink-0 rounded-3 border bg-light d-flex align-items-center justify-content-center overflow-hidden"
+                                 style="width: 42px; height: 42px;">
                                 {% if p.imagen_url %}
                                 <img src="{{ p.imagen_url }}" alt="{{ p.nombre }}"
                                      loading="lazy"
-                                     style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px;"
+                                     style="width: 42px; height: 42px; object-fit: cover;"
                                      onerror="invHandleThumbError(this)">
                                 {% endif %}
                                 <span class="inv-thumb-fallback text-muted {{ 'd-none' if p.imagen_url else '' }}"
@@ -128,8 +170,8 @@ function invHandleThumbError(img) {
                                 </span>
                             </div>
                             <div>
-                                <div class="fw-semibold">{{ p.nombre }}</div>
-                                <small class="text-muted">CB: {{ p.codigo_barras or 'N/A' }}</small>
+                                <div class="fw-semibold" style="color: #162A1F;">{{ p.nombre }}</div>
+                                <small class="text-muted font-monospace">CB: {{ p.codigo_barras or 'N/A' }}</small>
                             </div>
                         </div>
                     </td>
@@ -140,9 +182,9 @@ function invHandleThumbError(img) {
                             {% if p.dias_visita %}<span class="fw-semibold text-info">({{ p.dias_visita }})</span>{% endif %}
                         </div>
                     </td>
-                    <td class="text-end small">
+                    <td class="text-end small text-nowrap">
                         <div class="text-muted">C: ${{ "%.2f"|format(p.precio_compra) }}</div>
-                        <div class="fw-bold">V: ${{ "%.2f"|format(p.precio_venta) }}</div>
+                        <div class="fw-bold" style="color: #162A1F;">V: ${{ "%.2f"|format(p.precio_venta) }}</div>
                     </td>
                     <td class="text-center">
                         <span class="fs-6 fw-bold {{ 'text-danger' if bajo else 'text-success' }}">
@@ -154,7 +196,7 @@ function invHandleThumbError(img) {
                         <form method="POST" action="{{ url_for('pos_inventario_resurtir', id_producto=p.id_producto) }}" class="d-flex gap-1" style="max-width: 170px;">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <input type="number" name="cantidad_entrada" step="0.25" min="0.25" placeholder="Cant." class="form-control form-control-sm" required>
-                            <button type="submit" class="btn btn-sm btn-outline-success" title="Sumar al inventario">
+                            <button type="submit" class="btn btn-sm btn-noria-oliva px-2" title="Sumar al inventario">
                                 <i class="bi bi-plus-lg"></i>
                             </button>
                         </form>
@@ -162,12 +204,12 @@ function invHandleThumbError(img) {
                     <td class="text-center">
                         <form method="POST" action="{{ url_for('pos_inventario_toggle', id_producto=p.id_producto) }}">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="btn btn-sm {{ 'btn-success' if p.activo else 'btn-outline-secondary' }}">
+                            <button type="submit" class="btn btn-sm rounded-pill px-3 {{ 'btn-success' if p.activo else 'btn-outline-secondary' }}">
                                 {{ 'Visible' if p.activo else 'Oculto' }}
                             </button>
                         </form>
                     </td>
-                    <td class="text-center">
+                    <td class="text-center pe-3">
                         <button type="button"
                                 class="btn btn-sm btn-noria-arena btn-editar-producto"
                                 data-bs-toggle="modal"
@@ -198,9 +240,9 @@ function invHandleThumbError(img) {
 <div class="modal fade" id="modalEditarProducto" tabindex="-1" aria-labelledby="modalEditarProductoLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
-            <div class="modal-header text-white" style="background-color: #2B3A2C;">
-                <h5 class="modal-title fw-bold" id="modalEditarProductoLabel">
-                    <i class="bi bi-pencil-square me-2"></i>Editar Producto
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 100%);">
+                <h5 class="modal-title fw-semibold font-serif-noria" id="modalEditarProductoLabel">
+                    <i class="bi bi-pencil-square me-2" style="color: #C6A769;"></i>Editar Producto
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
@@ -209,15 +251,15 @@ function invHandleThumbError(img) {
                 <div class="modal-body bg-white">
                     <div class="row g-3">
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold">Código de barras</label>
+                            <label class="form-label small fw-bold">Código de barras</label>
                             <input type="text" name="codigo_barras" id="editCodigoBarras" class="form-control form-control-sm" placeholder="Opcional">
                         </div>
                         <div class="col-md-8">
-                            <label class="form-label small fw-semibold">Nombre del producto *</label>
+                            <label class="form-label small fw-bold">Nombre del producto *</label>
                             <input type="text" name="nombre" id="editNombre" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Categoría *</label>
+                            <label class="form-label small fw-bold">Categoría *</label>
                             <select name="id_categoria" id="editIdCategoria" class="form-select form-select-sm" required>
                                 {% for c in categorias %}
                                     <option value="{{ c.id_categoria }}">{{ c.nombre }}</option>
@@ -225,7 +267,7 @@ function invHandleThumbError(img) {
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Proveedor</label>
+                            <label class="form-label small fw-bold">Proveedor</label>
                             <select name="id_proveedor" id="editIdProveedor" class="form-select form-select-sm">
                                 <option value="">-- Sin proveedor asignado --</option>
                                 {% for pr in proveedores %}
@@ -236,27 +278,27 @@ function invHandleThumbError(img) {
                             </select>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold">Precio Compra *</label>
+                            <label class="form-label small fw-bold">Precio Compra *</label>
                             <input type="number" step="0.01" min="0" name="precio_compra" id="editPrecioCompra" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold">Precio Venta *</label>
+                            <label class="form-label small fw-bold">Precio Venta *</label>
                             <input type="number" step="0.01" min="0.01" name="precio_venta" id="editPrecioVenta" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold">Stock Actual</label>
+                            <label class="form-label small fw-bold">Stock Actual</label>
                             <input type="number" step="0.25" min="0" name="stock_actual" id="editStockActual" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6 col-md-3">
-                            <label class="form-label small fw-semibold">Stock Mínimo</label>
+                            <label class="form-label small fw-bold">Stock Mínimo</label>
                             <input type="number" step="0.25" min="0" name="stock_minimo" id="editStockMinimo" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Descripción corta (visible en catálogo web)</label>
+                            <label class="form-label small fw-bold">Descripción corta (visible en catálogo web)</label>
                             <input type="text" name="descripcion" id="editDescripcion" class="form-control form-control-sm" placeholder="Ej. Botella retornable 600 ml">
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Imagen del producto (PNG, JPG, WEBP)</label>
+                            <label class="form-label small fw-bold">Imagen del producto (PNG, JPG, WEBP)</label>
                             <div class="d-flex align-items-center gap-3 p-2 rounded-3 border bg-light">
                                 <div class="border rounded-3 bg-white d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
                                      style="width: 64px; height: 64px;">
@@ -279,7 +321,7 @@ function invHandleThumbError(img) {
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-sm btn-noria-oliva px-3">
-                        <i class="bi bi-check2-circle me-1"></i>Guardar Cambios
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Guardar Cambios
                     </button>
                 </div>
             </form>
@@ -294,6 +336,22 @@ function invHandleThumbError(img) {
             invHandleThumbError(img);
         }
     });
+
+    const filtroInput = document.getElementById('filtroInventarioAdmin');
+    const filasInv = Array.from(document.querySelectorAll('.fila-inv-admin'));
+    const invContador = document.getElementById('invContador');
+    if (filtroInput && filasInv.length) {
+        filtroInput.addEventListener('input', () => {
+            const q = filtroInput.value.trim().toLowerCase();
+            let visibles = 0;
+            filasInv.forEach((tr) => {
+                const match = !q || (tr.dataset.search || '').includes(q);
+                tr.classList.toggle('d-none', !match);
+                if (match) visibles++;
+            });
+            if (invContador) invContador.textContent = `${visibles} de ${filasInv.length}`;
+        });
+    }
 
     function bindFilePreview(inputEl, imgEl, placeholderEl) {
         if (!inputEl || !imgEl || !placeholderEl) return;

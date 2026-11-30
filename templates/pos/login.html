@@ -2,26 +2,43 @@
 {% block title %}Acceso Empleados POS | NÓRIA{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-5 col-lg-4">
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="p-4 text-center" style="background-color: #2B3A2C; color: #FAF7F2;">
-                <i class="bi bi-shop-window fs-3 d-block mb-1" style="color: #E2C6A5;"></i>
-                <span class="font-serif-noria fw-bold fs-5">Portal Operativo NÓRIA</span>
+<div class="row justify-content-center py-4">
+    <div class="col-md-6 col-lg-4">
+        <div class="pos-ticket-card">
+            <div class="pos-auth-hero p-4 p-md-5 text-center">
+                <div class="pos-auth-wheel" aria-hidden="true">
+                    <svg viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="100" cy="100" r="88" stroke="currentColor" stroke-width="1.2"/>
+                        <circle cx="100" cy="100" r="56" stroke="#F7F4EE" stroke-width="1"/>
+                        <g stroke="currentColor" stroke-width="1">
+                            <line x1="100" y1="12" x2="100" y2="188"/>
+                            <line x1="12" y1="100" x2="188" y2="100"/>
+                            <line x1="38" y1="38" x2="162" y2="162"/>
+                            <line x1="162" y1="38" x2="38" y2="162"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="position-relative" style="z-index: 2;">
+                    <i class="bi bi-shop-window fs-2 d-block mb-2" style="color: #C6A769;"></i>
+                    <span class="font-serif-noria fw-semibold fs-4 text-white d-block">Portal Operativo NÓRIA</span>
+                    <small style="color: rgba(247, 244, 238, 0.72);">Acceso exclusivo para personal de sucursal</small>
+                </div>
             </div>
-            <div class="card-body p-4 bg-white">
+            <div class="p-4 p-md-5 bg-white">
                 <form method="POST">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="mb-3">
-                        <label class="form-label small fw-semibold">Correo electrónico</label>
-                        <input type="email" name="correo" class="form-control" placeholder="empleado@noria.com" autofocus required>
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Correo electrónico</label>
+                        <input type="email" name="correo" class="form-control noria-input py-2" placeholder="empleado@noria.com" autofocus required>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Contraseña</label>
-                        <input type="password" name="password" class="form-control" required>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Contraseña</label>
+                        <input type="password" name="password" class="form-control noria-input py-2" required>
                     </div>
                     <div class="d-grid">
-                        <button type="submit" class="btn btn-noria-oliva">Entrar a Caja</button>
+                        <button type="submit" class="btn btn-noria-oliva py-2">
+                            <i class="bi bi-box-arrow-in-right me-1" style="color: #C6A769;"></i>Entrar a Caja POS
+                        </button>
                     </div>
                 </form>
             </div>
