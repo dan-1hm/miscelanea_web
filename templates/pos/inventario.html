@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Inventario y Resurtido | NÓRIA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0" style="color: #2B3A2C;"><i class="bi bi-boxes me-2"></i>Control de Inventario</h4>
+    <button class="btn btn-noria-oliva" type="button" data-bs-toggle="collapse" data-bs-target="#formNuevoProducto">
+        <i class="bi bi-plus-circle me-1"></i>Nuevo Producto
+    </button>
+</div>
+
+<div class="collapse mb-4" id="formNuevoProducto">
+    <div class="card border-warning shadow-sm">
+        <div class="card-header bg-warning fw-bold">Registrar Artículo en Catálogo</div>
+        <div class="card-body bg-white">
+            <form method="POST" action="{{ url_for('pos_inventario_nuevo') }}" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Código de barras</label>
+                    <input type="text" name="codigo_barras" class="form-control form-control-sm" placeholder="Opcional">
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Nombre del producto *</label>
+                    <input type="text" name="nombre" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Categoría *</label>
+                    <select name="id_categoria" class="form-select form-select-sm" required>
+                        {% for c in categorias %}
+                            <option value="{{ c.id_categoria }}">{{ c.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Proveedor</label>
+                    <select name="id_proveedor" class="form-select form-select-sm">
+                        <option value="">-- Sin proveedor asignado --</option>
+                        {% for pr in proveedores %}
+                            <option value="{{ pr.id_proveedor }}">
+                                {{ pr.nombre_empresa }} {% if pr.dias_visita %}({{ pr.dias_visita }}){% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Precio Compra *</label>
+                    <input type="number" step="0.01" min="0" name="precio_compra" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Precio Venta *</label>
+                    <input type="number" step="0.01" min="0.01" name="precio_venta" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Stock Inicial</label>
+                    <input type="number" step="0.25" min="0" value="0" name="stock_actual" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold">Stock Mínimo</label>
+                    <input type="number" step="0.25" min="0" value="5" name="stock_minimo" class="form-control form-control-sm">
+                </div>
+                <div class="col-12">
+                    <label class="form-label small fw-semibold">Descripción corta (visible en catálogo web)</label>
+                    <input type="text" name="descripcion" class="form-control form-control-sm" placeholder="Ej. Botella retornable 600 ml">
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-success btn-sm fw-bold">Guardar Producto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive bg-white">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark">
+                <tr>
+                    <th>Producto</th>
+                    <th>Categoría / Proveedor</th>
+                    <th class="text-end">Compra / Venta</th>
+                    <th class="text-center">Existencia</th>
+                    <th>Resurtir (+ Entrada)</th>
+                    <th class="text-center">Catálogo Web</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in productos %}
+                {% set bajo = p.stock_actual <= p.stock_minimo %}
+                <tr class="{{ 'table-danger' if bajo and p.activo else '' }}">
+                    <td>
+                        <div class="fw-semibold">{{ p.nombre }}</div>
+                        <small class="text-muted">CB: {{ p.codigo_barras or 'N/A' }}</small>
+                    </td>
+                    <td>
+                        <span class="badge-noria-linea">{{ p.categoria }}</span>
+                        <div class="small text-muted mt-1">
+                            {{ p.proveedor or 'Sin proveedor' }}
+                            {% if p.dias_visita %}<span class="fw-semibold text-info">({{ p.dias_visita }})</span>{% endif %}
+                        </div>
+                    </td>
+                    <td class="text-end small">
+                        <div class="text-muted">C: ${{ "%.2f"|format(p.precio_compra) }}</div>
+                        <div class="fw-bold">V: ${{ "%.2f"|format(p.precio_venta) }}</div>
+                    </td>
+                    <td class="text-center">
+                        <span class="fs-6 fw-bold {{ 'text-danger' if bajo else 'text-success' }}">
+                            {{ p.stock_actual|cant }}
+                        </span>
+                        <div class="small text-muted">Mín: {{ p.stock_minimo|cant }}</div>
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('pos_inventario_resurtir', id_producto=p.id_producto) }}" class="d-flex gap-1" style="max-width: 170px;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="number" name="cantidad_entrada" step="0.25" min="0.25" placeholder="Cant." class="form-control form-control-sm" required>
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Sumar al inventario">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </form>
+                    </td>
+                    <td class="text-center">
+                        <form method="POST" action="{{ url_for('pos_inventario_toggle', id_producto=p.id_producto) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm {{ 'btn-success' if p.activo else 'btn-outline-secondary' }}">
+                                {{ 'Visible' if p.activo else 'Oculto' }}
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Orden {{ pedido.codigo_recoleccion }} | NÓRIA{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="border: 1px solid #DFD5C5 !important;">
+            <div class="p-4 text-center" style="background-color: #2B3A2C; color: #FAF7F2;">
+                <span class="small text-uppercase" style="color: #E2C6A5; letter-spacing: 0.12em;">NÓRIA · Todo cerca. Todo mejor.</span>
+                <h3 class="font-serif-noria fw-bold mt-2 mb-1">Pedido Express Confirmado</h3>
+                <p class="small mb-0" style="color: rgba(250,247,242,0.8);">Estamos preparando tus productos en sucursal</p>
+            </div>
+
+            <div class="card-body p-4 text-center bg-white">
+                <p class="text-muted small mb-1">Presenta este folio en caja al recoger:</p>
+                <div class="display-5 font-serif-noria fw-bold rounded-4 py-3 my-3"
+                     style="background-color: #EFE9DD; color: #2B3A2C; border: 1px dashed #B08456;">
+                    {{ pedido.codigo_recoleccion }}
+                </div>
+
+                <div class="mb-3">
+                    <span class="badge rounded-pill px-3 py-2" style="background-color: #2B3A2C; color: #FAF7F2;">
+                        Estado: {{ pedido.estado_pedido|upper }}
+                    </span>
+                </div>
+
+                <div class="text-start small rounded-3 p-3 mb-3" style="background-color: #FAF7F2; border: 1px solid #EFE9DD;">
+                    <div><strong>Cliente:</strong> {{ pedido.cliente_express }}</div>
+                    <div><strong>Teléfono:</strong> {{ pedido.telefono_express }}</div>
+                    <div><strong>Fecha y hora:</strong> {{ pedido.fecha_hora }}</div>
+                    <div><strong>Método de pago:</strong> {{ pedido.metodo_pago }}</div>
+                </div>
+
+                <table class="table table-sm text-start">
+                    <thead>
+                        <tr>
+                            <th>Artículo</th>
+                            <th class="text-center">Cant.</th>
+                            <th class="text-end">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for d in detalles %}
+                        <tr>
+                            <td>{{ d.nombre }}</td>
+                            <td class="text-center">{{ d.cantidad|cant }}</td>
+                            <td class="text-end">${{ "%.2f"|format(d.subtotal) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="fw-bold fs-5">
+                            <td colspan="2">Total a pagar:</td>
+                            <td class="text-end" style="color: #2B3A2C;">${{ "%.2f"|format(pedido.total) }}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 mt-3">
+                    <i class="bi bi-arrow-left me-1"></i>Volver a NÓRIA
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

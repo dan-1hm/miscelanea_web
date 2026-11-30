@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Empleados | NÓRIA{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header text-white fw-bold" style="background-color: #2B3A2C;">
+                <i class="bi bi-person-plus-fill me-2"></i>Nuevo Empleado
+            </div>
+            <div class="card-body bg-white">
+                <form method="POST" action="{{ url_for('pos_empleados_nuevo') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Nombre completo *</label>
+                        <input type="text" name="nombre_completo" class="form-control form-control-sm"
+                               placeholder="Ej. Carlos Ramírez" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Correo de acceso *</label>
+                        <input type="email" name="correo" class="form-control form-control-sm"
+                               placeholder="cajero@noria.com" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Rol *</label>
+                        <select name="rol" class="form-select form-select-sm" required>
+                            <option value="Cajero" selected>Cajero (Caja, Pedidos y Abonos)</option>
+                            <option value="Admin">Admin (Acceso total)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Contraseña inicial *</label>
+                        <input type="password" name="password" class="form-control form-control-sm"
+                               minlength="4" placeholder="Mínimo 4 caracteres" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-noria-oliva btn-sm">Crear Cuenta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white fw-bold">
+                Personal Registrado en NÓRIA
+            </div>
+            <div class="table-responsive bg-white">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Correo</th>
+                            <th class="text-center">Rol</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-end">Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in empleados %}
+                        <tr>
+                            <td class="fw-semibold">{{ emp.nombre_completo }}</td>
+                            <td class="small text-muted">{{ emp.correo or 'Sin correo' }}</td>
+                            <td class="text-center">
+                                <span class="badge {{ 'text-bg-dark' if emp.rol == 'Admin' else 'text-bg-secondary' }}">
+                                    {{ emp.rol }}
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge {{ 'text-bg-success' if emp.estado else 'text-bg-danger' }}">
+                                    {{ 'Activo' if emp.estado else 'Inactivo' }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                {% if emp.id_empleado != session.get('empleado_id') %}
+                                <form method="POST" action="{{ url_for('pos_empleados_toggle', id_empleado=emp.id_empleado) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-sm {{ 'btn-outline-danger' if emp.estado else 'btn-outline-success' }}">
+                                        {{ 'Desactivar' if emp.estado else 'Reactivar' }}
+                                    </button>
+                                </form>
+                                {% else %}
+                                    <span class="small text-muted">Tu sesión</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Configuración Inicial POS | NÓRIA{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-warning shadow-sm">
+            <div class="card-header bg-warning fw-bold">
+                <i class="bi bi-shield-lock-fill me-2"></i>Activación Inicial de Administrador POS
+            </div>
+            <div class="card-body p-4 bg-white">
+                <p class="small text-muted">
+                    Ningún empleado tiene contraseña asignada todavía. Selecciona tu perfil de la base de datos para crear tu acceso administrativo.
+                </p>
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label">Empleado registrado *</label>
+                        <select name="id_empleado" class="form-select" required>
+                            {% for emp in empleados %}
+                                <option value="{{ emp.id_empleado }}">{{ emp.nombre_completo }} ({{ emp.rol }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Correo de acceso *</label>
+                        <input type="email" name="correo" class="form-control" placeholder="admin@noria.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nueva contraseña *</label>
+                        <input type="password" name="password" class="form-control" minlength="4" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-noria-oliva">Guardar y Activar POS</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

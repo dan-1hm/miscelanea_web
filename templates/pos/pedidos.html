@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Pedidos Express | NÓRIA{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0" style="color: #2B3A2C;"><i class="bi bi-bag-check-fill me-2"></i>Bandeja de Pedidos Express</h4>
+    <a href="{{ url_for('pos_pedidos') }}" class="btn btn-noria-arena btn-sm">
+        <i class="bi bi-arrow-clockwise me-1"></i>Actualizar lista
+    </a>
+</div>
+
+<div class="row row-cols-1 row-cols-md-2 g-3">
+    {% for ped in pedidos %}
+    <div class="col">
+        <div class="card h-100 shadow-sm {{ 'border-warning' if ped.estado_pedido == 'pendiente' else ('border-info' if ped.estado_pedido == 'listo_recoger' else 'border-0') }}">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span class="fw-bold fs-5" style="color: #2B3A2C;">{{ ped.codigo_recoleccion }}</span>
+                {% if ped.estado_pedido == 'pendiente' %}
+                    <span class="badge text-bg-warning">PENDIENTE</span>
+                {% elif ped.estado_pedido == 'listo_recoger' %}
+                    <span class="badge text-bg-info text-white">LISTO PARA RECOGER</span>
+                {% elif ped.estado_pedido == 'completado' %}
+                    <span class="badge text-bg-success">ENTREGADO</span>
+                {% else %}
+                    <span class="badge text-bg-danger">CANCELADO</span>
+                {% endif %}
+            </div>
+            <div class="card-body bg-white">
+                <div class="small mb-2">
+                    <div><strong>Cliente:</strong> {{ ped.cliente_express }} ({{ ped.telefono_express }})</div>
+                    <div><strong>Hora:</strong> {{ ped.fecha_hora }} | <strong>Pago:</strong> {{ ped.metodo_pago }}</div>
+                    {% if ped.empleado_atendio %}
+                        <div class="text-muted"><strong>Atendió:</strong> {{ ped.empleado_atendio }}</div>
+                    {% endif %}
+                </div>
+
+                <ul class="list-group list-group-flush small mb-3">
+                    {% for item in ped['items'] %}
+                    <li class="list-group-item bg-transparent d-flex justify-content-between px-0 py-1">
+                        <span>{{ item.cantidad|cant }} × {{ item.nombre }}</span>
+                        <span>${{ "%.2f"|format(item.subtotal) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                    <span class="fw-bold fs-5">Total: <span style="color: #2B3A2C;">${{ "%.2f"|format(ped.total) }}</span></span>
+
+                    {% if ped.estado_pedido in ['pendiente', 'listo_recoger'] %}
+                    <div class="d-flex gap-1">
+                        {% if ped.estado_pedido == 'pendiente' %}
+                        <form method="POST" action="{{ url_for('pos_pedido_cambiar_estado', id_venta=ped.id_venta) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="estado_pedido" value="listo_recoger">
+                            <button type="submit" class="btn btn-sm btn-info text-white fw-semibold">Marcar Listo</button>
+                        </form>
+                        {% endif %}
+
+                        <form method="POST" action="{{ url_for('pos_pedido_cambiar_estado', id_venta=ped.id_venta) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="estado_pedido" value="completado">
+                            <button type="submit" class="btn btn-sm btn-success fw-semibold">Entregar y Cobrar</button>
+                        </form>
+
+                        <form method="POST" action="{{ url_for('pos_pedido_cambiar_estado', id_venta=ped.id_venta) }}"
+                              onsubmit="return confirm('¿Cancelar pedido y devolver mercancía al inventario?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="estado_pedido" value="cancelado">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancelar</button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+        <div class="bg-white rounded-4 p-4 text-center text-muted border">Aún no hay pedidos express registrados.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

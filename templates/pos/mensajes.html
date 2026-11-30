@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block title %}Mensajes y Reseñas | NÓRIA{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4" style="color: #2B3A2C;">
+    <i class="bi bi-chat-left-text me-2"></i>Mensajes de Contacto y Reseñas
+</h4>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header text-white fw-bold" style="background-color: #2B3A2C;">
+                <i class="bi bi-envelope me-2"></i>Mensajes Recibidos
+            </div>
+            <div class="list-group list-group-flush">
+                {% for m in mensajes %}
+                <div class="list-group-item {{ 'bg-light' if m.leido else 'bg-white' }}">
+                    <div class="d-flex justify-content-between align-items-start mb-1">
+                        <div>
+                            <span class="fw-bold">{{ m.nombre }}</span>
+                            {% if not m.leido %}
+                                <span class="badge text-bg-warning text-dark ms-1">Nuevo</span>
+                            {% endif %}
+                            <div class="small text-muted">{{ m.telefono_correo }}</div>
+                        </div>
+                        <small class="text-muted">{{ m.fecha_hora.strftime('%d/%m %H:%M') }}</small>
+                    </div>
+                    <p class="small mb-2">{{ m.mensaje }}</p>
+                    <form method="POST" action="{{ url_for('pos_mensaje_leido', id_mensaje=m.id_mensaje) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm {{ 'btn-outline-secondary' if m.leido else 'btn-outline-success' }}">
+                            {{ 'Marcar como no leído' if m.leido else 'Marcar como leído' }}
+                        </button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">Aún no has recibido mensajes de contacto.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="bi bi-star-fill text-warning me-2"></i>Moderación de Reseñas
+            </div>
+            <div class="list-group list-group-flush">
+                {% for r in resenas %}
+                <div class="list-group-item">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <div>
+                            <span class="fw-bold">{{ r.cliente_nombre }}</span>
+                            <span class="ms-2 small" style="color: #E67700;">
+                                {% for i in range(r.calificacion) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                            </span>
+                        </div>
+                        <small class="text-muted">{{ r.fecha_hora.strftime('%d/%m/%Y') }}</small>
+                    </div>
+                    <p class="small text-muted mb-2">{{ r.comentario }}</p>
+                    <form method="POST" action="{{ url_for('pos_resena_toggle', id_resena=r.id_resena) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-sm {{ 'btn-success' if r.visible else 'btn-outline-secondary' }}">
+                            {{ 'Visible en tienda' if r.visible else 'Oculta' }}
+                        </button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="p-4 text-center text-muted small">Todavía no hay reseñas registradas.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

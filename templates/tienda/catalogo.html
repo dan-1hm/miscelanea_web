@@ -1,0 +1,420 @@
+{% extends 'base.html' %}
+{% block title %}NÓRIA | Despensa y Tienda Local{% endblock %}
+
+{% block content %}
+<!-- Hero NÓRIA -->
+<section class="p-4 p-md-5 mb-4 rounded-4 text-white shadow-sm"
+         style="background: linear-gradient(135deg, #2B3A2C 0%, #3E5240 100%);">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="text-uppercase small fw-bold" style="color: #EFE9DD; letter-spacing: 0.14em;">
+                Despensa selecta · Pedido Express
+            </span>
+            <h1 class="display-6 fw-bold mt-2 mb-2">Bienvenido a NÓRIA</h1>
+            <p class="mb-3" style="color: #FAF7F2; opacity: 0.9;">
+                Arma tu pedido desde tu celular, apártalo en segundos y pasa a recogerlo sin hacer filas.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="#catalogo" class="btn btn-sm fw-semibold px-3 py-2"
+                   style="background-color: #EFE9DD; color: #2B3A2C;">
+                    <i class="bi bi-basket2 me-1"></i>Ver Catálogo
+                </a>
+                <a href="#resenas" class="btn btn-sm btn-outline-light px-3 py-2">
+                    <i class="bi bi-star me-1"></i>Reseñas
+                </a>
+                <a href="#contacto" class="btn btn-sm btn-outline-light px-3 py-2">
+                    <i class="bi bi-chat-dots me-1"></i>Contacto
+                </a>
+            </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <div class="p-3 rounded-4 d-inline-block text-start"
+                 style="background-color: rgba(250, 247, 242, 0.12); border: 1px solid rgba(239, 233, 221, 0.25);">
+                <div class="small fw-semibold"><i class="bi bi-clock me-2"></i>Horario de atención</div>
+                <div class="small" style="color: #EFE9DD;">Lunes a Domingo · 7:30 a.m. – 9:30 p.m.</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Buscador y Filtros -->
+<section id="catalogo" class="mb-4">
+    <div class="pilar-card p-3">
+        <form method="GET" action="{{ url_for('catalogo') }}" class="row g-2 align-items-center mb-3">
+            {% if categoria_activa %}
+            <input type="hidden" name="categoria" value="{{ categoria_activa }}">
+            {% endif %}
+            <div class="col-md-9">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search text-muted"></i>
+                    </span>
+                    <input type="text" name="q" value="{{ busqueda or '' }}"
+                           class="form-control border-start-0"
+                           placeholder="Buscar productos en NÓRIA (ej. leche, café, pan)...">
+                </div>
+            </div>
+            <div class="col-md-3 d-grid">
+                <button type="submit" class="btn btn-noria-oliva btn-sm">Buscar</button>
+            </div>
+        </form>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ url_for('catalogo', q=busqueda) if busqueda else url_for('catalogo') }}"
+               class="btn btn-sm rounded-pill {{ 'btn-noria-oliva' if not categoria_activa else 'btn-noria-arena' }}">
+                Todos
+            </a>
+            {% for cat in categorias %}
+            <a href="{{ url_for('catalogo', categoria=cat.id_categoria, q=busqueda) if busqueda else url_for('catalogo', categoria=cat.id_categoria) }}"
+               class="btn btn-sm rounded-pill {{ 'btn-noria-oliva' if categoria_activa == cat.id_categoria else 'btn-noria-arena' }}">
+                {{ cat.nombre }}
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Catálogo + Canasta Express -->
+<div class="row g-4 mb-5 align-items-start">
+    <!-- Grid de Productos -->
+    <div class="col-lg-8">
+        <div class="row g-3">
+            {% for p in productos %}
+            <div class="col-sm-6 col-md-4">
+                <div class="card border-0 shadow-sm h-100 rounded-4 overflow-hidden">
+                    {% if p.imagen_url %}
+                    <img src="{{ p.imagen_url }}" class="card-img-top" alt="{{ p.nombre }}"
+                         style="height: 155px; object-fit: cover;">
+                    {% else %}
+                    <div class="d-flex align-items-center justify-content-center"
+                         style="height: 155px; background-color: #EFE9DD; color: #B08456;">
+                        <i class="bi bi-bag-heart fs-1"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body d-flex flex-column bg-white">
+                        <span class="badge align-self-start mb-1"
+                              style="background-color: #EFE9DD; color: #2B3A2C; font-weight: 600;">
+                            {{ p.categoria }}
+                        </span>
+                        <h6 class="fw-bold mb-1" style="color: #2B3A2C;">{{ p.nombre }}</h6>
+                        {% if p.descripcion %}
+                        <p class="small text-muted mb-2 flex-grow-1">{{ p.descripcion }}</p>
+                        {% else %}
+                        <div class="flex-grow-1"></div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fs-5 fw-bold" style="color: #2B3A2C;">
+                                ${{ "%.2f"|format(p.precio_venta) }}
+                            </span>
+                            <small class="text-muted">
+                                Disp: {{ "%.0f"|format(p.stock_actual) if p.stock_actual == p.stock_actual|int else p.stock_actual }}
+                            </small>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('carrito_agregar', id_producto=p.id_producto) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="cantidad" value="1" min="1"
+                                       max="{{ p.stock_actual|int }}" class="form-control" style="max-width: 70px;">
+                                <button type="submit" class="btn btn-noria-oliva flex-grow-1">
+                                    <i class="bi bi-plus-lg me-1"></i>Agregar
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="col-12">
+                <div class="pilar-card p-5 text-center text-muted">
+                    <i class="bi bi-search fs-2 d-block mb-2" style="color: #B08456;"></i>
+                    No encontramos productos disponibles con ese filtro.
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Canasta Express -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 sticky-lg-top" style="top: 1rem;">
+            <div class="card-header text-white fw-bold rounded-top-4 py-3" style="background-color: #2B3A2C;">
+                <i class="bi bi-bag-check me-2"></i>Tu Canasta Express
+            </div>
+            <div class="card-body bg-white rounded-bottom-4">
+                {% if items_carrito %}
+                <ul class="list-group list-group-flush mb-3">
+                    {% for item in items_carrito %}
+                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="small fw-semibold">{{ item.nombre }}</div>
+                            <small class="text-muted">
+                                {{ "%.0f"|format(item.cantidad) if item.cantidad == item.cantidad|int else item.cantidad }}
+                                × ${{ "%.2f"|format(item.precio_venta) }}
+                            </small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="small fw-bold">${{ "%.2f"|format(item.subtotal) }}</span>
+                            <form method="POST" action="{{ url_for('carrito_quitar', id_producto=item.id_producto) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1" title="Quitar">
+                                    <i class="bi bi-x"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="d-flex justify-content-between align-items-center py-2 mb-3 border-top border-bottom">
+                    <span class="fw-bold" style="color: #2B3A2C;">Total estimado</span>
+                    <span class="fs-5 fw-bold" style="color: #2B3A2C;">${{ "%.2f"|format(total_carrito) }}</span>
+                </div>
+
+                <form method="POST" action="{{ url_for('confirmar_pedido_express') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Tu nombre *</label>
+                        <input type="text" name="cliente_express" class="form-control form-control-sm"
+                               placeholder="Ej. María López" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Teléfono / WhatsApp *</label>
+                        <input type="tel" name="telefono_express" class="form-control form-control-sm"
+                               placeholder="10 dígitos" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-noria-oliva btn-sm py-2 fw-bold">
+                            <i class="bi bi-check2-circle me-1"></i>Confirmar Pedido Express
+                        </button>
+                    </div>
+                </form>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-basket fs-2 d-block mb-2" style="color: #B08456;"></i>
+                    <p class="small mb-0">Tu canasta está vacía.<br>Agrega productos para apartar tu pedido.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reseñas -->
+<section id="resenas" class="mb-5">
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-8">
+            <span class="text-uppercase small fw-bold" style="color: #B08456; letter-spacing: 0.1em;">Comunidad NÓRIA</span>
+            <h2 class="fw-bold mt-1 mb-3" style="color: #2B3A2C;">Lo que opinan nuestros clientes</h2>
+
+            <div class="row g-3">
+                {% for r in resenas %}
+                <div class="col-md-6">
+                    <div class="pilar-card p-3 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold" style="color: #2B3A2C;">{{ r.cliente_nombre }}</span>
+                            <span class="small" style="color: #E67700;">
+                                {% for i in range(r.calificacion) %}<i class="bi bi-star-fill"></i>{% endfor %}
+                                {% for i in range(5 - r.calificacion) %}<i class="bi bi-star"></i>{% endfor %}
+                            </span>
+                        </div>
+                        <p class="small text-muted mb-2">"{{ r.comentario }}"</p>
+                        <small class="text-muted" style="font-size: 0.75rem;">
+                            {{ r.fecha_hora.strftime('%d/%m/%Y') }}
+                        </small>
+                    </div>
+                </div>
+                {% else %}
+                <div class="col-12">
+                    <div class="pilar-card p-4 text-center text-muted small">
+                        Aún no hay reseñas publicadas. ¡Sé el primero en compartir tu experiencia!
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="pilar-card p-4">
+                <h5 class="fw-bold mb-1" style="color: #2B3A2C;">Déjanos tu reseña</h5>
+                <p class="small text-muted mb-3">Tu opinión nos ayuda a mejorar el servicio cada día.</p>
+                <form method="POST" action="{{ url_for('resena_nueva') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Tu nombre *</label>
+                        <input type="text" name="cliente_nombre" class="form-control form-control-sm"
+                               placeholder="Ej. Laura G." required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Calificación *</label>
+                        <select name="calificacion" class="form-select form-select-sm" required>
+                            <option value="5" selected>★★★★★ (5 - Excelente)</option>
+                            <option value="4">★★★★☆ (4 - Muy buena)</option>
+                            <option value="3">★★★☆☆ (3 - Buena)</option>
+                            <option value="2">★★☆☆☆ (2 - Regular)</option>
+                            <option value="1">★☆☆☆☆ (1 - Por mejorar)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold mb-1">Comentario *</label>
+                        <textarea name="comentario" rows="3" class="form-control form-control-sm"
+                                  placeholder="¿Qué te pareció tu compra?" required></textarea>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-noria-oliva btn-sm">Publicar Reseña</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Contacto -->
+<section id="contacto" class="pilar-card p-4 p-md-5">
+    <div class="row g-4 align-items-center">
+        <div class="col-lg-6">
+            <span class="text-uppercase small fw-bold" style="color: #B08456; letter-spacing: 0.1em;">Atención y Proveedores</span>
+            <h3 class="fw-bold mt-1 mb-2" style="color: #2B3A2C;">Escríbenos directamente</h3>
+            <p class="small text-muted mb-3">
+                ¿Buscas algún producto en especial, quieres cotizar un pedido grande o proponernos una alianza como proveedor local? Envíanos un mensaje y te contactamos.
+            </p>
+            <div class="p-3 rounded-4" style="background-color: #FAF7F2; border: 1px solid #DFD5C5;">
+                <div class="small fw-semibold mb-1" style="color: #2B3A2C;">
+                    <i class="bi bi-clock me-2" style="color: #B08456;"></i>Lunes a Domingo · 7:30 a.m. – 9:30 p.m.
+                </div>
+                <div class="small text-muted">
+                    <i class="bi bi-bag-check me-2" style="color: #B08456;"></i>Recolección Express disponible en sucursal.
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <form method="POST" action="{{ url_for('contacto_enviar') }}" class="p-3 p-md-4 rounded-4"
+                  style="background-color: #FAF7F2; border: 1px solid #DFD5C5;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="row g-2 mb-2">
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold mb-1">Nombre *</label>
+                        <input type="text" name="nombre" class="form-control form-control-sm" required>
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-semibold mb-1">WhatsApp o Correo *</label>
+                        <input type="text" name="telefono_correo" class="form-control form-control-sm"
+                               placeholder="712... o correo@" required>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1">Mensaje *</label>
+                    <textarea name="mensaje" rows="3" class="form-control form-control-sm"
+                              placeholder="Cuéntanos en qué podemos ayudarte..." required></textarea>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-noria-oliva btn-sm">
+                        <i class="bi bi-send me-1"></i>Enviar Mensaje
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+
+<!-- Widget Flotante: Asistente IA NÓRIA -->
+<div id="noria-chat-widget" style="position: fixed; bottom: 20px; right: 20px; z-index: 1050;">
+    <div id="noria-chat-box" class="card border-0 shadow-lg rounded-4 mb-2 d-none" style="width: 320px; max-width: 90vw;">
+        <div class="card-header text-white d-flex justify-content-between align-items-center rounded-top-4 py-2 px-3"
+             style="background-color: #2B3A2C;">
+            <span class="small fw-bold"><i class="bi bi-stars me-1"></i>Asistente NÓRIA</span>
+            <button type="button" id="noria-chat-close" class="btn btn-sm text-white p-0 border-0">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div id="noria-chat-messages" class="card-body p-3 bg-light"
+             style="height: 270px; overflow-y: auto; font-size: 0.85rem;">
+            <div class="p-2 rounded-3 bg-white border mb-2">
+                ¡Hola! Soy el asistente de <strong>NÓRIA</strong>. Pregúntame por precios, productos disponibles o nuestro horario.
+            </div>
+        </div>
+        <div class="card-footer bg-white p-2 rounded-bottom-4">
+            <form id="noria-chat-form" class="input-group input-group-sm">
+                <input type="text" id="noria-chat-input" class="form-control"
+                       placeholder="Ej. ¿Tienen leche o café?" maxlength="400" required>
+                <button type="submit" class="btn btn-noria-oliva" id="noria-chat-send">
+                    <i class="bi bi-send-fill"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <button type="button" id="noria-chat-toggle"
+            class="btn btn-noria-oliva rounded-pill shadow px-3 py-2 fw-semibold float-end">
+        <i class="bi bi-chat-dots-fill me-1"></i>¿Te ayudo?
+    </button>
+</div>
+
+<script>
+(function () {
+    const toggleBtn = document.getElementById('noria-chat-toggle');
+    const closeBtn = document.getElementById('noria-chat-close');
+    const chatBox = document.getElementById('noria-chat-box');
+    const form = document.getElementById('noria-chat-form');
+    const input = document.getElementById('noria-chat-input');
+    const sendBtn = document.getElementById('noria-chat-send');
+    const messages = document.getElementById('noria-chat-messages');
+    const csrfToken = "{{ csrf_token() }}";
+
+    toggleBtn.addEventListener('click', () => {
+        chatBox.classList.toggle('d-none');
+        if (!chatBox.classList.contains('d-none')) input.focus();
+    });
+    closeBtn.addEventListener('click', () => chatBox.classList.add('d-none'));
+
+    function addMessage(text, isUser) {
+        const div = document.createElement('div');
+        div.className = isUser
+            ? 'p-2 rounded-3 text-white mb-2 ms-auto'
+            : 'p-2 rounded-3 bg-white border mb-2';
+        if (isUser) {
+            div.style.backgroundColor = '#2B3A2C';
+            div.style.maxWidth = '85%';
+        }
+        div.textContent = text;
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+        return div;
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const texto = input.value.trim();
+        if (!texto) return;
+
+        addMessage(texto, true);
+        input.value = '';
+        input.disabled = true;
+        sendBtn.disabled = true;
+        const loading = addMessage('Consultando inventario...', false);
+
+        try {
+            const res = await fetch("{{ url_for('api_asistente') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({ mensaje: texto })
+            });
+            const data = await res.json();
+            loading.textContent = data.respuesta || 'No hubo respuesta del servidor.';
+        } catch (err) {
+            loading.textContent = 'Error de conexión con el asistente.';
+        } finally {
+            input.disabled = false;
+            sendBtn.disabled = false;
+            input.focus();
+            messages.scrollTop = messages.scrollHeight;
+        }
+    });
+})();
+</script>
+{% endblock %}

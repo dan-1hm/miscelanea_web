@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Acceso Empleados POS | NÓRIA{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-5 col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="p-4 text-center" style="background-color: #2B3A2C; color: #FAF7F2;">
+                <i class="bi bi-shop-window fs-3 d-block mb-1" style="color: #E2C6A5;"></i>
+                <span class="font-serif-noria fw-bold fs-5">Portal Operativo NÓRIA</span>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <form method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Correo electrónico</label>
+                        <input type="email" name="correo" class="form-control" placeholder="empleado@noria.com" autofocus required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Contraseña</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-noria-oliva">Entrar a Caja</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+# Entorno virtual y caché de Python
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Variables de entorno y credenciales
+.env
+.env.local
+
+# Archivos del editor y del sistema
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

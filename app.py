@@ -1,0 +1,1975 @@
+from decimal import Decimal, InvalidOperation
+from functools import wraps
+import os
+from dotenv import load_dotenv
+from flask import jsonify
+from google import genai
+from google.genai import types
+
+load_dotenv()
+import secrets
+
+from flask import (
+    Flask,
+    flash,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+    Response,
+)
+from flask_wtf import CSRFProtect
+import pymysql
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from config import Config
+from db import get_db_connection
+import csv
+import io
+
+app = Flask(__name__)
+app.config.from_object(Config)
+csrf = CSRFProtect(app)
+
+
+@app.template_filter("cant")
+def formatear_cantidad(valor):
+    """Muestra enteros sin .00 (ej. 25) y conserva decimales reales (ej. 1.50)."""
+    d = Decimal(str(valor))
+    if d == d.to_integral_value():
+        return str(int(d))
+    return f"{d:.2f}"
+
+
+# =========================================================
+# DECORADORES DE SEGURIDAD Y ROLES
+# =========================================================
+
+
+def login_requerido(f):
+    """Protege las rutas internas del POS para empleados autenticados."""
+
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if "empleado_id" not in session:
+            flash(
+                "Inicia sesión con tu cuenta de empleado para acceder al POS.",
+                "warning",
+            )
+            return redirect(url_for("pos_login"))
+        return f(*args, **kwargs)
+
+    return decorated_function
+
+
+def rol_requerido(*roles):
+    """Restringe el acceso únicamente a empleados con alguno de los roles permitidos."""
+
+    def decorador(f):
+        @wraps(f)
+        def envoltura(*args, **kwargs):
+            if "empleado_id" not in session:
+                flash("Inicia sesión para acceder al POS.", "warning")
+                return redirect(url_for("pos_login"))
+            if session.get("empleado_rol") not in roles:
+                flash("No tienes permiso para acceder a esta sección.", "danger")
+                return redirect(url_for("pos_caja"))
+            return f(*args, **kwargs)
+
+        return envoltura
+
+    return decorador
+
+
+@app.context_processor
+def inject_pos_globals():
+    """Inyecta contadores de pedidos express activos y alertas de stock bajo."""
+    if "empleado_id" not in session:
+        return {"pedidos_activos_count": 0, "stock_bajo_count": 0}
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT COUNT(*) AS total
+                FROM ventas
+                WHERE canal = 'express' AND estado_pedido IN ('pendiente', 'listo_recoger')
+            """)
+            ped_row = cursor.fetchone()
+
+            cursor.execute("""
+                SELECT COUNT(*) AS total
+                FROM productos
+                WHERE activo = 1 AND stock_actual <= stock_minimo
+            """)
+            stock_row = cursor.fetchone()
+
+            return {
+                "pedidos_activos_count": ped_row["total"] if ped_row else 0,
+                "stock_bajo_count": stock_row["total"] if stock_row else 0,
+            }
+    finally:
+        conn.close()
+
+
+def calcular_resumen_lista(carrito_dict):
+    """Calcula partidas y total a partir de un diccionario de carrito en sesión."""
+    items = []
+    total = Decimal("0.00")
+
+    for prod_id, datos in carrito_dict.items():
+        cantidad = Decimal(str(datos["cantidad"]))
+        precio = Decimal(str(datos["precio_venta"]))
+        subtotal = (cantidad * precio).quantize(Decimal("0.01"))
+        total += subtotal
+        items.append(
+            {
+                "id_producto": int(prod_id),
+                "codigo_barras": datos.get("codigo_barras", ""),
+                "nombre": datos["nombre"],
+                "precio_venta": precio,
+                "cantidad": cantidad,
+                "subtotal": subtotal,
+            }
+        )
+
+    return items, total.quantize(Decimal("0.01"))
+
+
+# =========================================================
+# MÓDULO PÚBLICO: CATÁLOGO Y PEDIDOS EXPRESS
+# =========================================================
+
+
+@app.route("/")
+def catalogo():
+    categoria_id = request.args.get("categoria", type=int)
+    busqueda = request.args.get("q", "").strip()
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT id_categoria, nombre FROM categorias ORDER BY nombre ASC"
+            )
+            categorias = cursor.fetchall()
+
+            sql = """
+                SELECT p.id_producto, p.nombre, p.descripcion, p.imagen_url,
+                       p.precio_venta, p.stock_actual, c.nombre AS categoria
+                FROM productos p
+                INNER JOIN categorias c ON p.id_categoria = c.id_categoria
+                WHERE p.activo = 1 AND p.stock_actual > 0
+            """
+            params = []
+
+            if categoria_id:
+                sql += " AND p.id_categoria = %s"
+                params.append(categoria_id)
+
+            if busqueda:
+                sql += " AND (p.nombre LIKE %s OR p.descripcion LIKE %s)"
+                like_param = f"%{busqueda}%"
+                params.extend([like_param, like_param])
+
+            sql += " ORDER BY c.nombre ASC, p.nombre ASC"
+            cursor.execute(sql, params)
+            productos = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT cliente_nombre, calificacion, comentario, fecha_hora
+                FROM resenas
+                WHERE visible = 1
+                ORDER BY fecha_hora DESC
+                LIMIT 6
+            """)
+            resenas = cursor.fetchall()
+
+        items_carrito, total_carrito = calcular_resumen_lista(
+            session.get("carrito_express", {})
+        )
+
+        return render_template(
+            "tienda/catalogo.html",
+            productos=productos,
+            categorias=categorias,
+            categoria_activa=categoria_id,
+            busqueda=busqueda,
+            items_carrito=items_carrito,
+            total_carrito=total_carrito,
+            resenas=resenas,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/carrito/agregar", methods=["POST"])
+def carrito_agregar():
+    id_producto = request.form.get("id_producto") or request.args.get("id_producto")
+    cantidad_str = request.form.get("cantidad", "1")
+
+    try:
+        cantidad = Decimal(cantidad_str)
+        if cantidad <= 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Cantidad no válida.", "danger")
+        return redirect(url_for("catalogo"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT id_producto, nombre, precio_venta, stock_actual FROM productos WHERE id_producto = %s AND activo = 1",
+                (id_producto,),
+            )
+            producto = cursor.fetchone()
+
+        if not producto:
+            flash("El producto no está disponible.", "warning")
+            return redirect(url_for("catalogo"))
+
+        carrito = session.get("carrito_express", {})
+        key = str(producto["id_producto"])
+        cantidad_actual = (
+            Decimal(str(carrito[key]["cantidad"]))
+            if key in carrito
+            else Decimal("0.00")
+        )
+        nueva_cantidad = cantidad_actual + cantidad
+
+        if nueva_cantidad > producto["stock_actual"]:
+            flash(
+                f"Solo hay {producto['stock_actual']} unidades disponibles de {producto['nombre']}.",
+                "warning",
+            )
+            return redirect(url_for("catalogo"))
+
+        carrito[key] = {
+            "nombre": producto["nombre"],
+            "precio_venta": str(producto["precio_venta"]),
+            "cantidad": str(nueva_cantidad),
+        }
+        session["carrito_express"] = carrito
+        session.modified = True
+        flash(f"Agregado: {producto['nombre']}", "success")
+    finally:
+        conn.close()
+
+    return redirect(url_for("catalogo"))
+
+
+@app.route("/carrito/quitar/<int:id_producto>", methods=["POST"])
+def carrito_quitar(id_producto):
+    carrito = session.get("carrito_express", {})
+    key = str(id_producto)
+    if key in carrito:
+        carrito.pop(key, None)
+        session["carrito_express"] = carrito
+        session.modified = True
+        flash("Producto eliminado de tu canasta.", "info")
+    return redirect(url_for("catalogo"))
+
+
+@app.route("/carrito/eliminar/<int:id_producto>", methods=["POST"])
+def carrito_eliminar(id_producto):
+    carrito = session.get("carrito_express", {})
+    key = str(id_producto)
+    if key in carrito:
+        del carrito[key]
+        session["carrito_express"] = carrito
+        session.modified = True
+        flash("Artículo retirado del carrito.", "info")
+    return redirect(url_for("catalogo"))
+
+
+@app.route("/carrito/vaciar", methods=["POST"])
+def carrito_vaciar():
+    session.pop("carrito_express", None)
+    flash("Carrito vaciado.", "info")
+    return redirect(url_for("catalogo"))
+
+
+@app.route("/pedido-express/confirmar", methods=["POST"])
+def confirmar_pedido_express():
+    cliente_nombre = request.form.get("cliente_express", "").strip()
+    telefono = request.form.get("telefono_express", "").strip()
+    metodo_pago = request.form.get("metodo_pago", "Efectivo").strip()
+
+    if metodo_pago not in {"Efectivo", "Transferencia", "Tarjeta"}:
+        flash("Método de pago no válido.", "danger")
+        return redirect(url_for("catalogo"))
+
+    items_carrito, _ = calcular_resumen_lista(session.get("carrito_express", {}))
+
+    if not items_carrito:
+        flash("Tu canasta está vacía.", "warning")
+        return redirect(url_for("catalogo"))
+
+    if not cliente_nombre or not telefono:
+        flash(
+            "Por favor ingresa tu nombre y teléfono para avisarte cuando esté listo.",
+            "warning",
+        )
+        return redirect(url_for("catalogo"))
+
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            total_verificado = Decimal("0.00")
+            lineas_validadas = []
+
+            for item in sorted(items_carrito, key=lambda x: x["id_producto"]):
+                cursor.execute(
+                    "SELECT id_producto, nombre, precio_venta, stock_actual FROM productos WHERE id_producto = %s FOR UPDATE",
+                    (item["id_producto"],),
+                )
+                prod_db = cursor.fetchone()
+
+                if not prod_db or prod_db["stock_actual"] < item["cantidad"]:
+                    conn.rollback()
+                    nombre_err = prod_db["nombre"] if prod_db else "un producto"
+                    flash(
+                        f"Inventario insuficiente para {nombre_err}. Revisa tu canasta.",
+                        "danger",
+                    )
+                    return redirect(url_for("catalogo"))
+
+                precio_real = prod_db["precio_venta"]
+                subtotal = (precio_real * item["cantidad"]).quantize(Decimal("0.01"))
+                total_verificado += subtotal
+
+                lineas_validadas.append(
+                    {
+                        "id_producto": prod_db["id_producto"],
+                        "cantidad": item["cantidad"],
+                        "precio_unitario": precio_real,
+                        "subtotal": subtotal,
+                    }
+                )
+
+            token = secrets.token_urlsafe(8)
+            cursor.execute(
+                """
+                INSERT INTO ventas (id_empleado, id_afiliado, canal, estado_pedido,
+                                    cliente_express, telefono_express, total, metodo_pago, token_publico)
+                VALUES (NULL, NULL, 'express', 'pendiente', %s, %s, %s, %s, %s)
+            """,
+                (cliente_nombre, telefono, total_verificado, metodo_pago, token),
+            )
+
+            id_venta = cursor.lastrowid
+            codigo_recoleccion = f"EXP-{id_venta:04d}"
+
+            cursor.execute(
+                "UPDATE ventas SET codigo_recoleccion = %s WHERE id_venta = %s",
+                (codigo_recoleccion, id_venta),
+            )
+
+            for linea in lineas_validadas:
+                cursor.execute(
+                    """
+                    INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, precio_unitario, subtotal)
+                    VALUES (%s, %s, %s, %s, %s)
+                """,
+                    (
+                        id_venta,
+                        linea["id_producto"],
+                        linea["cantidad"],
+                        linea["precio_unitario"],
+                        linea["subtotal"],
+                    ),
+                )
+
+                cursor.execute(
+                    """
+                    UPDATE productos
+                    SET stock_actual = stock_actual - %s
+                    WHERE id_producto = %s
+                """,
+                    (linea["cantidad"], linea["id_producto"]),
+                )
+
+        conn.commit()
+        session.pop("carrito_express", None)
+        return redirect(url_for("ver_ticket_express", token=token))
+
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al confirmar pedido express")
+        flash(
+            "No se pudo procesar tu pedido en este momento. Intenta de nuevo.", "danger"
+        )
+        return redirect(url_for("catalogo"))
+    finally:
+        conn.close()
+
+
+@app.route("/pedido-express/<token>")
+def ver_ticket_express(token):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_venta, codigo_recoleccion, cliente_express, telefono_express,
+                       estado_pedido, fecha_hora, total, metodo_pago
+                FROM ventas
+                WHERE token_publico = %s AND canal = 'express'
+            """,
+                (token,),
+            )
+            pedido = cursor.fetchone()
+
+            if not pedido:
+                flash("No se encontró el pedido solicitado.", "warning")
+                return redirect(url_for("catalogo"))
+
+            cursor.execute(
+                """
+                SELECT d.cantidad, d.precio_unitario, d.subtotal, p.nombre
+                FROM detalle_ventas d
+                INNER JOIN productos p ON d.id_producto = p.id_producto
+                WHERE d.id_venta = %s
+            """,
+                (pedido["id_venta"],),
+            )
+            detalles = cursor.fetchall()
+
+        return render_template(
+            "tienda/ticket_express.html", pedido=pedido, detalles=detalles
+        )
+    finally:
+        conn.close()
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: AUTENTICACIÓN DE EMPLEADOS
+# =========================================================
+
+
+@app.route("/pos/setup", methods=["GET", "POST"])
+def pos_setup():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM empleados WHERE password_hash IS NOT NULL AND password_hash != ''"
+            )
+            if cursor.fetchone()["total"] > 0:
+                return redirect(url_for("pos_login"))
+
+            if request.method == "POST":
+                id_empleado = request.form.get("id_empleado", type=int)
+                correo = request.form.get("correo", "").strip().lower()
+                password = request.form.get("password", "")
+
+                if not id_empleado or not correo or len(password) < 4:
+                    flash(
+                        "Selecciona un empleado, ingresa un correo válido y una contraseña de al menos 4 caracteres.",
+                        "warning",
+                    )
+                else:
+                    hash_pwd = generate_password_hash(password)
+                    cursor.execute(
+                        """
+                        UPDATE empleados
+                        SET correo = %s, password_hash = %s, rol = 'Admin'
+                        WHERE id_empleado = %s
+                    """,
+                        (correo, hash_pwd, id_empleado),
+                    )
+                    conn.commit()
+                    flash(
+                        "Credenciales configuradas correctamente. Ya puedes iniciar sesión.",
+                        "success",
+                    )
+                    return redirect(url_for("pos_login"))
+
+            cursor.execute(
+                "SELECT id_empleado, nombre_completo, rol FROM empleados WHERE estado = 1"
+            )
+            empleados = cursor.fetchall()
+            return render_template("pos/setup.html", empleados=empleados)
+    finally:
+        conn.close()
+
+
+@app.route("/pos/login", methods=["GET", "POST"])
+def pos_login():
+    if "empleado_id" in session:
+        return redirect(url_for("pos_caja"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM empleados WHERE password_hash IS NOT NULL AND password_hash != ''"
+            )
+            if cursor.fetchone()["total"] == 0:
+                return redirect(url_for("pos_setup"))
+
+            if request.method == "POST":
+                correo = request.form.get("correo", "").strip().lower()
+                password = request.form.get("password", "")
+
+                cursor.execute(
+                    """
+                    SELECT id_empleado, nombre_completo, correo, password_hash, rol
+                    FROM empleados
+                    WHERE correo = %s AND estado = 1
+                """,
+                    (correo,),
+                )
+                empleado = cursor.fetchone()
+
+                if (
+                    empleado
+                    and empleado["password_hash"]
+                    and check_password_hash(empleado["password_hash"], password)
+                ):
+                    session["empleado_id"] = empleado["id_empleado"]
+                    session["empleado_nombre"] = empleado["nombre_completo"]
+                    session["empleado_rol"] = empleado["rol"]
+                    flash(f"Bienvenido, {empleado['nombre_completo']}.", "success")
+                    return redirect(url_for("pos_caja"))
+
+                flash("Correo o contraseña incorrectos, o cuenta inactiva.", "danger")
+
+        return render_template("pos/login.html")
+    finally:
+        conn.close()
+
+
+@app.route("/pos/logout")
+def pos_logout():
+    session.pop("empleado_id", None)
+    session.pop("empleado_nombre", None)
+    session.pop("empleado_rol", None)
+    session.pop("carrito_pos", None)
+    flash("Sesión cerrada.", "info")
+    return redirect(url_for("catalogo"))
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: CAJA RÁPIDA EN MOSTRADOR
+# =========================================================
+
+
+@app.route("/pos/caja")
+@login_requerido
+def pos_caja():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id_producto, codigo_barras, nombre, precio_venta, stock_actual
+                FROM productos
+                WHERE activo = 1 AND stock_actual > 0
+                ORDER BY nombre ASC
+            """)
+            productos = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT id_afiliado, nombre_completo, limite_credito, saldo_deudor
+                FROM afiliados
+                ORDER BY nombre_completo ASC
+            """)
+            afiliados = cursor.fetchall()
+
+        items_ticket, total_ticket = calcular_resumen_lista(
+            session.get("carrito_pos", {})
+        )
+
+        return render_template(
+            "pos/caja.html",
+            productos=productos,
+            afiliados=afiliados,
+            items_ticket=items_ticket,
+            total_ticket=total_ticket,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/pos/caja/agregar", methods=["POST"])
+@login_requerido
+def pos_caja_agregar():
+    termino = request.form.get("termino", "").strip()
+    cantidad_str = request.form.get("cantidad", "1")
+
+    if not termino:
+        return redirect(url_for("pos_caja"))
+
+    try:
+        cantidad = Decimal(cantidad_str)
+        if cantidad <= 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Cantidad inválida.", "danger")
+        return redirect(url_for("pos_caja"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_producto, codigo_barras, nombre, precio_venta, stock_actual
+                FROM productos
+                WHERE activo = 1 AND (codigo_barras = %s OR CAST(id_producto AS CHAR) = %s)
+                LIMIT 1
+            """,
+                (termino, termino),
+            )
+            producto = cursor.fetchone()
+
+            if not producto:
+                cursor.execute(
+                    """
+                    SELECT id_producto, codigo_barras, nombre, precio_venta, stock_actual
+                    FROM productos
+                    WHERE activo = 1 AND nombre LIKE %s
+                    ORDER BY nombre ASC
+                    LIMIT 1
+                """,
+                    (f"%{termino}%",),
+                )
+                producto = cursor.fetchone()
+
+        if not producto:
+            flash(f'No se encontró ningún producto activo con "{termino}".', "warning")
+            return redirect(url_for("pos_caja"))
+
+        carrito = session.get("carrito_pos", {})
+        key = str(producto["id_producto"])
+        cant_actual = (
+            Decimal(str(carrito[key]["cantidad"]))
+            if key in carrito
+            else Decimal("0.00")
+        )
+        nueva_cant = cant_actual + cantidad
+
+        if nueva_cant > producto["stock_actual"]:
+            flash(
+                f"Stock insuficiente para {producto['nombre']} (Disponible: {producto['stock_actual']}).",
+                "warning",
+            )
+            return redirect(url_for("pos_caja"))
+
+        carrito[key] = {
+            "codigo_barras": producto["codigo_barras"] or "",
+            "nombre": producto["nombre"],
+            "precio_venta": str(producto["precio_venta"]),
+            "cantidad": str(nueva_cant),
+        }
+        session["carrito_pos"] = carrito
+        session.modified = True
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_caja"))
+
+
+@app.route("/pos/caja/eliminar/<int:id_producto>", methods=["POST"])
+@login_requerido
+def pos_caja_eliminar(id_producto):
+    carrito = session.get("carrito_pos", {})
+    key = str(id_producto)
+    if key in carrito:
+        del carrito[key]
+        session["carrito_pos"] = carrito
+        session.modified = True
+    return redirect(url_for("pos_caja"))
+
+
+@app.route("/pos/caja/vaciar", methods=["POST"])
+@login_requerido
+def pos_caja_vaciar():
+    session.pop("carrito_pos", None)
+    return redirect(url_for("pos_caja"))
+
+
+@app.route("/pos/caja/cobrar", methods=["POST"])
+@login_requerido
+def pos_caja_cobrar():
+    metodo_pago = request.form.get("metodo_pago", "Efectivo").strip()
+    id_afiliado = request.form.get("id_afiliado", type=int)
+
+    if metodo_pago not in {"Efectivo", "Transferencia", "Tarjeta", "Credito"}:
+        flash("Método de pago no válido.", "danger")
+        return redirect(url_for("pos_caja"))
+
+    items_ticket, _ = calcular_resumen_lista(session.get("carrito_pos", {}))
+
+    if not items_ticket:
+        flash("Agrega al menos un producto al ticket antes de cobrar.", "warning")
+        return redirect(url_for("pos_caja"))
+
+    if metodo_pago == "Credito" and not id_afiliado:
+        flash(
+            "Selecciona un cliente afiliado para registrar una venta a crédito.",
+            "warning",
+        )
+        return redirect(url_for("pos_caja"))
+
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            total_verificado = Decimal("0.00")
+            lineas = []
+
+            for item in sorted(items_ticket, key=lambda x: x["id_producto"]):
+                cursor.execute(
+                    "SELECT id_producto, nombre, precio_venta, stock_actual FROM productos WHERE id_producto = %s FOR UPDATE",
+                    (item["id_producto"],),
+                )
+                prod_db = cursor.fetchone()
+
+                if not prod_db or prod_db["stock_actual"] < item["cantidad"]:
+                    conn.rollback()
+                    flash(f"Existencia insuficiente para {item['nombre']}.", "danger")
+                    return redirect(url_for("pos_caja"))
+
+                subtotal = (prod_db["precio_venta"] * item["cantidad"]).quantize(
+                    Decimal("0.01")
+                )
+                total_verificado += subtotal
+                lineas.append(
+                    {
+                        "id_producto": prod_db["id_producto"],
+                        "cantidad": item["cantidad"],
+                        "precio_unitario": prod_db["precio_venta"],
+                        "subtotal": subtotal,
+                    }
+                )
+
+            afiliado_valido = None
+            if metodo_pago == "Credito":
+                cursor.execute(
+                    "SELECT id_afiliado, nombre_completo, limite_credito, saldo_deudor FROM afiliados WHERE id_afiliado = %s FOR UPDATE",
+                    (id_afiliado,),
+                )
+                afil = cursor.fetchone()
+                if not afil:
+                    conn.rollback()
+                    flash("El afiliado seleccionado no existe.", "danger")
+                    return redirect(url_for("pos_caja"))
+
+                disponible = afil["limite_credito"] - afil["saldo_deudor"]
+                if total_verificado > disponible:
+                    conn.rollback()
+                    flash(
+                        f"Crédito insuficiente para {afil['nombre_completo']}. Disponible: ${disponible:.2f}",
+                        "danger",
+                    )
+                    return redirect(url_for("pos_caja"))
+
+                cursor.execute(
+                    "UPDATE afiliados SET saldo_deudor = saldo_deudor + %s WHERE id_afiliado = %s",
+                    (total_verificado, id_afiliado),
+                )
+                afiliado_valido = id_afiliado
+
+            cursor.execute(
+                """
+                INSERT INTO ventas (id_empleado, id_afiliado, canal, estado_pedido, total, metodo_pago)
+                VALUES (%s, %s, 'mostrador', 'completado', %s, %s)
+            """,
+                (
+                    session["empleado_id"],
+                    afiliado_valido,
+                    total_verificado,
+                    metodo_pago,
+                ),
+            )
+
+            id_venta = cursor.lastrowid
+
+            for linea in lineas:
+                cursor.execute(
+                    """
+                    INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, precio_unitario, subtotal)
+                    VALUES (%s, %s, %s, %s, %s)
+                """,
+                    (
+                        id_venta,
+                        linea["id_producto"],
+                        linea["cantidad"],
+                        linea["precio_unitario"],
+                        linea["subtotal"],
+                    ),
+                )
+
+                cursor.execute(
+                    """
+                    UPDATE productos
+                    SET stock_actual = stock_actual - %s
+                    WHERE id_producto = %s
+                """,
+                    (linea["cantidad"], linea["id_producto"]),
+                )
+
+        conn.commit()
+        session.pop("carrito_pos", None)
+        flash(
+            f"Venta #{id_venta} registrada por ${total_verificado:.2f} ({metodo_pago}).",
+            "success",
+        )
+        return redirect(url_for("pos_ticket", id_venta=id_venta))
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al registrar venta en mostrador")
+        flash("No se pudo registrar la venta. Intenta de nuevo.", "danger")
+        return redirect(
+            url_for("pos_caja")
+        )  # <-- usa el nombre de tu ruta de la Caja POS
+    finally:
+        conn.close()
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: BANDEJA DE PEDIDOS EXPRESS
+# =========================================================
+
+
+@app.route("/pos/pedidos")
+@login_requerido
+def pos_pedidos():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT v.id_venta, v.codigo_recoleccion, v.cliente_express, v.telefono_express,
+                       v.estado_pedido, v.fecha_hora, v.total, v.metodo_pago,
+                       e.nombre_completo AS empleado_atendio
+                FROM ventas v
+                LEFT JOIN empleados e ON v.id_empleado = e.id_empleado
+                WHERE v.canal = 'express'
+                ORDER BY FIELD(v.estado_pedido, 'pendiente', 'listo_recoger', 'completado', 'cancelado'),
+                         v.fecha_hora DESC
+                LIMIT 30
+            """)
+            pedidos = cursor.fetchall()
+
+            for ped in pedidos:
+                cursor.execute(
+                    """
+                    SELECT d.cantidad, d.subtotal, p.nombre
+                    FROM detalle_ventas d
+                    INNER JOIN productos p ON d.id_producto = p.id_producto
+                    WHERE d.id_venta = %s
+                """,
+                    (ped["id_venta"],),
+                )
+                ped["items"] = cursor.fetchall()
+
+        return render_template("pos/pedidos.html", pedidos=pedidos)
+    finally:
+        conn.close()
+
+
+@app.route("/pos/pedidos/<int:id_venta>/estado", methods=["POST"])
+@login_requerido
+def pos_pedido_cambiar_estado(id_venta):
+    nuevo_estado = request.form.get("estado_pedido", "").strip()
+    if nuevo_estado not in {"listo_recoger", "completado", "cancelado"}:
+        flash("Estado no permitido.", "danger")
+        return redirect(url_for("pos_pedidos"))
+
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_venta, codigo_recoleccion, estado_pedido
+                FROM ventas
+                WHERE id_venta = %s AND canal = 'express'
+                FOR UPDATE
+            """,
+                (id_venta,),
+            )
+            pedido = cursor.fetchone()
+
+            if not pedido:
+                conn.rollback()
+                flash("Pedido no encontrado.", "warning")
+                return redirect(url_for("pos_pedidos"))
+
+            if pedido["estado_pedido"] in ("completado", "cancelado"):
+                conn.rollback()
+                flash("Este pedido ya fue cerrado previamente.", "info")
+                return redirect(url_for("pos_pedidos"))
+
+            if nuevo_estado == "cancelado":
+                cursor.execute(
+                    "SELECT id_producto, cantidad FROM detalle_ventas WHERE id_venta = %s",
+                    (id_venta,),
+                )
+                for det in cursor.fetchall():
+                    cursor.execute(
+                        """
+                        UPDATE productos
+                        SET stock_actual = stock_actual + %s
+                        WHERE id_producto = %s
+                    """,
+                        (det["cantidad"], det["id_producto"]),
+                    )
+
+            cursor.execute(
+                """
+                UPDATE ventas
+                SET estado_pedido = %s, id_empleado = %s
+                WHERE id_venta = %s
+            """,
+                (nuevo_estado, session["empleado_id"], id_venta),
+            )
+
+        conn.commit()
+        flash(
+            f"Pedido {pedido['codigo_recoleccion']} actualizado a: {nuevo_estado.upper()}.",
+            "success",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al cambiar estado de pedido express")
+        flash("No se pudo actualizar el estado del pedido. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_pedidos"))
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: INVENTARIO Y RESURTIDO (SOLO ADMIN)
+# =========================================================
+
+
+@app.route("/pos/inventario")
+@rol_requerido("Admin")
+def pos_inventario():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT p.id_producto, p.codigo_barras, p.nombre, p.descripcion,
+                       p.precio_compra, p.precio_venta, p.stock_actual, p.stock_minimo, p.activo,
+                       c.nombre AS categoria,
+                       pr.nombre_empresa AS proveedor, pr.dias_visita
+                FROM productos p
+                INNER JOIN categorias c ON p.id_categoria = c.id_categoria
+                LEFT JOIN proveedores pr ON p.id_proveedor = pr.id_proveedor
+                ORDER BY (p.stock_actual <= p.stock_minimo) DESC, p.activo DESC, p.nombre ASC
+            """)
+            productos = cursor.fetchall()
+
+            cursor.execute(
+                "SELECT id_categoria, nombre FROM categorias ORDER BY nombre ASC"
+            )
+            categorias = cursor.fetchall()
+
+            cursor.execute(
+                "SELECT id_proveedor, nombre_empresa, dias_visita FROM proveedores ORDER BY nombre_empresa ASC"
+            )
+            proveedores = cursor.fetchall()
+
+        return render_template(
+            "pos/inventario.html",
+            productos=productos,
+            categorias=categorias,
+            proveedores=proveedores,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/pos/inventario/nuevo", methods=["POST"])
+@rol_requerido("Admin")
+def pos_inventario_nuevo():
+    codigo_barras = request.form.get("codigo_barras", "").strip() or None
+    nombre = request.form.get("nombre", "").strip()
+    descripcion = request.form.get("descripcion", "").strip() or None
+    id_categoria = request.form.get("id_categoria", type=int)
+    id_proveedor = request.form.get("id_proveedor", type=int) or None
+
+    try:
+        precio_compra = Decimal(request.form.get("precio_compra", "0"))
+        precio_venta = Decimal(request.form.get("precio_venta", "0"))
+        stock_actual = Decimal(request.form.get("stock_actual", "0"))
+        stock_minimo = Decimal(request.form.get("stock_minimo", "5"))
+        if not nombre or not id_categoria or precio_venta <= 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Verifica que el nombre, categoría y precios sean válidos.", "warning")
+        return redirect(url_for("pos_inventario"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO productos (codigo_barras, nombre, descripcion, id_categoria, id_proveedor,
+                                       precio_compra, precio_venta, stock_actual, stock_minimo, activo)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, 1)
+            """,
+                (
+                    codigo_barras,
+                    nombre,
+                    descripcion,
+                    id_categoria,
+                    id_proveedor,
+                    precio_compra,
+                    precio_venta,
+                    stock_actual,
+                    stock_minimo,
+                ),
+            )
+        conn.commit()
+        flash(f'Producto "{nombre}" agregado al inventario.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al crear nuevo producto")
+        flash(
+            "No se pudo guardar el producto. Verifica que el código de barras no esté duplicado.",
+            "danger",
+        )
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_inventario"))
+
+
+@app.route("/pos/inventario/resurtir/<int:id_producto>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_inventario_resurtir(id_producto):
+    try:
+        entrada = Decimal(request.form.get("cantidad_entrada", "0"))
+        if entrada <= 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Ingresa una cantidad positiva para resurtir.", "warning")
+        return redirect(url_for("pos_inventario"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE productos
+                SET stock_actual = stock_actual + %s
+                WHERE id_producto = %s
+            """,
+                (entrada, id_producto),
+            )
+        conn.commit()
+        flash(f"Se sumaron {entrada} unidades al inventario.", "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al resurtir inventario")
+        flash("No se pudo actualizar el inventario. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_inventario"))
+
+
+@app.route("/pos/inventario/toggle/<int:id_producto>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_inventario_toggle(id_producto):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE productos SET activo = NOT activo WHERE id_producto = %s",
+                (id_producto,),
+            )
+        conn.commit()
+        flash("Visibilidad del producto actualizada.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al cambiar visibilidad del producto")
+        flash("No se pudo cambiar el estado del producto.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_inventario"))
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: AFILIADOS, ABONOS Y ESTADO DE CUENTA
+# =========================================================
+
+
+@app.route("/pos/afiliados")
+@login_requerido
+def pos_afiliados():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id_afiliado, nombre_completo, telefono, limite_credito, saldo_deudor
+                FROM afiliados
+                ORDER BY saldo_deudor DESC, nombre_completo ASC
+            """)
+            afiliados = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT ab.id_abono, ab.monto, ab.fecha_hora, ab.observaciones,
+                       af.nombre_completo AS afiliado,
+                       em.nombre_completo AS empleado
+                FROM abonos_afiliados ab
+                INNER JOIN afiliados af ON ab.id_afiliado = af.id_afiliado
+                INNER JOIN empleados em ON ab.id_empleado = em.id_empleado
+                ORDER BY ab.fecha_hora DESC
+                LIMIT 15
+            """)
+            historial_abonos = cursor.fetchall()
+
+        return render_template(
+            "pos/afiliados.html", afiliados=afiliados, historial_abonos=historial_abonos
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/pos/afiliados/<int:id_afiliado>")
+@login_requerido
+def pos_afiliado_estado(id_afiliado):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_afiliado, nombre_completo, telefono, limite_credito, saldo_deudor
+                FROM afiliados
+                WHERE id_afiliado = %s
+            """,
+                (id_afiliado,),
+            )
+            afiliado = cursor.fetchone()
+
+            if not afiliado:
+                flash("Afiliado no encontrado.", "warning")
+                return redirect(url_for("pos_afiliados"))
+
+            cursor.execute(
+                """
+                SELECT fecha_hora AS fecha, 'Cargo (Venta)' AS tipo,
+                       CONCAT('Ticket #', id_venta) AS detalle, total AS monto
+                FROM ventas
+                WHERE id_afiliado = %s AND metodo_pago = 'Credito'
+                UNION ALL
+                SELECT fecha_hora AS fecha, 'Abono' AS tipo,
+                       COALESCE(observaciones, 'Abono en caja') AS detalle, monto
+                FROM abonos_afiliados
+                WHERE id_afiliado = %s
+                ORDER BY fecha DESC
+            """,
+                (id_afiliado, id_afiliado),
+            )
+            movimientos = cursor.fetchall()
+
+        return render_template(
+            "pos/afiliado_estado.html", afiliado=afiliado, movimientos=movimientos
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/pos/afiliados/nuevo", methods=["POST"])
+@rol_requerido("Admin")
+def pos_afiliados_nuevo():
+    nombre = request.form.get("nombre_completo", "").strip()
+    telefono = request.form.get("telefono", "").strip() or None
+    try:
+        limite = Decimal(request.form.get("limite_credito", "500"))
+        if not nombre or limite < 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash(
+            "Ingresa un nombre válido y un límite de crédito mayor o igual a 0.",
+            "warning",
+        )
+        return redirect(url_for("pos_afiliados"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO afiliados (nombre_completo, telefono, limite_credito, saldo_deudor)
+                VALUES (%s, %s, %s, 0.00)
+            """,
+                (nombre, telefono, limite),
+            )
+        conn.commit()
+        flash(f'Afiliado "{nombre}" registrado con límite de ${limite:.2f}.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al registrar afiliado")
+        flash("No se pudo registrar el afiliado. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_afiliados"))
+
+
+@app.route("/pos/afiliados/abonar", methods=["POST"])
+@login_requerido
+def pos_afiliados_abonar():
+    id_afiliado = request.form.get("id_afiliado", type=int)
+    observaciones = request.form.get("observaciones", "").strip() or None
+
+    try:
+        monto = Decimal(request.form.get("monto", "0")).quantize(Decimal("0.01"))
+        if not id_afiliado or monto <= 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Selecciona un afiliado e ingresa un monto válido mayor a 0.", "warning")
+        return redirect(url_for("pos_afiliados"))
+
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_afiliado, nombre_completo, saldo_deudor
+                FROM afiliados
+                WHERE id_afiliado = %s
+                FOR UPDATE
+            """,
+                (id_afiliado,),
+            )
+            afil = cursor.fetchone()
+
+            if not afil:
+                conn.rollback()
+                flash("Afiliado no encontrado.", "danger")
+                return redirect(url_for("pos_afiliados"))
+
+            if monto > afil["saldo_deudor"]:
+                conn.rollback()
+                flash(
+                    f"El abono (${monto:.2f}) supera el saldo deudor actual (${afil['saldo_deudor']:.2f}).",
+                    "warning",
+                )
+                return redirect(url_for("pos_afiliados"))
+
+            cursor.execute(
+                """
+                INSERT INTO abonos_afiliados (id_afiliado, id_empleado, monto, observaciones)
+                VALUES (%s, %s, %s, %s)
+            """,
+                (id_afiliado, session["empleado_id"], monto, observaciones),
+            )
+
+            cursor.execute(
+                """
+                UPDATE afiliados
+                SET saldo_deudor = saldo_deudor - %s
+                WHERE id_afiliado = %s
+            """,
+                (monto, id_afiliado),
+            )
+
+        conn.commit()
+        flash(f"Abono de ${monto:.2f} aplicado a {afil['nombre_completo']}.", "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al aplicar abono a afiliado")
+        flash("No se pudo registrar el abono. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_afiliados"))
+
+    # =========================================================
+
+
+# MÓDULO PRIVADO POS: GESTIÓN DE EMPLEADOS (SOLO ADMIN)
+# =========================================================
+
+
+@app.route("/pos/empleados")
+@rol_requerido("Admin")
+def pos_empleados():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id_empleado, nombre_completo, correo, rol, estado
+                FROM empleados
+                ORDER BY estado DESC, rol ASC, nombre_completo ASC
+            """)
+            empleados = cursor.fetchall()
+        return render_template("pos/empleados.html", empleados=empleados)
+    finally:
+        conn.close()
+
+
+@app.route("/pos/empleados/nuevo", methods=["POST"])
+@rol_requerido("Admin")
+def pos_empleados_nuevo():
+    nombre = request.form.get("nombre_completo", "").strip()
+    correo = request.form.get("correo", "").strip().lower()
+    rol = request.form.get("rol", "Cajero").strip()
+    password = request.form.get("password", "")
+
+    if rol not in {"Admin", "Cajero"}:
+        flash("Rol no válido.", "danger")
+        return redirect(url_for("pos_empleados"))
+
+    if not nombre or not correo or len(password) < 4:
+        flash(
+            "Completa nombre, correo y una contraseña de al menos 4 caracteres.",
+            "warning",
+        )
+        return redirect(url_for("pos_empleados"))
+
+    hash_pwd = generate_password_hash(password)
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO empleados (nombre_completo, correo, password_hash, rol, estado)
+                VALUES (%s, %s, %s, %s, 1)
+            """,
+                (nombre, correo, hash_pwd, rol),
+            )
+        conn.commit()
+        flash(f'Empleado "{nombre}" ({rol}) creado correctamente.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al registrar empleado")
+        flash(
+            "No se pudo crear el empleado. Verifica que el correo no esté repetido.",
+            "danger",
+        )
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_empleados"))
+
+
+@app.route("/pos/empleados/toggle/<int:id_empleado>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_empleados_toggle(id_empleado):
+    if id_empleado == session.get("empleado_id"):
+        flash(
+            "No puedes desactivar tu propia cuenta mientras tienes sesión iniciada.",
+            "warning",
+        )
+        return redirect(url_for("pos_empleados"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE empleados SET estado = NOT estado WHERE id_empleado = %s",
+                (id_empleado,),
+            )
+        conn.commit()
+        flash("Estado de la cuenta actualizado.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al cambiar estado de empleado")
+        flash("No se pudo actualizar el estado del empleado.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_empleados"))
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: FINANZAS (GANANCIAS Y PÉRDIDAS)
+# =========================================================
+
+
+@app.route("/pos/finanzas")
+@rol_requerido("Admin")
+def pos_finanzas():
+    periodo = request.args.get("periodo", "mes")
+    filtro_ventas = ""
+    filtro_gastos = ""
+
+    if periodo == "hoy":
+        filtro_ventas = " AND DATE(v.fecha_hora) = CURDATE()"
+        filtro_gastos = " WHERE DATE(g.fecha_hora) = CURDATE()"
+    elif periodo == "semana":
+        filtro_ventas = " AND v.fecha_hora >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"
+        filtro_gastos = " WHERE g.fecha_hora >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"
+    elif periodo == "mes":
+        filtro_ventas = " AND YEAR(v.fecha_hora) = YEAR(CURDATE()) AND MONTH(v.fecha_hora) = MONTH(CURDATE())"
+        filtro_gastos = " WHERE YEAR(g.fecha_hora) = YEAR(CURDATE()) AND MONTH(g.fecha_hora) = MONTH(CURDATE())"
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            # Ingresos, costo estimado y utilidad bruta de ventas completadas
+            cursor.execute(f"""
+                SELECT
+                    COALESCE(SUM(d.subtotal), 0.00) AS ingresos,
+                    COALESCE(SUM(d.cantidad * p.precio_compra), 0.00) AS costo_mercancia,
+                    COUNT(DISTINCT v.id_venta) AS num_ventas
+                FROM ventas v
+                INNER JOIN detalle_ventas d ON v.id_venta = d.id_venta
+                INNER JOIN productos p ON d.id_producto = p.id_producto
+                WHERE v.estado_pedido = 'completado' {filtro_ventas}
+            """)
+            resumen_ventas = cursor.fetchone()
+
+            # Total de gastos y pérdidas/mermas
+            cursor.execute(f"""
+                SELECT COALESCE(SUM(g.monto), 0.00) AS total_perdidas
+                FROM gastos_perdidas g
+                {filtro_gastos}
+            """)
+            total_perdidas = cursor.fetchone()["total_perdidas"]
+
+            # Listado de gastos y pérdidas recientes
+            cursor.execute(f"""
+                SELECT g.id_registro, g.tipo, g.concepto, g.monto, g.fecha_hora,
+                       e.nombre_completo AS empleado
+                FROM gastos_perdidas g
+                INNER JOIN empleados e ON g.id_empleado = e.id_empleado
+                {filtro_gastos}
+                ORDER BY g.fecha_hora DESC
+                LIMIT 30
+            """)
+            registros_gastos = cursor.fetchall()
+
+        ingresos = Decimal(str(resumen_ventas["ingresos"]))
+        costo_mercancia = Decimal(str(resumen_ventas["costo_mercancia"]))
+        perdidas = Decimal(str(total_perdidas))
+        utilidad_bruta = ingresos - costo_mercancia
+        utilidad_neta = utilidad_bruta - perdidas
+
+        return render_template(
+            "pos/finanzas.html",
+            periodo=periodo,
+            ingresos=ingresos,
+            costo_mercancia=costo_mercancia,
+            utilidad_bruta=utilidad_bruta,
+            perdidas=perdidas,
+            utilidad_neta=utilidad_neta,
+            num_ventas=resumen_ventas["num_ventas"],
+            registros_gastos=registros_gastos,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/pos/finanzas/gasto", methods=["POST"])
+@rol_requerido("Admin")
+def pos_finanzas_gasto():
+    tipo = request.form.get("tipo", "Gasto").strip()
+    concepto = request.form.get("concepto", "").strip()
+
+    if tipo not in {"Gasto", "Merma", "Perdida"}:
+        flash("Tipo de registro no válido.", "danger")
+        return redirect(url_for("pos_finanzas"))
+
+    try:
+        monto = Decimal(request.form.get("monto", "0")).quantize(Decimal("0.01"))
+        if not concepto or monto <= 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Ingresa un concepto y un monto mayor a 0.", "warning")
+        return redirect(url_for("pos_finanzas"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO gastos_perdidas (id_empleado, tipo, concepto, monto)
+                VALUES (%s, %s, %s, %s)
+            """,
+                (session["empleado_id"], tipo, concepto, monto),
+            )
+        conn.commit()
+        flash(f"{tipo} registrado por ${monto:.2f}.", "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al registrar gasto/pérdida")
+        flash("No se pudo guardar el registro.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_finanzas"))
+
+
+# =========================================================
+# MÓDULO PÚBLICO: RESEÑAS Y MENSAJES DE CONTACTO
+# =========================================================
+
+
+@app.route("/resenas/nueva", methods=["POST"])
+def resena_nueva():
+    cliente_nombre = request.form.get("cliente_nombre", "").strip()
+    comentario = request.form.get("comentario", "").strip()
+    calificacion = request.form.get("calificacion", type=int)
+
+    if not cliente_nombre or not comentario or calificacion not in {1, 2, 3, 4, 5}:
+        flash("Completa tu nombre, calificación (1 a 5) y comentario.", "warning")
+        return redirect(url_for("catalogo") + "#resenas")
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO resenas (cliente_nombre, calificacion, comentario, visible)
+                VALUES (%s, %s, %s, 1)
+            """,
+                (cliente_nombre, calificacion, comentario),
+            )
+        conn.commit()
+        flash("¡Gracias por compartir tu experiencia en NÓRIA!", "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al guardar reseña")
+        flash("No se pudo publicar tu reseña. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("catalogo") + "#resenas")
+
+
+@app.route("/contacto/enviar", methods=["POST"])
+def contacto_enviar():
+    nombre = request.form.get("nombre", "").strip()
+    telefono_correo = request.form.get("telefono_correo", "").strip()
+    mensaje = request.form.get("mensaje", "").strip()
+
+    if not nombre or not telefono_correo or not mensaje:
+        flash("Completa todos los campos para enviarnos tu mensaje.", "warning")
+        return redirect(url_for("catalogo") + "#contacto")
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO mensajes_contacto (nombre, telefono_correo, mensaje, leido)
+                VALUES (%s, %s, %s, 0)
+            """,
+                (nombre, telefono_correo, mensaje),
+            )
+        conn.commit()
+        flash("Mensaje enviado. Te responderemos muy pronto.", "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al guardar mensaje de contacto")
+        flash("No se pudo enviar tu mensaje. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("catalogo") + "#contacto")
+
+
+# =========================================================
+# MÓDULO PRIVADO POS: BANDEJA DE MENSAJES Y RESEÑAS (ADMIN)
+# =========================================================
+
+
+@app.route("/pos/mensajes")
+@rol_requerido("Admin")
+def pos_mensajes():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT id_mensaje, nombre, telefono_correo, mensaje, leido, fecha_hora
+                FROM mensajes_contacto
+                ORDER BY leido ASC, fecha_hora DESC
+                LIMIT 50
+            """)
+            mensajes = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT id_resena, cliente_nombre, calificacion, comentario, visible, fecha_hora
+                FROM resenas
+                ORDER BY fecha_hora DESC
+                LIMIT 50
+            """)
+            resenas = cursor.fetchall()
+
+        return render_template("pos/mensajes.html", mensajes=mensajes, resenas=resenas)
+    finally:
+        conn.close()
+
+
+@app.route("/pos/mensajes/<int:id_mensaje>/leido", methods=["POST"])
+@rol_requerido("Admin")
+def pos_mensaje_leido(id_mensaje):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE mensajes_contacto SET leido = NOT leido WHERE id_mensaje = %s",
+                (id_mensaje,),
+            )
+        conn.commit()
+        flash("Estado del mensaje actualizado.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al actualizar mensaje")
+        flash("No se pudo actualizar el mensaje.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_mensajes"))
+
+
+@app.route("/pos/resenas/<int:id_resena>/toggle", methods=["POST"])
+@rol_requerido("Admin")
+def pos_resena_toggle(id_resena):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE resenas SET visible = NOT visible WHERE id_resena = %s",
+                (id_resena,),
+            )
+        conn.commit()
+        flash("Visibilidad de la reseña actualizada.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al moderar reseña")
+        flash("No se pudo actualizar la reseña.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_mensajes"))
+
+    # =========================================================
+
+
+# MÓDULO PÚBLICO: AGENTE DE IA NÓRIA (GEMINI + INVENTARIO)
+# =========================================================
+
+# =========================================================
+# MÓDULO PÚBLICO: AGENTE DE IA NÓRIA (GEMINI + INVENTARIO)
+# =========================================================
+
+
+@app.route("/api/asistente", methods=["POST"])
+def api_asistente():
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return jsonify({"respuesta": "El asistente no está configurado todavía."}), 503
+
+    data = request.get_json(silent=True) or {}
+    pregunta = (data.get("mensaje") or "").strip()
+    if not pregunta:
+        return jsonify({"respuesta": "Escribe tu pregunta para poder ayudarte."}), 400
+    if len(pregunta) > 400:
+        return jsonify(
+            {
+                "respuesta": "Tu mensaje es demasiado largo. Intenta con una consulta más breve."
+            }
+        ), 400
+
+    # 1. Consultar inventario real disponible
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT p.nombre, p.precio_venta, p.stock_actual, c.nombre AS categoria
+                FROM productos p
+                INNER JOIN categorias c ON p.id_categoria = c.id_categoria
+                WHERE p.activo = 1 AND p.stock_actual > 0
+                ORDER BY c.nombre ASC, p.nombre ASC
+                LIMIT 120
+            """)
+            productos = cursor.fetchall()
+    finally:
+        conn.close()
+
+    if productos:
+        catalogo_texto = "\n".join(
+            f"- {p['nombre']} ({p['categoria']}): ${p['precio_venta']:.2f} | Disponibles: {int(p['stock_actual']) if p['stock_actual'] == int(p['stock_actual']) else p['stock_actual']}"
+            for p in productos
+        )
+    else:
+        catalogo_texto = "Actualmente no hay productos con stock disponible."
+
+    instrucciones = f"""
+    Eres el asistente virtual de la tienda local NÓRIA.
+    Responde siempre en español, de forma amable, breve y clara (máximo 3-4 líneas).
+    Información de la tienda:
+    - Horario: Lunes a Domingo de 7:30 a.m. a 9:30 p.m.
+    - Servicio: Pedido Express desde el catálogo web para recoger en sucursal sin hacer filas.
+    - Inventario disponible en este momento:
+    {catalogo_texto}
+
+    Reglas estrictas:
+    - Solo recomienda y cotiza productos que aparezcan en el inventario anterior.
+    - Si te preguntan por algo que no está en la lista, di amablemente que por ahora no lo tenemos disponible y sugiere enviar un mensaje en la sección de Contacto.
+    - No inventes precios ni descuentos.
+    """
+
+    # 2. Consultar Gemini con respaldo automático
+    try:
+        client = genai.Client(
+            api_key=api_key, http_options=types.HttpOptions(timeout=10000)
+        )
+        modelos = ["gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-3.8-flash"]
+        response = None
+        ultimo_error = None
+
+        for modelo in modelos:
+            try:
+                response = client.models.generate_content(
+                    model=modelo,
+                    contents=pregunta,
+                    config=types.GenerateContentConfig(
+                        system_instruction=instrucciones,
+                        temperature=0.3,
+                        max_output_tokens=220,
+                    ),
+                )
+                break
+            except Exception as e:
+                ultimo_error = e
+                continue
+
+        if response is None:
+            raise ultimo_error
+
+        texto = (
+            response.text or ""
+        ).strip() or "No pude generar una respuesta en este momento."
+        return jsonify({"respuesta": texto})
+    except Exception:
+        app.logger.exception("Error al consultar Gemini API")
+        return jsonify(
+            {
+                "respuesta": "El asistente tiene mucha demanda ahorita. Intenta de nuevo en unos segundos."
+            }
+        ), 503
+
+
+@app.route("/pos/finanzas/datos")
+@login_requerido
+def pos_finanzas_datos():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            # 1. Ventas por día (últimos 7 días)
+            cursor.execute(
+                """
+                SELECT DATE_FORMAT(fecha_hora, '%d/%m') AS dia,
+                       COALESCE(SUM(total), 0) AS total
+                FROM ventas
+                WHERE fecha_hora >= CURDATE() - INTERVAL 6 DAY
+                GROUP BY DATE(fecha_hora), dia
+                ORDER BY DATE(fecha_hora) ASC
+                """
+            )
+            ventas_dia = cursor.fetchall()
+
+            # 2. Ventas por método de pago
+            cursor.execute(
+                """
+                SELECT COALESCE(metodo_pago, 'Otro') AS metodo,
+                       COALESCE(SUM(total), 0) AS total
+                FROM ventas
+                GROUP BY metodo
+                ORDER BY total DESC
+                """
+            )
+            metodos = cursor.fetchall()
+
+            # 3. Top 5 productos más vendidos
+            cursor.execute(
+                """
+                SELECT p.nombre, COALESCE(SUM(dv.cantidad), 0) AS unidades
+                FROM detalle_ventas dv
+                INNER JOIN productos p ON dv.id_producto = p.id_producto
+                GROUP BY p.id_producto, p.nombre
+                ORDER BY unidades DESC
+                LIMIT 5
+                """
+            )
+            top_productos = cursor.fetchall()
+    finally:
+        conn.close()
+
+    return jsonify(
+        {
+            "dias": [r["dia"] for r in ventas_dia],
+            "totales_dia": [float(r["total"]) for r in ventas_dia],
+            "metodos": [r["metodo"] for r in metodos],
+            "totales_metodo": [float(r["total"]) for r in metodos],
+            "top_nombres": [r["nombre"] for r in top_productos],
+            "top_unidades": [float(r["unidades"]) for r in top_productos],
+        }
+    )
+
+
+@app.context_processor
+def inyectar_alertas_stock():
+    """Inyecta el conteo y lista de productos con stock bajo (<= 5) en las vistas del POS."""
+    if (
+        not session.get("empleado_id")
+        and not session.get("id_empleado")
+        and not session.get("usuario_id")
+    ):
+        return {"stock_bajo_lista": [], "stock_bajo_total": 0}
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_producto, nombre, stock_actual
+                FROM productos
+                WHERE activo = 1 AND stock_actual <= 5
+                ORDER BY stock_actual ASC
+                """
+            )
+            lista = cursor.fetchall()
+            return {"stock_bajo_lista": lista, "stock_bajo_total": len(lista)}
+    except Exception:
+        return {"stock_bajo_lista": [], "stock_bajo_total": 0}
+    finally:
+        conn.close()
+
+
+@app.route("/pos/exportar/ventas")
+@login_requerido
+def exportar_ventas_csv():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT v.id_venta, v.fecha_hora, v.total, v.metodo_pago,
+                       COALESCE(e.nombre_completo, 'Pedido Express') AS cajero
+                FROM ventas v
+                LEFT JOIN empleados e ON v.id_empleado = e.id_empleado
+                ORDER BY v.fecha_hora DESC
+                """
+            )
+            ventas = cursor.fetchall()
+    finally:
+        conn.close()
+
+    output = io.StringIO()
+    output.write("\ufeff")  # BOM para que Excel lea bien acentos y ñ
+    writer = csv.writer(output)
+    writer.writerow(
+        ["ID Venta", "Fecha y Hora", "Total ($)", "Método de Pago", "Cajero"]
+    )
+
+    for v in ventas:
+        fecha = v["fecha_hora"].strftime("%d/%m/%Y %H:%M") if v["fecha_hora"] else ""
+        writer.writerow(
+            [
+                v["id_venta"],
+                fecha,
+                f"{float(v['total']):.2f}",
+                v["metodo_pago"],
+                v["cajero"],
+            ]
+        )
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": "attachment; filename=reporte_ventas_noria.csv"
+        },
+    )
+
+
+@app.route("/pos/exportar/inventario")
+@login_requerido
+def exportar_inventario_csv():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT codigo_barras, nombre, precio_venta, stock_actual
+                FROM productos
+                WHERE activo = 1
+                ORDER BY nombre ASC
+                """
+            )
+            productos = cursor.fetchall()
+    finally:
+        conn.close()
+
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(
+        ["Código de Barras", "Producto", "Precio Venta ($)", "Stock Actual"]
+    )
+
+    for p in productos:
+        writer.writerow(
+            [
+                p["codigo_barras"],
+                p["nombre"],
+                f"{float(p['precio_venta']):.2f}",
+                p["stock_actual"],
+            ]
+        )
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=inventario_noria.csv"},
+    )
+
+
+@app.route("/pos/ticket/<int:id_venta>")
+@login_requerido
+def pos_ticket(id_venta):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT v.id_venta, v.fecha_hora, v.total, v.metodo_pago,
+                       COALESCE(e.nombre_completo, 'Caja') AS cajero
+                FROM ventas v
+                LEFT JOIN empleados e ON v.id_empleado = e.id_empleado
+                WHERE v.id_venta = %s
+                """,
+                (id_venta,),
+            )
+            venta = cursor.fetchone()
+
+            if not venta:
+                flash("Venta no encontrada.", "warning")
+                return redirect(url_for("pos_caja"))
+
+            cursor.execute(
+                """
+                SELECT p.nombre, dv.cantidad, dv.precio_unitario,
+                       (dv.cantidad * dv.precio_unitario) AS subtotal
+                FROM detalle_ventas dv
+                INNER JOIN productos p ON dv.id_producto = p.id_producto
+                WHERE dv.id_venta = %s
+                """,
+                (id_venta,),
+            )
+            detalles = cursor.fetchall()
+    finally:
+        conn.close()
+
+    return render_template("pos/ticket.html", venta=venta, detalles=detalles)
+
+
+if __name__ == "__main__":
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

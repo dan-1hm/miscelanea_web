@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ticket #{{ venta.id_venta }} | NÓRIA</title>
+    <style>
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #f4f1ea;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .ticket {
+            width: 300px;
+            background: #ffffff;
+            padding: 18px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            color: #111;
+            font-size: 13px;
+        }
+        .center { text-align: center; }
+        .bold { font-weight: bold; }
+        .line {
+            border-top: 1px dashed #333;
+            margin: 10px 0;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        th, td {
+            padding: 3px 0;
+            vertical-align: top;
+        }
+        .right { text-align: right; }
+        .total-row {
+            font-size: 15px;
+            font-weight: bold;
+        }
+        .actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+        }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: sans-serif;
+            font-size: 13px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .btn-print { background-color: #2B3A2C; color: #fff; }
+        .btn-back { background-color: #dfd5c5; color: #2B3A2C; }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .ticket { box-shadow: none; width: 100%; padding: 0; }
+            .actions { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="ticket">
+        <div class="center">
+            <div class="bold" style="font-size: 18px; letter-spacing: 2px;">NÓRIA</div>
+            <div>Despensa y Tienda Local</div>
+            <div style="font-size: 11px;">Horario: Lun–Dom 7:30 a.m. – 9:30 p.m.</div>
+        </div>
+
+        <div class="line"></div>
+
+        <div><span class="bold">Ticket:</span> #{{ "%05d"|format(venta.id_venta) }}</div>
+        <div><span class="bold">Fecha:</span> {{ venta.fecha_hora.strftime('%d/%m/%Y %H:%M') }}</div>
+        <div><span class="bold">Cajero:</span> {{ venta.cajero }}</div>
+        {% if venta.metodo_pago %}
+        <div><span class="bold">Pago:</span> {{ venta.metodo_pago }}</div>
+        {% endif %}
+
+        <div class="line"></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th align="left">Cant.</th>
+                    <th align="left">Producto</th>
+                    <th class="right">Importe</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for d in detalles %}
+                <tr>
+                    <td>{{ "%.0f"|format(d.cantidad) if d.cantidad == d.cantidad|int else d.cantidad }}</td>
+                    <td>{{ d.nombre }}</td>
+                    <td class="right">${{ "%.2f"|format(d.subtotal) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="line"></div>
+
+        <table>
+            <tr class="total-row">
+                <td>TOTAL</td>
+                <td class="right">${{ "%.2f"|format(venta.total) }}</td>
+            </tr>
+        </table>
+
+        <div class="line"></div>
+
+        <div class="center" style="font-size: 11px;">
+            ¡Gracias por tu compra en NÓRIA!<br>
+            Conserva tu comprobante.
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="btn btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+        <a class="btn btn-back" href="{{ url_for('pos_caja') }}">Volver a Caja</a>
+    </div>
+</body>
+</html>
