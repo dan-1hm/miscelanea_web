@@ -166,6 +166,11 @@
                         <span class="pos-subnav-badge text-bg-warning text-dark">{{ stock_bajo_count }}</span>
                     {% endif %}
                 </a>
+                <a class="pos-subnav-link {{ 'active' if request.endpoint == 'pos_catalogos' else '' }}"
+                   href="{{ url_for('pos_catalogos') }}">
+                    <i class="bi bi-tags"></i>
+                    <span>Catálogos</span>
+                </a>
                 <a class="pos-subnav-link {{ 'active' if request.endpoint == 'pos_finanzas' else '' }}"
                    href="{{ url_for('pos_finanzas') }}">
                     <i class="bi bi-graph-up-arrow"></i>

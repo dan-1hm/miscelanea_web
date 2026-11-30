@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+{% block title %}Categorías y Proveedores | NÓRIA{% endblock %}
+
+{% block content %}
+<!-- Cabecera POS NÓRIA -->
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Catálogos Operativos · NÓRIA</span>
+            <h3 class="fw-semibold mb-1" style="color: #162A1F;">
+                <i class="bi bi-tags me-2" style="color: #4A5D4E;"></i>Categorías y Proveedores
+            </h3>
+            <small class="text-muted">Agrega, edita o elimina los pasillos de la tienda y tus proveedores de resurtido</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                {{ categorias|length }} {{ 'categoría' if categorias|length == 1 else 'categorías' }}
+            </span>
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #EEF2EE; color: #162A1F;">
+                {{ proveedores|length }} {{ 'proveedor' if proveedores|length == 1 else 'proveedores' }}
+            </span>
+            <a href="{{ url_for('pos_inventario') }}" class="btn btn-sm btn-noria-oliva px-3 py-2">
+                <i class="bi bi-boxes me-1" style="color: #C6A769;"></i>Volver a Inventario
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- =====================================================
+         COLUMNA IZQUIERDA: CATEGORÍAS
+         ===================================================== -->
+    <div class="col-lg-5">
+        <div class="pos-ticket-card mb-4">
+            <div class="pos-ticket-header fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-tag-fill" style="color: #C6A769;"></i>
+                <span>Nueva Categoría</span>
+            </div>
+            <div class="p-3 p-md-4 bg-white">
+                <form method="POST" action="{{ url_for('pos_categorias_nueva') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Nombre de la categoría *</label>
+                        <input type="text" name="nombre" maxlength="50" class="form-control form-control-sm noria-input py-2"
+                               placeholder="Ej. Bebidas, Panadería, Mascotas..." required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Descripción (opcional)</label>
+                        <input type="text" name="descripcion" maxlength="255" class="form-control form-control-sm noria-input py-2"
+                               placeholder="Ej. Refrescos, aguas y jugos embotellados">
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-noria-oliva py-2">
+                            <i class="bi bi-plus-circle me-1" style="color: #C6A769;"></i>Agregar Categoría
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="pos-inventory-card">
+            <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0" style="color: #162A1F;">
+                    <i class="bi bi-grid me-2" style="color: #4A5D4E;"></i>Categorías Registradas
+                </h6>
+                <span class="badge rounded-pill" style="background-color: #EEF2EE; color: #162A1F;">{{ categorias|length }}</span>
+            </div>
+            <div class="table-responsive bg-white">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="pos-table-thead">
+                        <tr>
+                            <th class="ps-3">Categoría</th>
+                            <th class="text-center">Productos</th>
+                            <th class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in categorias %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-semibold" style="color: #162A1F;">{{ c.nombre }}</div>
+                                {% if c.descripcion %}
+                                <small class="text-muted">{{ c.descripcion }}</small>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                                    {{ c.total_productos }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-sm btn-noria-arena btn-editar-categoria"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditarCategoria"
+                                            data-edit-url="{{ url_for('pos_categorias_editar', id_categoria=c.id_categoria) }}"
+                                            data-nombre="{{ c.nombre }}"
+                                            data-descripcion="{{ c.descripcion or '' }}"
+                                            title="Editar categoría">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <form method="POST"
+                                          action="{{ url_for('pos_categorias_eliminar', id_categoria=c.id_categoria) }}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar la categoría {{ c.nombre|e }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="pos-delete-btn" title="Eliminar categoría" aria-label="Eliminar {{ c.nombre }}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-4">Aún no hay categorías registradas.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================
+         COLUMNA DERECHA: PROVEEDORES
+         ===================================================== -->
+    <div class="col-lg-7">
+        <div class="pos-ticket-card mb-4">
+            <div class="pos-ticket-header fw-bold d-flex align-items-center gap-2">
+                <i class="bi bi-truck" style="color: #C6A769;"></i>
+                <span>Nuevo Proveedor</span>
+            </div>
+            <div class="p-3 p-md-4 bg-white">
+                <form method="POST" action="{{ url_for('pos_proveedores_nuevo') }}" class="row g-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Nombre de la empresa *</label>
+                        <input type="text" name="nombre_empresa" maxlength="100" class="form-control form-control-sm noria-input py-2"
+                               placeholder="Ej. Bimbo, Coca-Cola, Lala..." required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Nombre del contacto</label>
+                        <input type="text" name="nombre_contacto" maxlength="100" class="form-control form-control-sm noria-input py-2"
+                               placeholder="Ej. Juan Pérez (Preventista)">
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Teléfono</label>
+                        <input type="tel" name="telefono" maxlength="20" class="form-control form-control-sm noria-input py-2"
+                               placeholder="Ej. 555-123-4567">
+                    </div>
+                    <div class="col-md-7">
+                        <label class="form-label small fw-bold mb-1" style="color: #162A1F;">Días de visita</label>
+                        <input type="text" name="dias_visita" maxlength="50" class="form-control form-control-sm noria-input py-2"
+                               placeholder="Ej. Lunes y Jueves">
+                    </div>
+                    <div class="col-12 d-grid d-sm-flex justify-content-sm-end">
+                        <button type="submit" class="btn btn-noria-oliva px-4 py-2">
+                            <i class="bi bi-plus-circle me-1" style="color: #C6A769;"></i>Agregar Proveedor
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="pos-inventory-card">
+            <div class="p-3 bg-white border-bottom d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0" style="color: #162A1F;">
+                    <i class="bi bi-building me-2" style="color: #4A5D4E;"></i>Proveedores Registrados
+                </h6>
+                <span class="badge rounded-pill" style="background-color: #EEF2EE; color: #162A1F;">{{ proveedores|length }}</span>
+            </div>
+            <div class="table-responsive bg-white">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="pos-table-thead">
+                        <tr>
+                            <th class="ps-3">Empresa / Contacto</th>
+                            <th>Teléfono</th>
+                            <th>Días de Visita</th>
+                            <th class="text-center">Productos</th>
+                            <th class="text-end pe-3">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pr in proveedores %}
+                        <tr>
+                            <td class="ps-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="pos-avatar-hex">{{ pr.nombre_empresa[0]|upper if pr.nombre_empresa else 'P' }}</span>
+                                    <div>
+                                        <div class="fw-semibold" style="color: #162A1F;">{{ pr.nombre_empresa }}</div>
+                                        <small class="text-muted">{{ pr.nombre_contacto or 'Sin contacto' }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="small text-muted text-nowrap">{{ pr.telefono or '—' }}</td>
+                            <td>
+                                {% if pr.dias_visita %}
+                                    <span class="badge-noria-linea">{{ pr.dias_visita }}</span>
+                                {% else %}
+                                    <span class="small text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                <span class="badge rounded-pill" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                                    {{ pr.total_productos }}
+                                </span>
+                            </td>
+                            <td class="text-end pe-3 text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-sm btn-noria-arena btn-editar-proveedor"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditarProveedor"
+                                            data-edit-url="{{ url_for('pos_proveedores_editar', id_proveedor=pr.id_proveedor) }}"
+                                            data-empresa="{{ pr.nombre_empresa }}"
+                                            data-contacto="{{ pr.nombre_contacto or '' }}"
+                                            data-telefono="{{ pr.telefono or '' }}"
+                                            data-dias="{{ pr.dias_visita or '' }}"
+                                            title="Editar proveedor">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <form method="POST"
+                                          action="{{ url_for('pos_proveedores_eliminar', id_proveedor=pr.id_proveedor) }}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar al proveedor {{ pr.nombre_empresa|e }}? Sus productos conservarán su inventario pero quedarán sin proveedor asignado.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="pos-delete-btn" title="Eliminar proveedor" aria-label="Eliminar {{ pr.nombre_empresa }}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">Aún no hay proveedores registrados.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Categoría -->
+<div class="modal fade" id="modalEditarCategoria" tabindex="-1" aria-labelledby="modalEditarCategoriaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 100%);">
+                <h5 class="modal-title fw-semibold font-serif-noria" id="modalEditarCategoriaLabel">
+                    <i class="bi bi-pencil-square me-2" style="color: #C6A769;"></i>Editar Categoría
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEditarCategoria" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body bg-white">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Nombre de la categoría *</label>
+                        <input type="text" name="nombre" id="editCatNombre" maxlength="50" class="form-control noria-input" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Descripción</label>
+                        <input type="text" name="descripcion" id="editCatDescripcion" maxlength="255" class="form-control noria-input">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-oliva px-3">
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar Proveedor -->
+<div class="modal fade" id="modalEditarProveedor" tabindex="-1" aria-labelledby="modalEditarProveedorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 100%);">
+                <h5 class="modal-title fw-semibold font-serif-noria" id="modalEditarProveedorLabel">
+                    <i class="bi bi-pencil-square me-2" style="color: #C6A769;"></i>Editar Proveedor
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEditarProveedor" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body bg-white">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Nombre de la empresa *</label>
+                        <input type="text" name="nombre_empresa" id="editProvEmpresa" maxlength="100" class="form-control noria-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Nombre del contacto</label>
+                        <input type="text" name="nombre_contacto" id="editProvContacto" maxlength="100" class="form-control noria-input">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-sm-5">
+                            <label class="form-label small fw-bold" style="color: #162A1F;">Teléfono</label>
+                            <input type="tel" name="telefono" id="editProvTelefono" maxlength="20" class="form-control noria-input">
+                        </div>
+                        <div class="col-sm-7">
+                            <label class="form-label small fw-bold" style="color: #162A1F;">Días de visita</label>
+                            <input type="text" name="dias_visita" id="editProvDias" maxlength="50" class="form-control noria-input">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-oliva px-3">
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const formCat = document.getElementById('formEditarCategoria');
+    document.querySelectorAll('.btn-editar-categoria').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            formCat.action = btn.dataset.editUrl || '';
+            document.getElementById('editCatNombre').value = btn.dataset.nombre || '';
+            document.getElementById('editCatDescripcion').value = btn.dataset.descripcion || '';
+        });
+    });
+
+    const formProv = document.getElementById('formEditarProveedor');
+    document.querySelectorAll('.btn-editar-proveedor').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            formProv.action = btn.dataset.editUrl || '';
+            document.getElementById('editProvEmpresa').value = btn.dataset.empresa || '';
+            document.getElementById('editProvContacto').value = btn.dataset.contacto || '';
+            document.getElementById('editProvTelefono').value = btn.dataset.telefono || '';
+            document.getElementById('editProvDias').value = btn.dataset.dias || '';
+        });
+    });
+})();
+</script>
+{% endblock %}

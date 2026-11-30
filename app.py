@@ -1525,6 +1525,282 @@ def pos_inventario_eliminar(id_producto):
 
 
 # =========================================================
+# MÓDULO PRIVADO POS: CATEGORÍAS Y PROVEEDORES (SOLO ADMIN)
+# =========================================================
+
+
+@app.route("/pos/catalogos")
+@rol_requerido("Admin")
+def pos_catalogos():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT c.id_categoria, c.nombre, c.descripcion,
+                       COUNT(p.id_producto) AS total_productos
+                FROM categorias c
+                LEFT JOIN productos p ON p.id_categoria = c.id_categoria
+                GROUP BY c.id_categoria, c.nombre, c.descripcion
+                ORDER BY c.nombre ASC
+            """)
+            categorias = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT pr.id_proveedor, pr.nombre_empresa, pr.nombre_contacto,
+                       pr.telefono, pr.dias_visita,
+                       COUNT(p.id_producto) AS total_productos
+                FROM proveedores pr
+                LEFT JOIN productos p ON p.id_proveedor = pr.id_proveedor
+                GROUP BY pr.id_proveedor, pr.nombre_empresa, pr.nombre_contacto,
+                         pr.telefono, pr.dias_visita
+                ORDER BY pr.nombre_empresa ASC
+            """)
+            proveedores = cursor.fetchall()
+
+        return render_template(
+            "pos/catalogos.html",
+            categorias=categorias,
+            proveedores=proveedores,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/pos/categorias/nueva", methods=["POST"])
+@rol_requerido("Admin")
+def pos_categorias_nueva():
+    nombre = request.form.get("nombre", "").strip()
+    descripcion = request.form.get("descripcion", "").strip() or None
+
+    if not nombre or len(nombre) > 50:
+        flash("Ingresa un nombre de categoría válido (máximo 50 caracteres).", "warning")
+        return redirect(url_for("pos_catalogos"))
+    if descripcion and len(descripcion) > 255:
+        descripcion = descripcion[:255]
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO categorias (nombre, descripcion) VALUES (%s, %s)",
+                (nombre, descripcion),
+            )
+        conn.commit()
+        flash(f'Categoría "{nombre}" agregada correctamente.', "success")
+    except pymysql.IntegrityError:
+        conn.rollback()
+        flash(f'Ya existe una categoría llamada "{nombre}".', "warning")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al crear categoría")
+        flash("No se pudo guardar la categoría. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_catalogos"))
+
+
+@app.route("/pos/categorias/editar/<int:id_categoria>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_categorias_editar(id_categoria):
+    nombre = request.form.get("nombre", "").strip()
+    descripcion = request.form.get("descripcion", "").strip() or None
+
+    if not nombre or len(nombre) > 50:
+        flash("Ingresa un nombre de categoría válido (máximo 50 caracteres).", "warning")
+        return redirect(url_for("pos_catalogos"))
+    if descripcion and len(descripcion) > 255:
+        descripcion = descripcion[:255]
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE categorias SET nombre = %s, descripcion = %s WHERE id_categoria = %s",
+                (nombre, descripcion, id_categoria),
+            )
+        conn.commit()
+        flash(f'Categoría "{nombre}" actualizada correctamente.', "success")
+    except pymysql.IntegrityError:
+        conn.rollback()
+        flash(f'Ya existe otra categoría llamada "{nombre}".', "warning")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al editar categoría")
+        flash("No se pudo actualizar la categoría.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_catalogos"))
+
+
+@app.route("/pos/categorias/eliminar/<int:id_categoria>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_categorias_eliminar(id_categoria):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT nombre FROM categorias WHERE id_categoria = %s", (id_categoria,)
+            )
+            cat = cursor.fetchone()
+            if not cat:
+                flash("Categoría no encontrada.", "warning")
+                return redirect(url_for("pos_catalogos"))
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM productos WHERE id_categoria = %s",
+                (id_categoria,),
+            )
+            total_prods = cursor.fetchone()["total"]
+            if total_prods > 0:
+                flash(
+                    f'No se puede eliminar "{cat["nombre"]}" porque tiene {total_prods} producto(s) asignado(s). Reasígnalos primero en Inventario.',
+                    "warning",
+                )
+                return redirect(url_for("pos_catalogos"))
+
+            cursor.execute(
+                "DELETE FROM categorias WHERE id_categoria = %s", (id_categoria,)
+            )
+        conn.commit()
+        flash(f'Categoría "{cat["nombre"]}" eliminada.', "success")
+    except pymysql.IntegrityError:
+        conn.rollback()
+        flash("No se puede eliminar esta categoría porque está en uso.", "warning")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar categoría")
+        flash("No se pudo eliminar la categoría.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_catalogos"))
+
+
+@app.route("/pos/proveedores/nuevo", methods=["POST"])
+@rol_requerido("Admin")
+def pos_proveedores_nuevo():
+    nombre_empresa = request.form.get("nombre_empresa", "").strip()
+    nombre_contacto = request.form.get("nombre_contacto", "").strip() or None
+    telefono = request.form.get("telefono", "").strip() or None
+    dias_visita = request.form.get("dias_visita", "").strip() or None
+
+    if not nombre_empresa or len(nombre_empresa) > 100:
+        flash("Ingresa el nombre de la empresa proveedora (máximo 100 caracteres).", "warning")
+        return redirect(url_for("pos_catalogos"))
+
+    if nombre_contacto:
+        nombre_contacto = nombre_contacto[:100]
+    if telefono:
+        telefono = telefono[:20]
+    if dias_visita:
+        dias_visita = dias_visita[:50]
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO proveedores (nombre_empresa, nombre_contacto, telefono, dias_visita)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (nombre_empresa, nombre_contacto, telefono, dias_visita),
+            )
+        conn.commit()
+        flash(f'Proveedor "{nombre_empresa}" registrado correctamente.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al crear proveedor")
+        flash("No se pudo guardar el proveedor. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_catalogos"))
+
+
+@app.route("/pos/proveedores/editar/<int:id_proveedor>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_proveedores_editar(id_proveedor):
+    nombre_empresa = request.form.get("nombre_empresa", "").strip()
+    nombre_contacto = request.form.get("nombre_contacto", "").strip() or None
+    telefono = request.form.get("telefono", "").strip() or None
+    dias_visita = request.form.get("dias_visita", "").strip() or None
+
+    if not nombre_empresa or len(nombre_empresa) > 100:
+        flash("Ingresa el nombre de la empresa proveedora (máximo 100 caracteres).", "warning")
+        return redirect(url_for("pos_catalogos"))
+
+    if nombre_contacto:
+        nombre_contacto = nombre_contacto[:100]
+    if telefono:
+        telefono = telefono[:20]
+    if dias_visita:
+        dias_visita = dias_visita[:50]
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE proveedores
+                SET nombre_empresa = %s, nombre_contacto = %s, telefono = %s, dias_visita = %s
+                WHERE id_proveedor = %s
+                """,
+                (nombre_empresa, nombre_contacto, telefono, dias_visita, id_proveedor),
+            )
+        conn.commit()
+        flash(f'Proveedor "{nombre_empresa}" actualizado correctamente.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al editar proveedor")
+        flash("No se pudo actualizar el proveedor.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_catalogos"))
+
+
+@app.route("/pos/proveedores/eliminar/<int:id_proveedor>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_proveedores_eliminar(id_proveedor):
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT nombre_empresa FROM proveedores WHERE id_proveedor = %s FOR UPDATE",
+                (id_proveedor,),
+            )
+            prov = cursor.fetchone()
+            if not prov:
+                conn.rollback()
+                flash("Proveedor no encontrado.", "warning")
+                return redirect(url_for("pos_catalogos"))
+
+            cursor.execute(
+                "UPDATE productos SET id_proveedor = NULL WHERE id_proveedor = %s",
+                (id_proveedor,),
+            )
+            cursor.execute(
+                "DELETE FROM proveedores WHERE id_proveedor = %s", (id_proveedor,)
+            )
+        conn.commit()
+        flash(
+            f'Proveedor "{prov["nombre_empresa"]}" eliminado. Los productos asociados quedaron sin proveedor asignado.',
+            "success",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar proveedor")
+        flash("No se pudo eliminar el proveedor.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_catalogos"))
+
+
+# =========================================================
 # MÓDULO PRIVADO POS: AFILIADOS, ABONOS Y ESTADO DE CUENTA
 # =========================================================
 
