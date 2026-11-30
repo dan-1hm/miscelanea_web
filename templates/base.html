@@ -74,6 +74,13 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.endpoint == 'pos_ventas' else '' }}"
+                           {% if request.endpoint == 'pos_ventas' %}aria-current="page"{% endif %}
+                           href="{{ url_for('pos_ventas') }}">
+                            Ventas
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link d-flex align-items-center justify-content-between justify-content-lg-start {{ 'active' if request.endpoint == 'pos_pedidos' else '' }}" href="{{ url_for('pos_pedidos') }}">
                             <span>Pedidos</span>
                             {% if pedidos_activos_count > 0 %}

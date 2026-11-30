@@ -2207,6 +2207,90 @@ def exportar_inventario_csv():
     )
 
 
+@app.route("/pos/ventas")
+@login_requerido
+def pos_ventas():
+    periodo = request.args.get("periodo", "todo")
+    if periodo not in {"hoy", "semana", "mes", "todo"}:
+        periodo = "todo"
+
+    filtro_fecha = ""
+    if periodo == "hoy":
+        filtro_fecha = "WHERE DATE(v.fecha_hora) = CURDATE()"
+    elif periodo == "semana":
+        filtro_fecha = "WHERE v.fecha_hora >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"
+    elif periodo == "mes":
+        filtro_fecha = (
+            "WHERE YEAR(v.fecha_hora) = YEAR(CURDATE()) "
+            "AND MONTH(v.fecha_hora) = MONTH(CURDATE())"
+        )
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                f"""
+                SELECT v.id_venta,
+                       v.fecha_hora,
+                       v.canal,
+                       v.estado_pedido,
+                       v.codigo_recoleccion,
+                       v.cliente_express,
+                       v.total,
+                       v.metodo_pago,
+                       COALESCE(e.nombre_completo, 'Pedido Express') AS cajero,
+                       af.nombre_completo AS afiliado,
+                       COUNT(dv.id_producto) AS num_articulos,
+                       COALESCE(SUM(dv.cantidad), 0) AS total_unidades
+                FROM ventas v
+                LEFT JOIN empleados e ON v.id_empleado = e.id_empleado
+                LEFT JOIN afiliados af ON v.id_afiliado = af.id_afiliado
+                LEFT JOIN detalle_ventas dv ON v.id_venta = dv.id_venta
+                {filtro_fecha}
+                GROUP BY v.id_venta,
+                         v.fecha_hora,
+                         v.canal,
+                         v.estado_pedido,
+                         v.codigo_recoleccion,
+                         v.cliente_express,
+                         v.total,
+                         v.metodo_pago,
+                         e.nombre_completo,
+                         af.nombre_completo
+                ORDER BY v.fecha_hora DESC, v.id_venta DESC
+                LIMIT 200
+                """
+            )
+            ventas = cursor.fetchall()
+    finally:
+        conn.close()
+
+    ventas_validas = [v for v in ventas if v.get("estado_pedido") != "cancelado"]
+    monto_total = sum(
+        (Decimal(str(v["total"])) for v in ventas_validas), Decimal("0.00")
+    )
+    num_validas = len(ventas_validas)
+    ticket_promedio = (
+        (monto_total / num_validas).quantize(Decimal("0.01"))
+        if num_validas > 0
+        else Decimal("0.00")
+    )
+    ventas_mostrador = sum(1 for v in ventas if v.get("canal") == "mostrador")
+    ventas_express = sum(1 for v in ventas if v.get("canal") == "express")
+
+    return render_template(
+        "pos/ventas.html",
+        ventas=ventas,
+        periodo=periodo,
+        total_registros=len(ventas),
+        num_validas=num_validas,
+        monto_total=monto_total,
+        ticket_promedio=ticket_promedio,
+        ventas_mostrador=ventas_mostrador,
+        ventas_express=ventas_express,
+    )
+
+
 @app.route("/pos/ticket/<int:id_venta>")
 @login_requerido
 def pos_ticket(id_venta):

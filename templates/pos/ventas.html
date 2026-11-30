@@ -1,0 +1,317 @@
+{% extends 'base.html' %}
+{% block title %}Historial de Ventas | NÓRIA{% endblock %}
+
+{% block content %}
+<!-- Cabecera Ejecutiva: Título + Acciones + Selector de Periodo -->
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Operación POS · NÓRIA</span>
+            <h3 class="fw-bold mb-1" style="color: #1E281F;">
+                <i class="bi bi-receipt-cutoff me-2" style="color: #5C725D;"></i>Historial de Ventas
+            </h3>
+            <small class="text-muted">Consulta de ventas registradas en mostrador y pedidos express con acceso directo al ticket</small>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row flex-wrap align-items-stretch align-items-sm-center gap-2">
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('exportar_ventas_csv') }}" class="btn btn-sm btn-noria-arena px-3 py-2">
+                    <i class="bi bi-file-earmark-spreadsheet me-1"></i>Exportar CSV
+                </a>
+                <a href="{{ url_for('pos_caja') }}" class="btn btn-sm btn-noria-oliva px-3 py-2">
+                    <i class="bi bi-upc-scan me-1" style="color: #E6CCA8;"></i>Ir a Caja POS
+                </a>
+            </div>
+
+            <!-- Filtro de Periodo -->
+            <div class="fin-period-group" role="group" aria-label="Filtrar historial de ventas por periodo">
+                <a href="{{ url_for('pos_ventas', periodo='hoy') }}" class="fin-period-btn {{ 'active' if periodo == 'hoy' else '' }}">Hoy</a>
+                <a href="{{ url_for('pos_ventas', periodo='semana') }}" class="fin-period-btn {{ 'active' if periodo == 'semana' else '' }}">7 días</a>
+                <a href="{{ url_for('pos_ventas', periodo='mes') }}" class="fin-period-btn {{ 'active' if periodo == 'mes' else '' }}">Este mes</a>
+                <a href="{{ url_for('pos_ventas', periodo='todo') }}" class="fin-period-btn {{ 'active' if periodo == 'todo' else '' }}">Todo</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tarjetas Resumen KPI -->
+<div class="row g-3 g-md-4 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Ventas Registradas</span>
+                <span class="fin-kpi-icon" style="background-color: #EEF2ED; color: #1E281F;">
+                    <i class="bi bi-bag-check"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value mb-2" style="color: #1E281F;">{{ total_registros }}</div>
+                <div class="d-flex flex-wrap gap-2 small text-muted">
+                    <span><i class="bi bi-shop me-1" style="color: #5C725D;"></i>Mostrador: <strong style="color: #1E281F;">{{ ventas_mostrador }}</strong></span>
+                    <span>·</span>
+                    <span><i class="bi bi-lightning-charge me-1" style="color: #B08456;"></i>Express: <strong style="color: #1E281F;">{{ ventas_express }}</strong></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="fin-kpi-card d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Ticket Promedio</span>
+                <span class="fin-kpi-icon" style="background-color: #EFE9DD; color: #2B3A2C;">
+                    <i class="bi bi-calculator"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value mb-2" style="color: #2B3A2C;">${{ "%.2f"|format(ticket_promedio) }}</div>
+                <div class="small text-muted">
+                    Calculado sobre <strong style="color: #1E281F;">{{ num_validas }}</strong> {{ 'venta vigente' if num_validas == 1 else 'ventas vigentes' }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="fin-kpi-card fin-kpi-card-featured d-flex flex-column justify-content-between">
+            <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                <span class="fin-kpi-label">Total Vendido</span>
+                <span class="fin-kpi-icon" style="background-color: rgba(230, 204, 168, 0.16); color: #E6CCA8;">
+                    <i class="bi bi-cash-coin"></i>
+                </span>
+            </div>
+            <div>
+                <div class="fin-kpi-value mb-2" style="color: #FFFFFF;">${{ "%.2f"|format(monto_total) }}</div>
+                <span class="badge rounded-pill fw-semibold"
+                      style="background-color: rgba(250, 247, 242, 0.14); color: #E6CCA8;">
+                    <i class="bi bi-check-circle-fill me-1"></i>Excluye pedidos cancelados
+                </span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla de Historial de Ventas -->
+<div class="pos-inventory-card">
+    <div class="p-3 bg-white border-bottom d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h6 class="fw-bold mb-0" style="color: #1E281F;">
+                <i class="bi bi-clock-history me-2" style="color: #5C725D;"></i>Registro de Operaciones
+            </h6>
+            <span id="contadorVentas" class="badge rounded-pill" style="background-color: #EEF2ED; color: #1E281F;">
+                {{ ventas|length }} de {{ ventas|length }}
+            </span>
+        </div>
+
+        <div class="d-flex flex-column flex-sm-row gap-2">
+            <select id="filtroMetodoVentas" class="form-select form-select-sm noria-input" style="min-width: 170px;" aria-label="Filtrar por método de pago">
+                <option value="">Todos los pagos</option>
+                <option value="efectivo">Efectivo</option>
+                <option value="transferencia">Transferencia</option>
+                <option value="tarjeta">Tarjeta</option>
+                <option value="credito">Crédito</option>
+            </select>
+
+            <div class="input-group input-group-sm" style="min-width: 240px;">
+                <span class="input-group-text bg-light border-end-0">
+                    <i class="bi bi-search" style="color: #5C725D;"></i>
+                </span>
+                <input type="text" id="filtroTextoVentas"
+                       class="form-control border-start-0 border-end-0"
+                       placeholder="Buscar #ticket, cajero, cliente..."
+                       autocomplete="off" aria-label="Buscar en historial de ventas">
+                <button type="button" id="btnLimpiarFiltroVentas"
+                        class="btn btn-outline-secondary border-start-0 d-none"
+                        title="Limpiar búsqueda" aria-label="Limpiar búsqueda">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive bg-white">
+        <table class="table table-hover align-middle mb-0" id="tablaHistorialVentas">
+            <thead class="pos-table-thead">
+                <tr>
+                    <th class="ps-3">Ticket</th>
+                    <th>Fecha y Hora</th>
+                    <th>Canal</th>
+                    <th>Cajero / Cliente</th>
+                    <th class="text-center">Artículos</th>
+                    <th>Método de Pago</th>
+                    <th>Estado</th>
+                    <th class="text-end">Total</th>
+                    <th class="text-end pe-3">Comprobante</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in ventas %}
+                <tr class="fila-venta-pos"
+                    data-ticket="{{ '%05d'|format(v.id_venta) }} {{ v.id_venta }} {{ (v.codigo_recoleccion or '')|lower }}"
+                    data-cajero="{{ (v.cajero or '')|lower }}"
+                    data-cliente="{{ (v.afiliado or v.cliente_express or '')|lower }}"
+                    data-metodo="{{ (v.metodo_pago or '')|lower }}"
+                    data-canal="{{ (v.canal or '')|lower }}">
+                    <td class="ps-3">
+                        <div class="fw-bold font-monospace" style="color: #1E281F;">#{{ "%05d"|format(v.id_venta) }}</div>
+                        {% if v.codigo_recoleccion %}
+                            <small class="text-muted font-monospace">{{ v.codigo_recoleccion }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted text-nowrap">
+                        {{ v.fecha_hora.strftime('%d/%m/%Y %H:%M') if v.fecha_hora else '—' }}
+                    </td>
+                    <td>
+                        {% if v.canal == 'express' %}
+                            <span class="badge rounded-pill" style="background-color: #EFE9DD; color: #6B3F1B; border: 1px solid #DFD6C7;">
+                                <i class="bi bi-lightning-charge-fill me-1"></i>Express
+                            </span>
+                        {% else %}
+                            <span class="badge-noria-linea">
+                                <i class="bi bi-shop me-1"></i>Mostrador
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="fw-semibold small" style="color: #1E281F;">{{ v.cajero }}</div>
+                        {% if v.afiliado %}
+                            <small class="text-muted"><i class="bi bi-person-badge me-1"></i>Afiliado: {{ v.afiliado }}</small>
+                        {% elif v.cliente_express %}
+                            <small class="text-muted"><i class="bi bi-person me-1"></i>Cliente: {{ v.cliente_express }}</small>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <span class="badge rounded-pill" style="background-color: #EEF2ED; color: #1E281F;">
+                            {{ v.total_unidades|cant }} {{ 'ud.' if v.total_unidades == 1 else 'uds.' }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if v.metodo_pago == 'Efectivo' %}
+                            <span class="badge rounded-pill text-bg-light border text-dark">
+                                <i class="bi bi-cash me-1 text-success"></i>Efectivo
+                            </span>
+                        {% elif v.metodo_pago == 'Tarjeta' %}
+                            <span class="badge rounded-pill text-bg-light border text-dark">
+                                <i class="bi bi-credit-card me-1 text-primary"></i>Tarjeta
+                            </span>
+                        {% elif v.metodo_pago == 'Transferencia' %}
+                            <span class="badge rounded-pill text-bg-light border text-dark">
+                                <i class="bi bi-bank me-1 text-info"></i>Transferencia
+                            </span>
+                        {% elif v.metodo_pago == 'Credito' %}
+                            <span class="badge rounded-pill text-bg-warning text-dark">
+                                <i class="bi bi-journal-check me-1"></i>Crédito
+                            </span>
+                        {% else %}
+                            <span class="badge rounded-pill text-bg-secondary">{{ v.metodo_pago or 'N/A' }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if v.estado_pedido == 'completado' %}
+                            <span class="badge rounded-pill" style="background-color: #E7F4EA; color: #1E6B34;">Completado</span>
+                        {% elif v.estado_pedido == 'pendiente' %}
+                            <span class="badge rounded-pill text-bg-warning text-dark">Pendiente</span>
+                        {% elif v.estado_pedido == 'listo_recoger' %}
+                            <span class="badge rounded-pill text-bg-info text-white">Listo</span>
+                        {% elif v.estado_pedido == 'cancelado' %}
+                            <span class="badge rounded-pill text-bg-danger">Cancelado</span>
+                        {% else %}
+                            <span class="badge rounded-pill text-bg-secondary">{{ v.estado_pedido }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-bold text-nowrap" style="color: {{ '#B42318' if v.estado_pedido == 'cancelado' else '#1E281F' }};">
+                        ${{ "%.2f"|format(v.total) }}
+                    </td>
+                    <td class="text-end pe-3 text-nowrap">
+                        <a href="{{ url_for('pos_ticket', id_venta=v.id_venta) }}"
+                           class="btn btn-sm btn-noria-oliva px-3"
+                           title="Abrir ticket #{{ '%05d'|format(v.id_venta) }}">
+                            <i class="bi bi-printer me-1" style="color: #E6CCA8;"></i>Ver Ticket
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="9" class="text-center text-muted py-5">
+                        <i class="bi bi-receipt d-block fs-2 mb-2" style="color: #5C725D;"></i>
+                        No hay ventas registradas para este periodo.
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if ventas %}
+                <tr id="filaSinResultadosVentas" class="d-none">
+                    <td colspan="9" class="text-center text-muted py-5">
+                        <i class="bi bi-search d-block fs-3 mb-2" style="color: #5C725D;"></i>
+                        No se encontraron ventas que coincidan con el filtro aplicado.
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const inputTexto = document.getElementById('filtroTextoVentas');
+    const selectMetodo = document.getElementById('filtroMetodoVentas');
+    const btnLimpiar = document.getElementById('btnLimpiarFiltroVentas');
+    const contador = document.getElementById('contadorVentas');
+    const filas = Array.from(document.querySelectorAll('.fila-venta-pos'));
+    const filaVacia = document.getElementById('filaSinResultadosVentas');
+    const total = filas.length;
+
+    if (!total) return;
+
+    function normalizar(texto) {
+        return (texto || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim();
+    }
+
+    function aplicarFiltros() {
+        const q = normalizar(inputTexto ? inputTexto.value : '');
+        const metodo = normalizar(selectMetodo ? selectMetodo.value : '');
+        let visibles = 0;
+
+        filas.forEach((fila) => {
+            const metodoFila = normalizar(fila.dataset.metodo);
+            const coincideMetodo = !metodo || metodoFila === metodo;
+
+            const contenido = normalizar(
+                `${fila.dataset.ticket} ${fila.dataset.cajero} ${fila.dataset.cliente} ${fila.dataset.canal} ${fila.dataset.metodo}`
+            );
+            const coincideTexto = !q || contenido.includes(q);
+
+            const mostrar = coincideMetodo && coincideTexto;
+            fila.classList.toggle('d-none', !mostrar);
+            if (mostrar) visibles++;
+        });
+
+        if (contador) {
+            contador.textContent = `${visibles} de ${total}`;
+        }
+        if (filaVacia) {
+            filaVacia.classList.toggle('d-none', visibles > 0);
+        }
+        if (btnLimpiar && inputTexto) {
+            btnLimpiar.classList.toggle('d-none', !inputTexto.value.trim());
+        }
+    }
+
+    if (inputTexto) inputTexto.addEventListener('input', aplicarFiltros);
+    if (selectMetodo) selectMetodo.addEventListener('change', aplicarFiltros);
+    if (btnLimpiar && inputTexto) {
+        btnLimpiar.addEventListener('click', () => {
+            inputTexto.value = '';
+            aplicarFiltros();
+            inputTexto.focus();
+        });
+    }
+})();
+</script>
+{% endblock %}
