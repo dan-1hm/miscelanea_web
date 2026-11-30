@@ -4,188 +4,82 @@
 {% block title %}NÓRIA | Despensa Local — Todo cerca. Todo mejor.{% endblock %}
 
 {% block main_content %}
-<!-- 1. PORTADA EDITORIAL CON FONDO FLUIDO Y NORIA SVG ANIMADA -->
+<!-- 1. PORTADA EDITORIAL FOTOGRÁFICA + TARJETA BLANCA FLOTANTE + OLA ORGÁNICA -->
 <section class="noria-hero-editorial">
+    <div class="noria-hero-photo" aria-hidden="true"></div>
     <div class="noria-hero-fluid" aria-hidden="true"></div>
 
     <!-- Motivo geométrico minimalista inspirado en una noria (60s linear infinite) -->
     <div class="noria-wheel-bg" aria-hidden="true">
         <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="200" cy="200" r="188" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6"/>
-            <circle cx="200" cy="200" r="168" stroke="currentColor" stroke-width="1.2"/>
-            <circle cx="200" cy="200" r="126" stroke="#F7F4EE" stroke-width="0.9"/>
-            <circle cx="200" cy="200" r="76" stroke="currentColor" stroke-width="1"/>
-            <circle cx="200" cy="200" r="24" stroke="#F7F4EE" stroke-width="1.2"/>
-            <circle cx="200" cy="200" r="6" fill="currentColor"/>
-            <!-- Radios geométricos de la noria -->
-            <g stroke="currentColor" stroke-width="0.9">
-                <line x1="200" y1="32" x2="200" y2="368"/>
-                <line x1="32" y1="200" x2="368" y2="200"/>
-                <line x1="81.2" y1="81.2" x2="318.8" y2="318.8"/>
-                <line x1="318.8" y1="81.2" x2="81.2" y2="318.8"/>
-                <line x1="116" y1="54.5" x2="284" y2="345.5" opacity="0.65"/>
-                <line x1="284" y1="54.5" x2="116" y2="345.5" opacity="0.65"/>
-                <line x1="54.5" y1="116" x2="345.5" y2="284" opacity="0.65"/>
-                <line x1="345.5" y1="116" x2="54.5" y2="284" opacity="0.65"/>
-            </g>
-            <!-- Nodos perimetrales minimalistas -->
-            <g fill="#F7F4EE">
-                <circle cx="200" cy="32" r="4"/>
-                <circle cx="368" cy="200" r="4"/>
-                <circle cx="200" cy="368" r="4"/>
-                <circle cx="32" cy="200" r="4"/>
-                <circle cx="318.8" cy="81.2" r="3.2"/>
-                <circle cx="318.8" cy="318.8" r="3.2"/>
-                <circle cx="81.2" cy="318.8" r="3.2"/>
-                <circle cx="81.2" cy="81.2" r="3.2"/>
+            <circle cx="200" cy="200" r="186" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6"/>
+            <circle cx="200" cy="200" r="164" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="118" stroke="#F7F4EE" stroke-width="0.9"/>
+            <circle cx="200" cy="200" r="64" stroke="currentColor" stroke-width="1"/>
+            <g stroke="currentColor" stroke-width="0.85">
+                <line x1="200" y1="36" x2="200" y2="364"/>
+                <line x1="36" y1="200" x2="364" y2="200"/>
+                <line x1="84" y1="84" x2="316" y2="316"/>
+                <line x1="316" y1="84" x2="84" y2="316"/>
             </g>
         </svg>
     </div>
 
-    <div class="container position-relative" style="z-index: 2;">
-        <div class="row align-items-center g-5">
-            <div class="col-lg-8 reveal-up">
-                <span class="noria-hero-eyebrow">Despensa Local · Todo cerca. Todo mejor.</span>
-
-                <h1 class="noria-hero-headline mb-4">
-                    Todo lo que necesitas, <em>más cerca de lo que imaginas.</em>
-                </h1>
-
-                <p class="noria-hero-lead mb-4">
-                    Productos esenciales, frescura seleccionada y precios transparentes. Arma tu canasta en línea y recoge tu Pedido Express en sucursal sin hacer filas.
-                </p>
-
-                <div class="d-flex flex-wrap align-items-center gap-3 pt-1">
-                    <a href="{{ url_for('catalogo') }}" class="btn-noria-hero-primary">
-                        <span>Explorar catálogo</span>
-                        <i class="bi bi-arrow-right btn-arrow"></i>
-                    </a>
-                    <a href="#pilares-noria" class="btn-noria-hero-secondary">
-                        <span>Conoce NÓRIA</span>
-                    </a>
-                </div>
-
-                <div class="noria-hero-meta">
-                    <div class="noria-hero-meta-item">
-                        <i class="bi bi-clock"></i>
-                        <span>Lun – Dom · 7:30 a.m. – 9:30 p.m.</span>
-                    </div>
-                    <div class="noria-hero-meta-item">
-                        <i class="bi bi-bag-check"></i>
-                        <span>Recolección Express en minutos</span>
-                    </div>
-                    {% if items_carrito %}
-                    <a href="{{ url_for('catalogo') }}" class="noria-hero-meta-item text-decoration-none" style="color: #E7D5AE;">
-                        <i class="bi bi-basket2-fill"></i>
-                        <span>Canasta activa: {{ items_carrito|length }} {{ 'artículo' if items_carrito|length == 1 else 'artículos' }} · ${{ "%.2f"|format(total_carrito) }}</span>
-                    </a>
-                    {% endif %}
-                </div>
+    <div class="container position-relative" style="z-index: 3;">
+        <div class="noria-hero-float-box reveal-up">
+            <span class="noria-hero-eyebrow">Despensa Local · NÓRIA</span>
+            <h1 class="noria-hero-headline">
+                Todo lo que necesitas, <em>más cerca de lo que imaginas.</em>
+            </h1>
+            <p class="noria-hero-lead">
+                En NÓRIA seleccionamos tus esenciales diarios con frescura constante y precios claros. Arma tu Canasta Express en línea y recógela en sucursal sin filas.
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="{{ url_for('catalogo') }}" class="btn-noria-hero-primary">
+                    <span>Explorar catálogo</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+                <a href="#pilares-noria" class="btn-noria-hero-secondary">
+                    <span>Conoce NÓRIA</span>
+                </a>
             </div>
 
-            <div class="col-lg-4 d-none d-lg-block reveal-up" data-delay="120">
-                <div class="noria-hero-aside-card">
-                    <div class="small text-uppercase fw-bold mb-3" style="color: #C6A769; letter-spacing: 0.16em; font-size: 0.68rem;">
-                        Tu compra en 3 pasos
-                    </div>
-                    <ol class="list-unstyled d-flex flex-column gap-3 mb-4 small" style="color: rgba(247, 244, 238, 0.85);">
-                        <li class="d-flex align-items-start gap-3">
-                            <span class="fw-bold" style="color: #C6A769;">01</span>
-                            <span>Explora el inventario real disponible hoy en sucursal.</span>
-                        </li>
-                        <li class="d-flex align-items-start gap-3">
-                            <span class="fw-bold" style="color: #C6A769;">02</span>
-                            <span>Agrega tus esenciales a tu Canasta Express.</span>
-                        </li>
-                        <li class="d-flex align-items-start gap-3">
-                            <span class="fw-bold" style="color: #C6A769;">03</span>
-                            <span>Pasa a recoger tu pedido preparado directo en mostrador.</span>
-                        </li>
-                    </ol>
-                    <a href="{{ url_for('contacto') }}" class="btn-noria-hero-secondary w-100 py-2 small">
-                        <i class="bi bi-chat-dots"></i>
-                        <span>Atención y pedidos especiales</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- 2. FRANJA DE BENEFICIOS / PILARES DE NÓRIA -->
-<section id="pilares-noria" class="noria-pillars-band">
-    <div class="container">
-        <div class="row align-items-end justify-content-between g-3 mb-4 reveal-up">
-            <div class="col-lg-7">
-                <span class="section-eyebrow d-block mb-2">Esencia NÓRIA</span>
-                <h2 class="section-heading-editorial mb-0">Una despensa pensada para tu ritmo diario</h2>
-            </div>
-            <div class="col-lg-4 text-lg-end">
-                <p class="small text-muted mb-0">Calidez de tienda de barrio con la comodidad de comprar sin esperas.</p>
-            </div>
-        </div>
-
-        <div class="row g-3 g-lg-4">
-            <div class="col-12 col-sm-6 col-lg-3 reveal-up" data-delay="0">
-                <div class="noria-pillar-item">
-                    <span class="noria-pillar-icon"><i class="bi bi-award"></i></span>
-                    <h3 class="noria-pillar-title">Productos seleccionados</h3>
-                    <p class="noria-pillar-desc">Surtido cotidiano con marcas confiables y precios claros en cada pasillo.</p>
-                </div>
-            </div>
-            <div class="col-12 col-sm-6 col-lg-3 reveal-up" data-delay="70">
-                <div class="noria-pillar-item">
-                    <span class="noria-pillar-icon"><i class="bi bi-brightness-high"></i></span>
-                    <h3 class="noria-pillar-title">Frescura constante</h3>
-                    <p class="noria-pillar-desc">Existencias verificadas al momento para que encuentres justo lo que buscas.</p>
-                </div>
-            </div>
-            <div class="col-12 col-sm-6 col-lg-3 reveal-up" data-delay="140">
-                <div class="noria-pillar-item">
-                    <span class="noria-pillar-icon"><i class="bi bi-bag-check"></i></span>
-                    <h3 class="noria-pillar-title">Pedido Express</h3>
-                    <p class="noria-pillar-desc">Aparta tus productos desde el celular y recógelos listos en pocos minutos.</p>
-                </div>
-            </div>
-            <div class="col-12 col-sm-6 col-lg-3 reveal-up" data-delay="210">
-                <div class="noria-pillar-item">
-                    <span class="noria-pillar-icon"><i class="bi bi-geo-alt"></i></span>
-                    <h3 class="noria-pillar-title">Cercanía y trato cálido</h3>
-                    <p class="noria-pillar-desc">Atención directa todos los días de la semana para las familias de tu comunidad.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- 3. PRODUCTOS DESTACADOS (TARJETAS LIMPIAS ESTILO EDITORIAL) -->
-<section class="band-ivory band-space">
-    <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5 reveal-up">
+            {% if items_carrito %}
             <div>
-                <span class="section-eyebrow d-block mb-2">Selección del día</span>
-                <h2 class="section-heading-editorial mb-1">Nuestros favoritos</h2>
-                <p class="text-muted mb-0" style="max-width: 500px;">
-                    Agrega directo a tu Canasta Express con un solo toque y recoge sin filas.
-                </p>
+                <a href="{{ url_for('catalogo') }}" class="noria-hero-cart-hint">
+                    <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
+                    <span>Tienes {{ items_carrito|length }} {{ 'artículo' if items_carrito|length == 1 else 'artículos' }} en tu canasta · ${{ "%.2f"|format(total_carrito) }}</span>
+                </a>
             </div>
-            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-outline-dark px-4 py-2 align-self-start align-self-md-end">
-                Ver catálogo completo <i class="bi bi-arrow-right ms-1"></i>
-            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Transición ondulada orgánica hacia la sección blanca (estilo referencia) -->
+    <div class="noria-hero-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 72" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,26 C260,72 520,0 820,38 C1080,70 1280,22 1440,34 L1440,72 L0,72 Z" fill="#FFFFFF"/>
+        </svg>
+    </div>
+</section>
+
+<!-- 2. NUESTROS FAVORITOS (FONDO BLANCO PURO, TARJETAS LIMPIAS ESTILO REFERENCIA) -->
+<section class="noria-favorites-section">
+    <div class="container">
+        <div class="text-center mb-4 mb-md-5 reveal-up">
+            <h2 class="noria-section-title-center">Nuestros favoritos</h2>
+            <p class="small text-muted mb-0">
+                Selección disponible hoy en sucursal · Agrega directo a tu Canasta Express
+            </p>
         </div>
 
-        <div class="row row-cols-2 row-cols-md-3 g-3 g-lg-4">
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3 g-lg-4">
             {% for p in productos_destacados %}
             {% set icono_cat = cat_icon(p.categoria) %}
             {% set tema_cat = cat_theme(p.categoria) %}
-            <div class="col reveal-up" data-delay="{{ (loop.index0 % 3) * 80 }}">
+            <div class="col reveal-up" data-delay="{{ (loop.index0 % 4) * 70 }}">
                 <article class="noria-product-card">
                     <div class="noria-product-media">
-                        <span class="noria-product-tag" title="{{ p.categoria }}">
-                            <i class="bi {{ icono_cat }}"></i>
-                            <span>{{ p.categoria }}</span>
-                        </span>
-
                         {% if p.stock_actual <= 5 %}
                         <span class="noria-product-stock-pill" title="Últimas unidades disponibles">
                             <span class="stock-dot-gold"></span>
@@ -209,6 +103,7 @@
                     </div>
 
                     <div class="noria-product-body">
+                        <span class="noria-product-cat-badge">{{ p.categoria }}</span>
                         <h3 class="noria-product-title">{{ p.nombre }}</h3>
                         {% if p.descripcion %}
                         <p class="noria-product-desc">{{ p.descripcion }}</p>
@@ -240,28 +135,117 @@
             </div>
             {% endfor %}
         </div>
+
+        <div class="text-center mt-4 mt-md-5 reveal-up">
+            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-outline-dark px-4 py-2">
+                Ver catálogo completo <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
     </div>
 </section>
 
-<!-- 4. EXPLORAR POR CATEGORÍA (BLANCO CÁLIDO) -->
-<section class="band-white band-space">
+<!-- 3. HISTORIA EDITORIAL + COLLAGE HEXAGONAL + PILARES (EXACTO A LA REFERENCIA) -->
+<section id="pilares-noria" class="noria-story-section">
     <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5 reveal-up">
-            <div>
-                <span class="section-eyebrow d-block mb-2">Pasillos NÓRIA</span>
-                <h2 class="section-heading-editorial mb-0">Explora por categoría</h2>
+        <div class="row align-items-center g-5">
+            <div class="col-lg-5 order-2 order-lg-1 reveal-up">
+                <span class="section-eyebrow d-block mb-2">Esencia NÓRIA</span>
+                <h2 class="section-heading-editorial mb-3">
+                    Despensa local, pensada para tu día
+                </h2>
+                <p class="small text-muted mb-4" style="line-height: 1.72;">
+                    La promesa de NÓRIA es acercarte productos seleccionados, frescura diaria y precios transparentes en un espacio cálido, combinando la cercanía de tu tienda de confianza con la comodidad de Pedido Express.
+                </p>
+
+                <!-- 4 Pilares minimalistas de NÓRIA -->
+                <div class="row g-2 mb-4">
+                    <div class="col-6">
+                        <div class="noria-pillar-mini">
+                            <span class="noria-pillar-mini-icon"><i class="bi bi-award"></i></span>
+                            <div>
+                                <div class="noria-pillar-mini-title">Selección cuidada</div>
+                                <p class="noria-pillar-mini-text">Esenciales y marcas confiables.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="noria-pillar-mini">
+                            <span class="noria-pillar-mini-icon"><i class="bi bi-brightness-high"></i></span>
+                            <div>
+                                <div class="noria-pillar-mini-title">Frescura constante</div>
+                                <p class="noria-pillar-mini-text">Inventario real al instante.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="noria-pillar-mini">
+                            <span class="noria-pillar-mini-icon"><i class="bi bi-bag-check"></i></span>
+                            <div>
+                                <div class="noria-pillar-mini-title">Pedido Express</div>
+                                <p class="noria-pillar-mini-text">Recoge listo sin hacer filas.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="noria-pillar-mini">
+                            <span class="noria-pillar-mini-icon"><i class="bi bi-geo-alt"></i></span>
+                            <div>
+                                <div class="noria-pillar-mini-title">Atención cercana</div>
+                                <p class="noria-pillar-mini-text">Abierto todos los días.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <a href="{{ url_for('catalogo') }}" class="btn-noria-hero-primary">
+                        <span>Explorar catálogo</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                    <a href="{{ url_for('contacto') }}" class="btn-noria-hero-secondary">
+                        <span>Contáctanos</span>
+                    </a>
+                </div>
             </div>
-            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2 align-self-start align-self-md-end">
-                Ir a todos los pasillos <i class="bi bi-arrow-right ms-1"></i>
-            </a>
+
+            <div class="col-lg-7 order-1 order-lg-2 reveal-up" data-delay="90">
+                <div class="noria-hex-collage">
+                    <div class="noria-hex-item noria-hex-left">
+                        <img src="{{ url_for('static', filename='img/tienda/collage-detalle.jpg') }}"
+                             alt="Ingredientes frescos, granos y selección local NÓRIA"
+                             loading="lazy" decoding="async">
+                    </div>
+                    <div class="noria-hex-item noria-hex-main">
+                        <img src="{{ url_for('static', filename='img/tienda/collage-principal.jpg') }}"
+                             alt="Despensa natural, café, especias y hierbas frescas NÓRIA"
+                             loading="lazy" decoding="async">
+                    </div>
+                    <div class="noria-hex-item noria-hex-corner">
+                        <img src="{{ url_for('static', filename='img/tienda/hero-despensa.jpg') }}"
+                             alt="Productos cotidianos de cocina en NÓRIA"
+                             loading="lazy" decoding="async"
+                             style="object-position: 82% 55%;">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 4. PASILLOS / CATEGORÍAS (CREMA CÁLIDO #F7F4EE) -->
+<section class="band-ivory band-space">
+    <div class="container">
+        <div class="text-center mb-4 mb-md-5 reveal-up">
+            <span class="section-eyebrow d-block mb-2">Pasillos NÓRIA</span>
+            <h2 class="noria-section-title-center mb-0">Explora por categoría</h2>
         </div>
 
         <div class="row g-3 g-md-4">
             {% for cat in categorias %}
             {% set icono = cat_icon(cat.nombre) %}
-            <div class="col-6 col-lg-3 reveal-up" data-delay="{{ (loop.index0 % 4) * 70 }}">
+            <div class="col-6 col-lg-3 reveal-up" data-delay="{{ (loop.index0 % 4) * 65 }}">
                 <a href="{{ url_for('catalogo', categoria=cat.id_categoria) }}" class="noria-cat-card">
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <span class="noria-cat-icon">
                             <i class="bi {{ icono }}"></i>
                         </span>
@@ -286,23 +270,35 @@
 
 <!-- 5. COMUNIDAD Y RESEÑAS (VERDE BOSQUE EDITORIAL) -->
 <section class="band-forest band-space">
+    <div class="noria-wheel-bg-sm" aria-hidden="true">
+        <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="120" stroke="#F7F4EE" stroke-width="0.9"/>
+            <g stroke="currentColor" stroke-width="0.9">
+                <line x1="200" y1="24" x2="200" y2="376"/>
+                <line x1="24" y1="200" x2="376" y2="200"/>
+                <line x1="75" y1="75" x2="325" y2="325"/>
+                <line x1="325" y1="75" x2="75" y2="325"/>
+            </g>
+        </svg>
+    </div>
+
     <div class="container position-relative" style="z-index: 2;">
         <div class="row align-items-center g-5">
             <div class="col-lg-5 reveal-up">
                 <span class="section-eyebrow d-block mb-2">Comunidad NÓRIA</span>
                 <h2 class="section-heading-editorial mb-3">
-                    Pensada para hacer tu día más ligero.
+                    Lo que opinan nuestros vecinos.
                 </h2>
                 <p class="mb-4" style="color: rgba(247, 244, 238, 0.78);">
-                    Combinamos la calidez de tu despensa de confianza con la agilidad de un pedido en línea.
+                    Cada compra y cada reseña nos ayudan a mejorar el surtido y mantener tu Pedido Express siempre listo.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{{ url_for('resenas') }}" class="btn-noria-hero-primary py-2 px-4">
-                        <span>Leer reseñas</span>
-                        <i class="bi bi-arrow-right btn-arrow"></i>
+                    <a href="{{ url_for('resenas') }}" class="btn btn-noria-cta py-2 px-4">
+                        Leer y dejar reseña <i class="bi bi-arrow-right ms-1 cta-arrow"></i>
                     </a>
-                    <a href="{{ url_for('contacto') }}" class="btn-noria-hero-secondary py-2 px-4">
-                        <span>Contacto</span>
+                    <a href="{{ url_for('contacto') }}" class="btn btn-noria-outline-light py-2 px-4">
+                        Contacto
                     </a>
                 </div>
             </div>

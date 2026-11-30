@@ -93,14 +93,14 @@
     </div>
 </section>
 
-<!-- 3. GRID EDITORIAL DE PRODUCTOS (CREMA CÁLIDO #F7F4EE) -->
-<section class="band-ivory band-space">
+<!-- 3. GRID EDITORIAL DE PRODUCTOS (BLANCO CÁLIDO ESTILO REFERENCIA) -->
+<section class="band-white band-space">
     <div class="container">
         {% if items_carrito %}
         <div class="pilar-card p-3 p-md-4 mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 reveal-fade"
-             style="background-color: #FFFFFF; border-color: rgba(198, 167, 105, 0.45);">
+             style="background-color: #F7F4EE; border-color: rgba(198, 167, 105, 0.45);">
             <div class="d-flex align-items-center gap-3">
-                <span class="icon-circle-noria" style="background-color: #F7F4EE; color: #162A1F; border-color: rgba(22, 42, 31, 0.1);">
+                <span class="icon-circle-noria" style="background-color: #FFFFFF; color: #162A1F; border-color: rgba(22, 42, 31, 0.1);">
                     <i class="bi bi-bag-check-fill"></i>
                 </span>
                 <div>
@@ -125,11 +125,6 @@
             <div class="col reveal-up" data-delay="{{ (loop.index0 % 4) * 65 }}">
                 <article class="noria-product-card">
                     <div class="noria-product-media">
-                        <span class="noria-product-tag" title="{{ p.categoria }}">
-                            <i class="bi {{ icono_cat }}"></i>
-                            <span>{{ p.categoria }}</span>
-                        </span>
-
                         {% if p.stock_actual <= 5 %}
                         <span class="noria-product-stock-pill" title="Últimas unidades disponibles">
                             <span class="stock-dot-gold"></span>
@@ -153,6 +148,7 @@
                     </div>
 
                     <div class="noria-product-body">
+                        <span class="noria-product-cat-badge">{{ p.categoria }}</span>
                         <h3 class="noria-product-title">{{ p.nombre }}</h3>
                         {% if p.descripcion %}
                         <p class="noria-product-desc">{{ p.descripcion }}</p>
