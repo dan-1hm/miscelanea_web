@@ -127,6 +127,17 @@
                 </ul>
 
                 <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center gap-2 pt-3 pt-lg-0 navbar-actions-divider">
+                    {% if not es_pos %}
+                        <a href="{{ url_for('catalogo') }}#abrir-canasta"
+                           id="noriaNavCartLink"
+                           class="btn btn-sm btn-noria-nav-cart d-inline-flex align-items-center justify-content-center gap-2"
+                           {% if request.endpoint == 'catalogo' %}data-canasta-open{% endif %}
+                           aria-label="Ver carrito">
+                            <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
+                            <span>Carrito</span>
+                            <span id="noriaNavCartCount" class="badge rounded-pill noria-nav-cart-badge">{{ carrito_nav_unidades }}</span>
+                        </a>
+                    {% endif %}
                     {% if session.get('empleado_id') %}
                         <span class="user-pill-noria px-3 py-1 rounded-pill text-center text-sm-start">
                             <i class="bi bi-person-circle me-1"></i>{{ session.get('empleado_nombre') }} ({{ session.get('empleado_rol') }})
@@ -265,6 +276,43 @@
                     navCollapse.addEventListener('hidden.bs.collapse', () => navbar.classList.remove('menu-open'));
                 }
             }
+
+            // Sincronización en tiempo real del contador del carrito (navbar, badges y drawer)
+            window.noriaSyncCartUI = function (carrito) {
+                if (!carrito) return;
+                const count = Number(carrito.count || 0);
+                const unidades = carrito.total_unidades != null ? carrito.total_unidades : count;
+                const total = Number(carrito.total || 0);
+
+                const navBadge = document.getElementById('noriaNavCartCount');
+                if (navBadge) {
+                    navBadge.textContent = String(unidades);
+                    navBadge.classList.remove('is-pulsing');
+                    void navBadge.offsetWidth;
+                    navBadge.classList.add('is-pulsing');
+                }
+
+                document.querySelectorAll('[data-cart-badge]').forEach((el) => {
+                    el.textContent = `${count} · $${total.toFixed(2)}`;
+                });
+
+                document.querySelectorAll('[data-cart-summary-text]').forEach((el) => {
+                    el.textContent = `Tu Canasta (${count} · $${total.toFixed(2)})`;
+                });
+
+                const chatCartBar = document.getElementById('noria-chat-cart-bar');
+                const chatCartSummary = document.getElementById('noria-chat-cart-summary');
+                if (chatCartBar) {
+                    chatCartBar.classList.toggle('d-none', count <= 0);
+                }
+                if (chatCartSummary) {
+                    chatCartSummary.textContent = `${unidades} ${Number(unidades) === 1 ? 'ud.' : 'uds.'} · $${total.toFixed(2)}`;
+                }
+
+                if (typeof window.noriaRenderCanastaDrawer === 'function') {
+                    window.noriaRenderCanastaDrawer(carrito);
+                }
+            };
 
             // Feedback visual sutil al agregar producto al carrito
             document.querySelectorAll('form').forEach((form) => {

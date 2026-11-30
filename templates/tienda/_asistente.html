@@ -1,25 +1,63 @@
-<!-- Widget Flotante: Asistente IA NÓRIA -->
+<!-- Widget Flotante: Asistente Inteligente de Compras NÓRIA -->
 <div id="noria-chat-widget">
     <div id="noria-chat-box" class="card mb-2 d-none">
         <div class="card-header chat-header-noria d-flex justify-content-between align-items-center py-2 px-3 border-0">
-            <span class="small fw-bold d-flex align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
                 <span class="chat-status-dot"></span>
-                <i class="bi bi-stars" style="color: #E6CCA8;"></i>Asistente NÓRIA
-            </span>
+                <div class="lh-sm">
+                    <div class="small fw-bold d-flex align-items-center gap-1">
+                        <i class="bi bi-stars" style="color: #C6A769;"></i>Asistente NÓRIA
+                    </div>
+                    <div style="font-size: 0.68rem; color: rgba(247, 244, 238, 0.72);">
+                        Carrito, despensa y recetas
+                    </div>
+                </div>
+            </div>
             <button type="button" id="noria-chat-close" class="btn btn-sm text-white p-0 border-0" aria-label="Cerrar asistente">
                 <i class="bi bi-x-lg"></i>
             </button>
         </div>
+
+        <!-- Barra rápida "Ver carrito" visible cuando hay productos -->
+        <div id="noria-chat-cart-bar"
+             class="noria-chat-cart-bar d-flex justify-content-between align-items-center px-3 py-2 {{ '' if carrito_nav_count > 0 else 'd-none' }}">
+            <span class="small fw-semibold d-flex align-items-center gap-1" style="color: #162A1F;">
+                <i class="bi bi-bag-check-fill" style="color: #4A5D4E;"></i>
+                <span id="noria-chat-cart-summary">
+                    {{ carrito_nav_unidades }} {{ 'ud.' if carrito_nav_unidades == 1 else 'uds.' }} · ${{ "%.2f"|format(carrito_nav_total) }}
+                </span>
+            </span>
+            <a href="{{ url_for('catalogo') }}#abrir-canasta"
+               id="noria-chat-cart-btn"
+               class="btn btn-xs noria-chat-ver-carrito-btn">
+                Ver carrito <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
         <div id="noria-chat-messages" class="card-body p-3">
-            <div class="p-2 px-3 rounded-3 bg-white border mb-2" style="border-color: rgba(30, 40, 31, 0.12) !important;">
-                ¡Hola! Soy el asistente de <strong>NÓRIA</strong>. Pregúntame por precios, productos disponibles o nuestro horario.
+            <div class="p-2 px-3 rounded-3 bg-white border mb-2" style="border-color: rgba(22, 42, 31, 0.1) !important;">
+                ¡Hola! Soy el asistente de compras de <strong>NÓRIA</strong>. Puedo agregar o quitar productos de tu carrito, armarte una despensa por presupuesto o sugerirte recetas con lo que llevas.
+            </div>
+
+            <!-- 3 Chips clicables iniciales -->
+            <div id="noria-chat-chips" class="noria-chat-chips mb-2">
+                <button type="button" class="noria-chat-chip" data-quick-msg="Ármame una despensa con productos básicos de la semana">
+                    <i class="bi bi-basket2 me-1"></i>Armar despensa
+                </button>
+                <button type="button" class="noria-chat-chip" data-quick-msg="Sugiere una receta práctica con los productos de mi carrito">
+                    <i class="bi bi-egg-fried me-1"></i>Receta con mi carrito
+                </button>
+                <button type="button" class="noria-chat-chip" data-quick-msg="¿Qué productos tienen disponibles hoy?">
+                    <i class="bi bi-grid me-1"></i>¿Qué productos tienen?
+                </button>
             </div>
         </div>
-        <div class="card-footer bg-white p-2 border-top" style="border-color: rgba(30, 40, 31, 0.08) !important;">
+
+        <div class="card-footer bg-white p-2 border-top" style="border-color: rgba(22, 42, 31, 0.08) !important;">
             <form id="noria-chat-form" class="input-group input-group-sm">
                 <input type="text" id="noria-chat-input" class="form-control noria-input"
-                       placeholder="Ej. ¿Tienen leche o café?" maxlength="400" required>
-                <button type="submit" class="btn btn-noria-oliva" id="noria-chat-send" aria-label="Enviar pregunta">
+                       placeholder="Ej. Agrega 2 leches o despensa con $250..." maxlength="400" required>
+                <button type="submit" class="btn btn-noria-oliva px-3" id="noria-chat-send" aria-label="Enviar pregunta">
                     <i class="bi bi-send-fill"></i>
                 </button>
             </form>
@@ -28,7 +66,7 @@
 
     <button type="button" id="noria-chat-toggle"
             class="btn btn-noria-oliva rounded-pill px-3 py-2 fw-semibold float-end">
-        <i class="bi bi-chat-dots-fill me-1" style="color: #E6CCA8;"></i>¿Te ayudo?
+        <i class="bi bi-chat-dots-fill me-1" style="color: #C6A769;"></i>¿Te ayudo?
     </button>
 </div>
 
@@ -41,9 +79,13 @@
     const input = document.getElementById('noria-chat-input');
     const sendBtn = document.getElementById('noria-chat-send');
     const messages = document.getElementById('noria-chat-messages');
+    const chipsWrap = document.getElementById('noria-chat-chips');
+    const chatCartBtn = document.getElementById('noria-chat-cart-btn');
     if (!toggleBtn || !form) return;
 
     const csrfToken = "{{ csrf_token() }}";
+    const endpointUrl = "{{ url_for('api_asistente') }}";
+    let enviando = false;
 
     toggleBtn.addEventListener('click', () => {
         chatBox.classList.toggle('d-none');
@@ -51,16 +93,28 @@
     });
     closeBtn.addEventListener('click', () => chatBox.classList.add('d-none'));
 
+    // Si estamos en /productos y existe el drawer, abrirlo directo sin recargar
+    if (chatCartBtn) {
+        chatCartBtn.addEventListener('click', (e) => {
+            if (typeof window.noriaOpenCanasta === 'function') {
+                e.preventDefault();
+                chatBox.classList.add('d-none');
+                window.noriaOpenCanasta();
+            }
+        });
+    }
+
     function addMessage(text, isUser) {
         const div = document.createElement('div');
         div.className = isUser
             ? 'p-2 px-3 rounded-3 text-white mb-2 ms-auto'
             : 'p-2 px-3 rounded-3 bg-white border mb-2';
+        div.style.whiteSpace = 'pre-line';
         if (isUser) {
-            div.style.backgroundColor = '#1E281F';
-            div.style.maxWidth = '85%';
+            div.style.backgroundColor = '#162A1F';
+            div.style.maxWidth = '86%';
         } else {
-            div.style.borderColor = 'rgba(30, 40, 31, 0.12)';
+            div.style.borderColor = 'rgba(22, 42, 31, 0.1)';
         }
         div.textContent = text;
         messages.appendChild(div);
@@ -68,36 +122,122 @@
         return div;
     }
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const texto = input.value.trim();
-        if (!texto) return;
+    function renderPropuestaCard(propuesta) {
+        if (!propuesta || !Array.isArray(propuesta.items) || !propuesta.items.length) return;
 
-        addMessage(texto, true);
-        input.value = '';
+        const card = document.createElement('div');
+        card.className = 'noria-chat-proposal mb-2';
+
+        const list = document.createElement('ul');
+        list.className = 'list-unstyled mb-2 small';
+        propuesta.items.forEach((it) => {
+            const li = document.createElement('li');
+            li.className = 'd-flex justify-content-between align-items-center gap-2 py-1 border-bottom';
+            li.style.borderColor = 'rgba(22, 42, 31, 0.07)';
+
+            const left = document.createElement('span');
+            left.textContent = `${it.cantidad} × ${it.nombre}`;
+            left.style.color = '#162A1F';
+
+            const right = document.createElement('strong');
+            right.textContent = `$${Number(it.subtotal).toFixed(2)}`;
+            right.style.color = '#162A1F';
+
+            li.appendChild(left);
+            li.appendChild(right);
+            list.appendChild(li);
+        });
+
+        const totalRow = document.createElement('div');
+        totalRow.className = 'd-flex justify-content-between align-items-center small fw-bold mb-2';
+        totalRow.style.color = '#162A1F';
+        const totalLbl = document.createElement('span');
+        totalLbl.textContent = 'Total estimado';
+        const totalVal = document.createElement('span');
+        totalVal.textContent = `$${Number(propuesta.total).toFixed(2)} MXN`;
+        totalRow.appendChild(totalLbl);
+        totalRow.appendChild(totalVal);
+
+        const confirmBtn = document.createElement('button');
+        confirmBtn.type = 'button';
+        confirmBtn.className = 'btn btn-noria-oliva btn-sm w-100 py-2 fw-semibold';
+        confirmBtn.innerHTML = '<i class="bi bi-bag-plus-fill me-1" style="color: #C6A769;"></i>';
+        const btnText = document.createElement('span');
+        btnText.textContent = propuesta.etiqueta || 'Agregar al carrito';
+        confirmBtn.appendChild(btnText);
+
+        confirmBtn.addEventListener('click', async () => {
+            if (enviando) return;
+            confirmBtn.disabled = true;
+            btnText.textContent = 'Agregando...';
+            await enviarPayload(
+                { accion_directa: 'confirmar_propuesta', items: propuesta.items },
+                'Sí, agrégalos al carrito'
+            );
+            confirmBtn.remove();
+        });
+
+        card.appendChild(list);
+        card.appendChild(totalRow);
+        card.appendChild(confirmBtn);
+        messages.appendChild(card);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function enviarPayload(payload, textoVisibleUsuario) {
+        if (enviando) return;
+        enviando = true;
         input.disabled = true;
         sendBtn.disabled = true;
-        const loading = addMessage('Consultando inventario...', false);
+
+        if (chipsWrap) chipsWrap.classList.add('d-none');
+        if (textoVisibleUsuario) addMessage(textoVisibleUsuario, true);
+        const loading = addMessage('Consultando inventario y carrito...', false);
 
         try {
-            const res = await fetch("{{ url_for('api_asistente') }}", {
+            const res = await fetch(endpointUrl, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRFToken': csrfToken
                 },
-                body: JSON.stringify({ mensaje: texto })
+                body: JSON.stringify(payload)
             });
             const data = await res.json();
             loading.textContent = data.respuesta || 'No hubo respuesta del servidor.';
+
+            if (data.carrito && typeof window.noriaSyncCartUI === 'function') {
+                window.noriaSyncCartUI(data.carrito);
+            }
+            if (data.propuesta) {
+                renderPropuestaCard(data.propuesta);
+            }
         } catch (err) {
             loading.textContent = 'Error de conexión con el asistente.';
         } finally {
+            enviando = false;
             input.disabled = false;
             sendBtn.disabled = false;
             input.focus();
             messages.scrollTop = messages.scrollHeight;
         }
+    }
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const texto = input.value.trim();
+        if (!texto) return;
+        input.value = '';
+        await enviarPayload({ mensaje: texto }, texto);
+    });
+
+    // Chips rápidos de inicio
+    document.querySelectorAll('[data-quick-msg]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+            const msg = chip.getAttribute('data-quick-msg');
+            if (!msg) return;
+            enviarPayload({ mensaje: msg }, chip.textContent.trim());
+        });
     });
 })();
 </script>

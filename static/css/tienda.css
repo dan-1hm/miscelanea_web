@@ -1118,6 +1118,118 @@
 }
 
 /* =========================================================
+   BOTÓN DE CARRITO EN NAVBAR + ASISTENTE INTELIGENTE NÓRIA
+   ========================================================= */
+.btn-noria-nav-cart {
+    background-color: rgba(247, 244, 238, 0.12);
+    color: var(--noria-white);
+    border: 1px solid rgba(198, 167, 105, 0.48);
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0.34rem 0.82rem;
+    transition: background-color 260ms ease, border-color 260ms ease, transform 240ms var(--noria-ease-pub);
+}
+
+.btn-noria-nav-cart:hover,
+.btn-noria-nav-cart:focus {
+    background-color: rgba(198, 167, 105, 0.24);
+    border-color: var(--noria-gold);
+    color: var(--noria-white);
+    transform: translateY(-1px);
+}
+
+.noria-nav-cart-badge {
+    background-color: var(--noria-cream);
+    color: var(--noria-forest);
+    font-size: 0.72rem;
+    font-weight: 800;
+    min-width: 22px;
+    padding: 0.22rem 0.45rem;
+}
+
+.noria-nav-cart-badge.is-pulsing {
+    animation: noriaCartPop 420ms var(--noria-ease-pub);
+}
+
+@keyframes noriaCartPop {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.32); background-color: var(--noria-gold); }
+    100% { transform: scale(1); }
+}
+
+.noria-public-view #noria-chat-box {
+    width: min(365px, calc(100vw - 28px));
+}
+
+.noria-public-view #noria-chat-messages {
+    height: 300px;
+}
+
+.noria-chat-cart-bar {
+    background-color: var(--noria-cream);
+    border-bottom: 1px solid rgba(22, 42, 31, 0.08);
+}
+
+.noria-chat-ver-carrito-btn {
+    background-color: var(--noria-forest);
+    color: var(--noria-white);
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.26rem 0.72rem;
+    text-decoration: none;
+    transition: background-color 220ms ease;
+}
+
+.noria-chat-ver-carrito-btn:hover {
+    background-color: var(--noria-olive);
+    color: var(--noria-white);
+}
+
+.noria-chat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.noria-chat-chip {
+    background-color: var(--noria-white);
+    color: var(--noria-forest);
+    border: 1px solid rgba(22, 42, 31, 0.16);
+    border-radius: 999px;
+    padding: 0.34rem 0.74rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease, transform 200ms ease;
+}
+
+.noria-chat-chip:hover,
+.noria-chat-chip:focus {
+    background-color: var(--noria-forest);
+    border-color: var(--noria-forest);
+    color: var(--noria-cream);
+    transform: translateY(-1px);
+}
+
+.noria-chat-chip i {
+    color: var(--noria-olive);
+}
+
+.noria-chat-chip:hover i {
+    color: var(--noria-gold);
+}
+
+.noria-chat-proposal {
+    background-color: var(--noria-white);
+    border: 1px solid rgba(198, 167, 105, 0.55);
+    border-radius: 14px;
+    padding: 0.75rem 0.85rem;
+    box-shadow: 0 4px 14px rgba(22, 42, 31, 0.06);
+}
+
+/* =========================================================
    FOOTER EDITORIAL NÓRIA
    ========================================================= */
 .noria-public-view .footer-noria {

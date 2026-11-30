@@ -37,7 +37,7 @@
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <button type="button" class="btn-noria-hero-primary" data-canasta-open>
                     <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
-                    <span>Tu Canasta ({{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }})</span>
+                    <span data-cart-summary-text>Tu Canasta ({{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }})</span>
                 </button>
                 <a href="#filtros-catalogo" class="btn-noria-hero-secondary">
                     <span>Buscar productos</span>
@@ -256,7 +256,7 @@
 <button type="button" class="canasta-trigger-btn canasta-fab" data-canasta-open aria-label="Abrir Canasta Express">
     <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
     <span class="d-none d-sm-inline">Canasta</span>
-    <span class="badge rounded-pill px-2 py-1" style="background-color: #F7F4EE; color: #162A1F;">
+    <span class="badge rounded-pill px-2 py-1" data-cart-badge style="background-color: #F7F4EE; color: #162A1F;">
         {{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }}
     </span>
 </button>
@@ -269,7 +269,7 @@
             <i class="bi bi-bag-check-fill fs-5" style="color: #C6A769;"></i>
             <div>
                 <h5 id="canastaDrawerTitle" class="mb-0 fw-semibold text-white font-serif-noria">Tu Canasta Express</h5>
-                <small style="color: rgba(247, 244, 238, 0.72);">
+                <small id="canastaDrawerSubtitle" style="color: rgba(247, 244, 238, 0.72);">
                     {{ items_carrito|length }} {{ 'artículo' if items_carrito|length == 1 else 'artículos' }} seleccionados
                 </small>
             </div>
@@ -279,7 +279,7 @@
         </button>
     </div>
 
-    <div class="canasta-drawer-body">
+    <div id="canastaDrawerBody" class="canasta-drawer-body">
         {% if items_carrito %}
         <ul class="list-group list-group-flush mb-3">
             {% for item in items_carrito %}
@@ -373,10 +373,103 @@
         document.body.style.overflow = '';
     }
 
-    openTriggers.forEach((btn) => btn.addEventListener('click', openCanasta));
+    openTriggers.forEach((btn) => btn.addEventListener('click', (e) => {
+        if (btn.tagName === 'A') e.preventDefault();
+        openCanasta();
+    }));
     closeTriggers.forEach((btn) => btn.addEventListener('click', closeCanasta));
     if (closeBtn) closeBtn.addEventListener('click', closeCanasta);
     if (backdrop) backdrop.addEventListener('click', closeCanasta);
+
+    window.noriaOpenCanasta = openCanasta;
+
+    // Auto-abrir canasta si viene desde botón "Ver carrito" en otra vista
+    if (window.location.hash === '#abrir-canasta') {
+        openCanasta();
+    }
+
+    // Actualización en tiempo real del contenido del drawer cuando el asistente modifica el carrito
+    const drawerBody = document.getElementById('canastaDrawerBody');
+    const drawerSubtitle = document.getElementById('canastaDrawerSubtitle');
+    const csrfTokenDrawer = "{{ csrf_token() }}";
+    const confirmarUrl = "{{ url_for('confirmar_pedido_express') }}";
+
+    function escapeHtml(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    window.noriaRenderCanastaDrawer = function (carrito) {
+        if (!drawerBody || !carrito) return;
+        const items = Array.isArray(carrito.items) ? carrito.items : [];
+        const total = Number(carrito.total || 0);
+
+        if (drawerSubtitle) {
+            drawerSubtitle.textContent = `${items.length} ${items.length === 1 ? 'artículo' : 'artículos'} seleccionados`;
+        }
+
+        if (!items.length) {
+            drawerBody.innerHTML = `
+                <div class="text-center py-5 px-3">
+                    <span class="noria-hex-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.6rem;">
+                        <i class="bi bi-basket2"></i>
+                    </span>
+                    <h6 class="fw-semibold font-serif-noria mb-2" style="color: #162A1F;">Tu canasta está vacía</h6>
+                    <p class="small text-muted mb-4">
+                        Agrega productos del catálogo para apartar tu pedido y recogerlo en minutos sin filas.
+                    </p>
+                    <button type="button" class="btn btn-noria-outline-dark px-4 py-2" data-canasta-close>
+                        Seguir explorando
+                    </button>
+                </div>`;
+            drawerBody.querySelectorAll('[data-canasta-close]').forEach((b) => b.addEventListener('click', closeCanasta));
+            return;
+        }
+
+        const listHtml = items.map((item) => `
+            <li class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-2"
+                style="border-color: rgba(22, 42, 31, 0.08);">
+                <div class="min-w-0">
+                    <div class="small fw-bold text-truncate" style="color: #162A1F;">${escapeHtml(item.nombre)}</div>
+                    <small class="text-muted">${item.cantidad} × $${Number(item.precio_venta).toFixed(2)}</small>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <span class="small fw-bold" style="color: #162A1F;">$${Number(item.subtotal).toFixed(2)}</span>
+                    <form method="POST" action="/carrito/quitar/${Number(item.id_producto)}">
+                        <input type="hidden" name="csrf_token" value="${csrfTokenDrawer}">
+                        <button type="submit" class="btn-quitar-item" title="Quitar" aria-label="Quitar ${escapeHtml(item.nombre)}">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </form>
+                </div>
+            </li>`).join('');
+
+        drawerBody.innerHTML = `
+            <ul class="list-group list-group-flush mb-3">${listHtml}</ul>
+            <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-4">
+                <span class="fw-bold" style="color: #162A1F;">Total estimado</span>
+                <span class="fs-4 fw-bold" style="color: #162A1F;">$${total.toFixed(2)}</span>
+            </div>
+            <form method="POST" action="${confirmarUrl}">
+                <input type="hidden" name="csrf_token" value="${csrfTokenDrawer}">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Tu nombre *</label>
+                    <input type="text" name="cliente_express" class="form-control noria-input py-2" placeholder="Ej. María López" required>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Teléfono / WhatsApp *</label>
+                    <input type="tel" name="telefono_express" class="form-control noria-input py-2" placeholder="10 dígitos" required>
+                </div>
+                <div class="d-grid">
+                    <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
+                        <i class="bi bi-check2-circle me-2" style="color: #C6A769;"></i>Confirmar Pedido Express
+                    </button>
+                </div>
+            </form>`;
+    };
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && drawer.classList.contains('is-open')) {

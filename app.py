@@ -1,6 +1,8 @@
 from decimal import Decimal, InvalidOperation
 from functools import wraps
+import json
 import os
+import re
 import uuid
 from dotenv import load_dotenv
 from flask import jsonify
@@ -137,6 +139,139 @@ def calcular_resumen_lista(carrito_dict):
         )
 
     return items, total.quantize(Decimal("0.01"))
+
+
+@app.context_processor
+def inject_carrito_publico():
+    """Inyecta el resumen ligero de la Canasta Express en todas las vistas públicas."""
+    items, total = calcular_resumen_lista(session.get("carrito_express", {}))
+    total_unidades = sum((item["cantidad"] for item in items), Decimal("0"))
+    unidades_fmt = (
+        int(total_unidades)
+        if total_unidades == total_unidades.to_integral_value()
+        else float(total_unidades)
+    )
+    return {
+        "carrito_nav_count": len(items),
+        "carrito_nav_unidades": unidades_fmt,
+        "carrito_nav_total": total,
+    }
+
+
+def resumen_carrito_express_dict():
+    """Devuelve el estado actual de session['carrito_express'] en formato JSON."""
+    items, total = calcular_resumen_lista(session.get("carrito_express", {}))
+    total_unidades = sum((item["cantidad"] for item in items), Decimal("0"))
+    unidades_fmt = (
+        int(total_unidades)
+        if total_unidades == total_unidades.to_integral_value()
+        else float(total_unidades)
+    )
+    return {
+        "items": [
+            {
+                "id_producto": item["id_producto"],
+                "nombre": item["nombre"],
+                "precio_venta": float(item["precio_venta"]),
+                "cantidad": (
+                    int(item["cantidad"])
+                    if item["cantidad"] == item["cantidad"].to_integral_value()
+                    else float(item["cantidad"])
+                ),
+                "subtotal": float(item["subtotal"]),
+            }
+            for item in items
+        ],
+        "count": len(items),
+        "total_unidades": unidades_fmt,
+        "total": float(total),
+    }
+
+
+def carrito_express_agregar_item(conn, id_producto, cantidad):
+    """Agrega un producto a session['carrito_express'] validando existencia, estado activo y stock en MySQL."""
+    try:
+        id_prod_int = int(id_producto)
+        cant_dec = Decimal(str(cantidad))
+        if cant_dec <= 0:
+            raise ValueError()
+    except (TypeError, ValueError, InvalidOperation):
+        return False, "Cantidad no válida.", None
+
+    with conn.cursor() as cursor:
+        cursor.execute(
+            "SELECT id_producto, nombre, precio_venta, stock_actual FROM productos WHERE id_producto = %s AND activo = 1",
+            (id_prod_int,),
+        )
+        producto = cursor.fetchone()
+
+    if not producto:
+        return False, "El producto no está disponible.", None
+
+    carrito = session.get("carrito_express", {})
+    key = str(producto["id_producto"])
+    cantidad_actual = (
+        Decimal(str(carrito[key]["cantidad"])) if key in carrito else Decimal("0.00")
+    )
+    nueva_cantidad = cantidad_actual + cant_dec
+
+    if nueva_cantidad > Decimal(str(producto["stock_actual"])):
+        stock_fmt = formatear_cantidad(producto["stock_actual"])
+        return (
+            False,
+            f"Solo hay {stock_fmt} unidades disponibles de {producto['nombre']}.",
+            producto,
+        )
+
+    carrito[key] = {
+        "nombre": producto["nombre"],
+        "precio_venta": str(producto["precio_venta"]),
+        "cantidad": str(nueva_cantidad),
+    }
+    session["carrito_express"] = carrito
+    session.modified = True
+    return True, f"Agregado: {producto['nombre']}", producto
+
+
+def carrito_express_quitar_item(id_producto, cantidad=None):
+    """Quita un producto del carrito o resta una cantidad específica."""
+    carrito = session.get("carrito_express", {})
+    key = str(id_producto)
+    if key not in carrito:
+        return False, "Ese producto no está en tu carrito."
+
+    nombre = carrito[key]["nombre"]
+    if cantidad is None:
+        carrito.pop(key, None)
+        session["carrito_express"] = carrito
+        session.modified = True
+        return True, f"Se quitó {nombre} de tu carrito."
+
+    try:
+        cant_restar = Decimal(str(cantidad))
+        if cant_restar <= 0:
+            raise ValueError()
+    except (TypeError, ValueError, InvalidOperation):
+        return False, "Cantidad a quitar no válida."
+
+    cant_actual = Decimal(str(carrito[key]["cantidad"]))
+    nueva_cant = cant_actual - cant_restar
+    if nueva_cant <= 0:
+        carrito.pop(key, None)
+        msg = f"Se quitó {nombre} de tu carrito."
+    else:
+        carrito[key]["cantidad"] = str(nueva_cant)
+        msg = f"Se redujo {nombre} a {formatear_cantidad(nueva_cant)}."
+
+    session["carrito_express"] = carrito
+    session.modified = True
+    return True, msg
+
+
+def carrito_express_vaciar():
+    """Vacía por completo session['carrito_express']."""
+    session.pop("carrito_express", None)
+    session.modified = True
 
 
 # =========================================================
@@ -300,41 +435,8 @@ def carrito_agregar():
 
     conn = get_db_connection()
     try:
-        with conn.cursor() as cursor:
-            cursor.execute(
-                "SELECT id_producto, nombre, precio_venta, stock_actual FROM productos WHERE id_producto = %s AND activo = 1",
-                (id_producto,),
-            )
-            producto = cursor.fetchone()
-
-        if not producto:
-            flash("El producto no está disponible.", "warning")
-            return redirect(url_for("catalogo"))
-
-        carrito = session.get("carrito_express", {})
-        key = str(producto["id_producto"])
-        cantidad_actual = (
-            Decimal(str(carrito[key]["cantidad"]))
-            if key in carrito
-            else Decimal("0.00")
-        )
-        nueva_cantidad = cantidad_actual + cantidad
-
-        if nueva_cantidad > producto["stock_actual"]:
-            flash(
-                f"Solo hay {producto['stock_actual']} unidades disponibles de {producto['nombre']}.",
-                "warning",
-            )
-            return redirect(url_for("catalogo"))
-
-        carrito[key] = {
-            "nombre": producto["nombre"],
-            "precio_venta": str(producto["precio_venta"]),
-            "cantidad": str(nueva_cantidad),
-        }
-        session["carrito_express"] = carrito
-        session.modified = True
-        flash(f"Agregado: {producto['nombre']}", "success")
+        ok, msg, _ = carrito_express_agregar_item(conn, id_producto, cantidad)
+        flash(msg, "success" if ok else "warning")
     finally:
         conn.close()
 
@@ -343,31 +445,23 @@ def carrito_agregar():
 
 @app.route("/carrito/quitar/<int:id_producto>", methods=["POST"])
 def carrito_quitar(id_producto):
-    carrito = session.get("carrito_express", {})
-    key = str(id_producto)
-    if key in carrito:
-        carrito.pop(key, None)
-        session["carrito_express"] = carrito
-        session.modified = True
+    ok, _ = carrito_express_quitar_item(id_producto)
+    if ok:
         flash("Producto eliminado de tu canasta.", "info")
     return redirect(url_for("catalogo"))
 
 
 @app.route("/carrito/eliminar/<int:id_producto>", methods=["POST"])
 def carrito_eliminar(id_producto):
-    carrito = session.get("carrito_express", {})
-    key = str(id_producto)
-    if key in carrito:
-        del carrito[key]
-        session["carrito_express"] = carrito
-        session.modified = True
+    ok, _ = carrito_express_quitar_item(id_producto)
+    if ok:
         flash("Artículo retirado del carrito.", "info")
     return redirect(url_for("catalogo"))
 
 
 @app.route("/carrito/vaciar", methods=["POST"])
 def carrito_vaciar():
-    session.pop("carrito_express", None)
+    carrito_express_vaciar()
     flash("Carrito vaciado.", "info")
     return redirect(url_for("catalogo"))
 
@@ -1934,13 +2028,181 @@ def pos_resena_toggle(id_resena):
 # =========================================================
 
 
+def _extraer_presupuesto_mensaje(texto):
+    """Detecta un presupuesto numérico explícito en la petición (ej. '$250', 'con 300 pesos')."""
+    if not texto:
+        return None
+    patrones = [
+        r"\$\s*(\d+(?:[.,]\d{1,2})?)",
+        r"(?:presupuesto\s*(?:de)?|con|hasta|máximo|maximo|de)\s*\$?\s*(\d+(?:[.,]\d{1,2})?)\s*(?:pesos|mxn|\$)?",
+        r"(\d+(?:[.,]\d{1,2})?)\s*(?:pesos|mxn)",
+    ]
+    for pat in patrones:
+        m = re.search(pat, texto, flags=re.IGNORECASE)
+        if m:
+            try:
+                val = Decimal(m.group(1).replace(",", "."))
+                if val > 0:
+                    return val
+            except InvalidOperation:
+                continue
+    return None
+
+
+def _parsear_json_asistente(texto_crudo):
+    """Extrae y parsea el objeto JSON devuelto por el modelo con tolerancia a bloques markdown."""
+    limpio = (texto_crudo or "").strip()
+    if limpio.startswith("```"):
+        limpio = re.sub(r"^```(?:json)?\s*", "", limpio, flags=re.IGNORECASE)
+        limpio = re.sub(r"\s*```$", "", limpio)
+    try:
+        data = json.loads(limpio)
+        if isinstance(data, dict):
+            return data
+    except (ValueError, TypeError):
+        pass
+
+    inicio = limpio.find("{")
+    fin = limpio.rfind("}")
+    if inicio != -1 and fin > inicio:
+        try:
+            data = json.loads(limpio[inicio : fin + 1])
+            if isinstance(data, dict):
+                return data
+        except (ValueError, TypeError):
+            pass
+
+    return {"respuesta": limpio or "No pude generar una respuesta en este momento.", "accion": "none", "items": [], "propuesta": []}
+
+
+def _verificar_propuesta_contra_inventario(propuesta_raw, productos_por_id, presupuesto_max=None):
+    """Valida contra MySQL cada producto propuesto, suma precios reales y respeta el presupuesto."""
+    agrupados = {}
+    orden = []
+    for entry in propuesta_raw or []:
+        if not isinstance(entry, dict):
+            continue
+        try:
+            pid = int(entry.get("id_producto"))
+            cant = Decimal(str(entry.get("cantidad", 1)))
+        except (TypeError, ValueError, InvalidOperation):
+            continue
+        if pid not in productos_por_id or cant <= 0:
+            continue
+        if pid not in agrupados:
+            orden.append(pid)
+            agrupados[pid] = Decimal("0")
+        agrupados[pid] += cant
+
+    items_verificados = []
+    total = Decimal("0.00")
+
+    for pid in orden:
+        prod = productos_por_id[pid]
+        stock = Decimal(str(prod["stock_actual"]))
+        precio = Decimal(str(prod["precio_venta"]))
+        cant = min(agrupados[pid], stock)
+        if cant <= 0:
+            continue
+
+        # Si hay presupuesto explícito, ajustar cantidad o saltar para no excederlo
+        if presupuesto_max is not None:
+            restante = presupuesto_max - total
+            if restante < precio:
+                continue
+            if (cant * precio) > restante:
+                max_enteras = int(restante // precio)
+                if max_enteras <= 0:
+                    continue
+                cant = Decimal(str(max_enteras))
+
+        subtotal = (cant * precio).quantize(Decimal("0.01"))
+        total = (total + subtotal).quantize(Decimal("0.01"))
+        items_verificados.append(
+            {
+                "id_producto": pid,
+                "nombre": prod["nombre"],
+                "precio_venta": float(precio),
+                "cantidad": int(cant) if cant == cant.to_integral_value() else float(cant),
+                "subtotal": float(subtotal),
+            }
+        )
+
+    return items_verificados, total
+
+
+def _guardar_historial_asistente(pregunta, respuesta):
+    historial = session.get("asistente_historial", [])
+    historial.append({"role": "usuario", "texto": pregunta[:280]})
+    historial.append({"role": "asistente", "texto": respuesta[:420]})
+    session["asistente_historial"] = historial[-10:]
+    session.modified = True
+
+
 @app.route("/api/asistente", methods=["POST"])
 def api_asistente():
+    data = request.get_json(silent=True) or {}
+    accion_directa = (data.get("accion_directa") or "").strip()
+
+    # Acción directa desde botón interactivo (ej. confirmar propuesta de despensa o ingredientes faltantes)
+    if accion_directa == "confirmar_propuesta":
+        propuesta_items = data.get("items") or session.get("asistente_propuesta") or []
+        if not propuesta_items:
+            return jsonify(
+                {
+                    "respuesta": "No hay una propuesta pendiente por agregar en este momento.",
+                    "accion_ejecutada": "none",
+                    "propuesta": None,
+                    "carrito": resumen_carrito_express_dict(),
+                }
+            )
+
+        conn = get_db_connection()
+        agregados = []
+        avisos = []
+        try:
+            for item in propuesta_items:
+                if not isinstance(item, dict):
+                    continue
+                ok, msg, prod = carrito_express_agregar_item(
+                    conn, item.get("id_producto"), item.get("cantidad", 1)
+                )
+                if ok and prod:
+                    cant_fmt = formatear_cantidad(item.get("cantidad", 1))
+                    agregados.append(f"{cant_fmt} × {prod['nombre']}")
+                else:
+                    avisos.append(msg)
+        finally:
+            conn.close()
+
+        session.pop("asistente_propuesta", None)
+        session.modified = True
+
+        resumen = resumen_carrito_express_dict()
+        if agregados:
+            texto = (
+                f"¡Listo! Agregué a tu carrito: {', '.join(agregados)}. "
+                f"Tu total actual es ${resumen['total']:.2f} MXN."
+            )
+            if avisos:
+                texto += " Nota: " + " ".join(avisos)
+        else:
+            texto = "No se pudieron agregar los productos propuestos. " + " ".join(avisos)
+
+        _guardar_historial_asistente("Confirmar y agregar propuesta al carrito", texto)
+        return jsonify(
+            {
+                "respuesta": texto,
+                "accion_ejecutada": "add" if agregados else "none",
+                "propuesta": None,
+                "carrito": resumen,
+            }
+        )
+
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return jsonify({"respuesta": "El asistente no está configurado todavía."}), 503
 
-    data = request.get_json(silent=True) or {}
     pregunta = (data.get("mensaje") or "").strip()
     if not pregunta:
         return jsonify({"respuesta": "Escribe tu pregunta para poder ayudarte."}), 400
@@ -1951,51 +2213,118 @@ def api_asistente():
             }
         ), 400
 
-    # 1. Consultar inventario real disponible
+    # 1. Consultar inventario real disponible (con IDs para acciones exactas)
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
             cursor.execute("""
-                SELECT p.nombre, p.precio_venta, p.stock_actual, c.nombre AS categoria
+                SELECT p.id_producto, p.nombre, p.descripcion, p.precio_venta,
+                       p.stock_actual, c.nombre AS categoria
                 FROM productos p
                 INNER JOIN categorias c ON p.id_categoria = c.id_categoria
                 WHERE p.activo = 1 AND p.stock_actual > 0
                 ORDER BY c.nombre ASC, p.nombre ASC
-                LIMIT 120
+                LIMIT 150
             """)
             productos = cursor.fetchall()
     finally:
         conn.close()
 
+    productos_por_id = {int(p["id_producto"]): p for p in productos}
+
     if productos:
         catalogo_texto = "\n".join(
-            f"- {p['nombre']} ({p['categoria']}): ${p['precio_venta']:.2f} | Disponibles: {int(p['stock_actual']) if p['stock_actual'] == int(p['stock_actual']) else p['stock_actual']}"
+            f"- [ID:{p['id_producto']}] {p['nombre']} ({p['categoria']}): ${Decimal(str(p['precio_venta'])):.2f} | Stock: {formatear_cantidad(p['stock_actual'])}"
+            + (f" | {p['descripcion']}" if p.get("descripcion") else "")
             for p in productos
         )
     else:
         catalogo_texto = "Actualmente no hay productos con stock disponible."
 
+    carrito_actual = resumen_carrito_express_dict()
+    if carrito_actual["items"]:
+        carrito_texto = "\n".join(
+            f"- [ID:{i['id_producto']}] {i['nombre']} × {i['cantidad']} (${i['precio_venta']:.2f} c/u = ${i['subtotal']:.2f})"
+            for i in carrito_actual["items"]
+        )
+        carrito_texto += f"\nTotal actual del carrito: ${carrito_actual['total']:.2f} MXN"
+    else:
+        carrito_texto = "El carrito está vacío."
+
+    propuesta_pendiente = session.get("asistente_propuesta") or []
+    if propuesta_pendiente:
+        propuesta_texto = "\n".join(
+            f"- [ID:{i['id_producto']}] {i['nombre']} × {i['cantidad']} (${i['precio_venta']:.2f} c/u)"
+            for i in propuesta_pendiente
+        )
+    else:
+        propuesta_texto = "Ninguna."
+
+    historial = session.get("asistente_historial", [])[-8:]
+    historial_texto = (
+        "\n".join(f"{h['role'].upper()}: {h['texto']}" for h in historial)
+        if historial
+        else "Inicio de conversación."
+    )
+
     instrucciones = f"""
-    Eres el asistente virtual de la tienda local NÓRIA.
-    Responde siempre en español, de forma amable, breve y clara (máximo 3-4 líneas).
-    Información de la tienda:
-    - Horario: Lunes a Domingo de 7:30 a.m. a 9:30 p.m.
-    - Servicio: Pedido Express desde el catálogo web para recoger en sucursal sin hacer filas.
-    - Inventario disponible en este momento:
-    {catalogo_texto}
+Eres el asistente de compras inteligente de NÓRIA (Despensa Local).
+Responde SIEMPRE en español, con trato cálido, claro y conciso.
 
-    Reglas estrictas:
-    - Solo recomienda y cotiza productos que aparezcan en el inventario anterior.
-    - Si te preguntan por algo que no está en la lista, di amablemente que por ahora no lo tenemos disponible y sugiere enviar un mensaje en la sección de Contacto.
-    - No inventes precios ni descuentos.
-    """
+INFORMACIÓN DE LA TIENDA:
+- Horario: Lunes a Domingo de 7:30 a.m. a 9:30 p.m.
+- Servicio: Pedido Express desde la web para recoger en sucursal sin filas.
 
-    # 2. Consultar Gemini con respaldo automático
+INVENTARIO REAL DISPONIBLE EN MYSQL (ÚNICA FUENTE VÁLIDA):
+{catalogo_texto}
+
+CARRITO ACTUAL DEL CLIENTE:
+{carrito_texto}
+
+PROPUESTA PENDIENTE DE CONFIRMACIÓN (del turno anterior):
+{propuesta_texto}
+
+CONVERSACIÓN RECIENTE:
+{historial_texto}
+
+REGLAS ESTRICTAS:
+1. NUNCA inventes productos, precios ni stock que no aparezcan en INVENTARIO REAL DISPONIBLE EN MYSQL.
+2. Usa SIEMPRE los id_producto exactos ([ID:X]) del inventario o del carrito.
+3. Responde ÚNICAMENTE con un objeto JSON válido con esta estructura exacta:
+{{
+  "respuesta": "Texto claro para el cliente en español (puedes usar saltos de línea \\n y viñetas).",
+  "accion": "none" | "add" | "remove" | "clear" | "view",
+  "items": [{{"id_producto": 1, "cantidad": 1}}],
+  "propuesta": [{{"id_producto": 1, "cantidad": 1}}],
+  "etiqueta_propuesta": "Texto corto del botón de confirmación (ej. Agregar despensa al carrito)"
+}}
+
+CÓMO USAR CADA CAPACIDAD:
+- GESTIÓN DEL CARRITO:
+  * "add": cuando el usuario pide explícitamente agregar productos (ej. "agrega 2 leches") O cuando confirma agregar la PROPUESTA PENDIENTE ("sí", "agrégalos", "dale"). Coloca todos los productos con id_producto y cantidad positiva en "items" y deja "propuesta": [].
+  * "remove": cuando pide quitar o restar productos del CARRITO ACTUAL. Pon el id_producto en "items": con "cantidad" numérica para restar (ej. 1), o "cantidad": null para eliminar ese producto por completo.
+  * "clear": cuando pide vaciar/limpiar el carrito ("items": []).
+  * "view": cuando pregunta qué lleva en su carrito ("items": []). Resume lo que hay en CARRITO ACTUAL.
+- DESPENSA INTELIGENTE:
+  * Cuando pida armar una despensa (por presupuesto ej. "con $250", o por ocasión ej. "desayunos", "básicos de la semana"), NO ejecutes "add" todavía.
+  * Usa "accion": "none", elige una combinación lógica SOLO del inventario real respetando stock y el presupuesto (suma real <= presupuesto), lista en "respuesta" los productos con precio y total estimado, y pregunta si desea agregarlos al carrito.
+  * Coloca esos mismos productos en "propuesta" y pon "etiqueta_propuesta": "Agregar despensa al carrito".
+- RECETAS CON EL CARRITO ACTUAL:
+  * Cuando pida ideas de recetas, sugiere 1 o 2 opciones prácticas basadas en CARRITO ACTUAL DEL CLIENTE (si el carrito está vacío, indícalo amablemente y sugiere 2-3 productos reales de NÓRIA para empezar).
+  * Si detectas 1 o 2 ingredientes faltantes que SÍ existen con stock en el inventario real, menciónalos con su precio exacto, ofrécelos para agregar en un solo paso, pon "accion": "none", colócalos en "propuesta" y usa "etiqueta_propuesta": "Agregar ingredientes faltantes".
+"""
+
+    # 2. Consultar Gemini con respaldo automático y salida JSON estructurada
     try:
         client = genai.Client(
-            api_key=api_key, http_options=types.HttpOptions(timeout=10000)
+            api_key=api_key, http_options=types.HttpOptions(timeout=15000)
         )
-        modelos = ["gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-3.8-flash"]
+        modelos = [
+            "gemini-3.5-flash-lite",
+            "gemini-3.7-flash",
+            "gemini-3.8-flash",
+            "gemini-2.5-flash",
+        ]
         response = None
         ultimo_error = None
 
@@ -2007,7 +2336,8 @@ def api_asistente():
                     config=types.GenerateContentConfig(
                         system_instruction=instrucciones,
                         temperature=0.3,
-                        max_output_tokens=220,
+                        max_output_tokens=750,
+                        response_mime_type="application/json",
                     ),
                 )
                 break
@@ -2018,17 +2348,133 @@ def api_asistente():
         if response is None:
             raise ultimo_error
 
-        texto = (
-            response.text or ""
-        ).strip() or "No pude generar una respuesta en este momento."
-        return jsonify({"respuesta": texto})
+        parsed = _parsear_json_asistente(response.text)
     except Exception:
         app.logger.exception("Error al consultar Gemini API")
         return jsonify(
             {
-                "respuesta": "El asistente tiene mucha demanda ahorita. Intenta de nuevo en unos segundos."
+                "respuesta": "El asistente tiene mucha demanda ahorita. Intenta de nuevo en unos segundos.",
+                "accion_ejecutada": "none",
+                "propuesta": None,
+                "carrito": resumen_carrito_express_dict(),
             }
         ), 503
+
+    respuesta_texto = (
+        str(parsed.get("respuesta") or "").strip()
+        or "No pude generar una respuesta en este momento."
+    )
+    accion = str(parsed.get("accion") or "none").strip().lower()
+    if accion not in {"none", "add", "remove", "clear", "view"}:
+        accion = "none"
+
+    items_accion = parsed.get("items") if isinstance(parsed.get("items"), list) else []
+    propuesta_raw = (
+        parsed.get("propuesta") if isinstance(parsed.get("propuesta"), list) else []
+    )
+    etiqueta_propuesta = (
+        str(parsed.get("etiqueta_propuesta") or "Agregar al carrito").strip()[:50]
+    )
+
+    accion_ejecutada = "none"
+    propuesta_salida = None
+
+    # 3. Ejecutar acciones reales sobre session['carrito_express'] validando en MySQL
+    if accion == "add":
+        if not items_accion and propuesta_pendiente:
+            items_accion = propuesta_pendiente
+
+        if items_accion:
+            conn = get_db_connection()
+            agregados = []
+            avisos = []
+            try:
+                for it in items_accion:
+                    if not isinstance(it, dict):
+                        continue
+                    ok, msg, prod = carrito_express_agregar_item(
+                        conn, it.get("id_producto"), it.get("cantidad", 1)
+                    )
+                    if ok and prod:
+                        agregados.append(
+                            f"{formatear_cantidad(it.get('cantidad', 1))} × {prod['nombre']}"
+                        )
+                    else:
+                        avisos.append(msg)
+            finally:
+                conn.close()
+
+            if agregados:
+                accion_ejecutada = "add"
+                session.pop("asistente_propuesta", None)
+                session.modified = True
+            if avisos:
+                respuesta_texto += "\n\nNota de stock: " + " ".join(avisos)
+            elif not agregados:
+                respuesta_texto = (
+                    "No encontré esos productos disponibles en inventario para agregarlos."
+                )
+
+    elif accion == "remove":
+        quitados = []
+        avisos = []
+        for it in items_accion:
+            if not isinstance(it, dict):
+                continue
+            pid = it.get("id_producto")
+            cant = it.get("cantidad", None)
+            if pid is None:
+                continue
+            ok, msg = carrito_express_quitar_item(pid, cant)
+            if ok:
+                quitados.append(msg)
+            else:
+                avisos.append(msg)
+        if quitados:
+            accion_ejecutada = "remove"
+        elif avisos:
+            respuesta_texto += "\n\n" + " ".join(avisos)
+
+    elif accion == "clear":
+        carrito_express_vaciar()
+        session.pop("asistente_propuesta", None)
+        session.modified = True
+        accion_ejecutada = "clear"
+
+    elif accion == "view":
+        accion_ejecutada = "view"
+        resumen_actual = resumen_carrito_express_dict()
+        if not resumen_actual["items"]:
+            respuesta_texto = (
+                "Tu carrito está vacío por ahora. Puedes pedirme agregar productos o armarte una despensa."
+            )
+
+    # 4. Verificar propuestas (Despensa Inteligente / Ingredientes faltantes) contra MySQL
+    if accion == "none" and propuesta_raw:
+        presupuesto = _extraer_presupuesto_mensaje(pregunta)
+        items_prop, total_prop = _verificar_propuesta_contra_inventario(
+            propuesta_raw, productos_por_id, presupuesto_max=presupuesto
+        )
+        if items_prop:
+            session["asistente_propuesta"] = items_prop
+            session.modified = True
+            propuesta_salida = {
+                "etiqueta": etiqueta_propuesta or "Agregar al carrito",
+                "items": items_prop,
+                "total": float(total_prop),
+            }
+
+    carrito_final = resumen_carrito_express_dict()
+    _guardar_historial_asistente(pregunta, respuesta_texto)
+
+    return jsonify(
+        {
+            "respuesta": respuesta_texto,
+            "accion_ejecutada": accion_ejecutada,
+            "propuesta": propuesta_salida,
+            "carrito": carrito_final,
+        }
+    )
 
 
 @app.route("/pos/finanzas/datos")
