@@ -2,29 +2,43 @@
 {% block title %}Orden {{ pedido.codigo_recoleccion }} | NÓRIA{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-7 col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="border: 1px solid #DFD5C5 !important;">
-            <div class="p-4 text-center" style="background-color: #2B3A2C; color: #FAF7F2;">
-                <span class="small text-uppercase" style="color: #E2C6A5; letter-spacing: 0.12em;">NÓRIA · Todo cerca. Todo mejor.</span>
-                <h3 class="font-serif-noria fw-bold mt-2 mb-1">Pedido Express Confirmado</h3>
-                <p class="small mb-0" style="color: rgba(250,247,242,0.8);">Estamos preparando tus productos en sucursal</p>
+<div class="row justify-content-center py-3">
+    <div class="col-md-7 col-lg-6 reveal-up">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="border: 1px solid rgba(22, 42, 31, 0.1) !important;">
+            <div class="p-4 p-md-5 text-center position-relative overflow-hidden" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 60%, #243C2E 100%); color: #F7F4EE;">
+                <div class="noria-wheel-bg-sm" style="right: -95px; opacity: 0.1;" aria-hidden="true">
+                    <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
+                        <circle cx="200" cy="200" r="118" stroke="#F7F4EE" stroke-width="0.9"/>
+                        <g stroke="currentColor" stroke-width="0.9">
+                            <line x1="200" y1="24" x2="200" y2="376"/>
+                            <line x1="24" y1="200" x2="376" y2="200"/>
+                            <line x1="75" y1="75" x2="325" y2="325"/>
+                            <line x1="325" y1="75" x2="75" y2="325"/>
+                        </g>
+                    </svg>
+                </div>
+                <div class="position-relative" style="z-index: 2;">
+                    <span class="small text-uppercase fw-bold" style="color: #C6A769; letter-spacing: 0.16em; font-size: 0.7rem;">NÓRIA · Todo cerca. Todo mejor.</span>
+                    <h3 class="font-serif-noria fw-semibold mt-2 mb-1 text-white">Pedido Express Confirmado</h3>
+                    <p class="small mb-0" style="color: rgba(247, 244, 238, 0.8);">Estamos preparando tus productos en sucursal</p>
+                </div>
             </div>
 
-            <div class="card-body p-4 text-center bg-white">
+            <div class="card-body p-4 p-md-5 text-center bg-white">
                 <p class="text-muted small mb-1">Presenta este folio en caja al recoger:</p>
                 <div class="display-5 font-serif-noria fw-bold rounded-4 py-3 my-3"
-                     style="background-color: #EFE9DD; color: #2B3A2C; border: 1px dashed #B08456;">
+                     style="background-color: #F7F4EE; color: #162A1F; border: 1px dashed #C6A769;">
                     {{ pedido.codigo_recoleccion }}
                 </div>
 
                 <div class="mb-3">
-                    <span class="badge rounded-pill px-3 py-2" style="background-color: #2B3A2C; color: #FAF7F2;">
+                    <span class="badge rounded-pill px-3 py-2" style="background-color: #162A1F; color: #F7F4EE;">
                         Estado: {{ pedido.estado_pedido|upper }}
                     </span>
                 </div>
 
-                <div class="text-start small rounded-3 p-3 mb-3" style="background-color: #FAF7F2; border: 1px solid #EFE9DD;">
+                <div class="text-start small rounded-3 p-3 mb-4" style="background-color: #F7F4EE; border: 1px solid rgba(22, 42, 31, 0.08);">
                     <div><strong>Cliente:</strong> {{ pedido.cliente_express }}</div>
                     <div><strong>Teléfono:</strong> {{ pedido.telefono_express }}</div>
                     <div><strong>Fecha y hora:</strong> {{ pedido.fecha_hora }}</div>
@@ -51,12 +65,12 @@
                     <tfoot>
                         <tr class="fw-bold fs-5">
                             <td colspan="2">Total a pagar:</td>
-                            <td class="text-end" style="color: #2B3A2C;">${{ "%.2f"|format(pedido.total) }}</td>
+                            <td class="text-end" style="color: #162A1F;">${{ "%.2f"|format(pedido.total) }}</td>
                         </tr>
                     </tfoot>
                 </table>
 
-                <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 mt-3">
+                <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2 mt-3">
                     <i class="bi bi-arrow-left me-1"></i>Volver a NÓRIA
                 </a>
             </div>

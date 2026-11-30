@@ -393,6 +393,170 @@
     height: clamp(32px, 5vw, 68px);
 }
 
+/* Sub-hero fotográfico reutilizable para Catálogo, Reseñas y Contacto */
+.noria-subhero-editorial {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--noria-forest);
+    min-height: clamp(390px, 52vh, 500px);
+    display: flex;
+    align-items: center;
+    padding-top: clamp(6.25rem, 9.5vw, 8rem);
+    padding-bottom: clamp(5rem, 8vw, 6.5rem);
+    isolation: isolate;
+}
+
+.noria-subhero-editorial .noria-hero-photo {
+    background-position: center center;
+}
+
+.noria-subhero-editorial .noria-hero-float-box {
+    max-width: 580px;
+}
+
+/* Divisores ondulados entre bandas para fluidez orgánica en toda la web */
+.noria-band-wave-wrap {
+    position: relative;
+}
+
+.noria-section-wave {
+    display: block;
+    width: 100%;
+    line-height: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.noria-section-wave svg {
+    display: block;
+    width: 100%;
+    height: clamp(26px, 4vw, 54px);
+}
+
+/* Formas geométricas hexagonales reutilizables (avatares, íconos, parejas fotográficas y acentos) */
+.noria-hex-avatar {
+    width: 44px;
+    height: 44px;
+    clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);
+    background: linear-gradient(135deg, var(--noria-forest) 0%, var(--noria-olive) 100%);
+    color: var(--noria-cream);
+    font-family: 'Fraunces', Georgia, serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: transform 300ms var(--noria-ease-pub);
+}
+
+.noria-review-card:hover .noria-hex-avatar {
+    transform: scale(1.08) rotate(4deg);
+}
+
+.noria-hex-icon {
+    width: 48px;
+    height: 48px;
+    clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);
+    background-color: var(--noria-cream);
+    color: var(--noria-forest);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    transition: background-color 300ms ease, color 300ms ease, transform 300ms var(--noria-ease-pub);
+}
+
+.noria-info-card:hover .noria-hex-icon {
+    background-color: var(--noria-forest);
+    color: var(--noria-gold);
+    transform: scale(1.07);
+}
+
+.noria-review-card,
+.noria-info-card {
+    background-color: var(--noria-white);
+    border: 1px solid var(--noria-hairline);
+    border-radius: 16px;
+    box-shadow: var(--noria-shadow-soft);
+    transition: transform 300ms var(--noria-ease-pub),
+                box-shadow 300ms var(--noria-ease-pub),
+                border-color 300ms ease;
+}
+
+.noria-review-card:hover,
+.noria-info-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--noria-shadow-hover);
+    border-color: rgba(198, 167, 105, 0.45);
+}
+
+/* Pareja compacta de hexágonos fotográficos para Reseñas, Catálogo y Contacto */
+.noria-hex-pair {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    aspect-ratio: 1.45 / 1;
+}
+
+.noria-hex-pair-main {
+    width: 62%;
+    aspect-ratio: 1.08 / 1;
+    right: 2%;
+    top: 4%;
+    z-index: 2;
+}
+
+.noria-hex-pair-sub {
+    width: 44%;
+    aspect-ratio: 1.08 / 1;
+    left: 2%;
+    bottom: 2%;
+    z-index: 3;
+}
+
+/* Forma hexagonal decorativa flotando suavemente en fondos claros */
+.noria-ambient-hex {
+    position: absolute;
+    width: 190px;
+    height: 175px;
+    clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%);
+    background: linear-gradient(135deg, rgba(198, 167, 105, 0.14) 0%, rgba(74, 93, 78, 0.08) 100%);
+    pointer-events: none;
+    z-index: 0;
+    animation: noriaSoftFloat 11s ease-in-out infinite alternate;
+}
+
+@keyframes noriaSoftFloat {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    100% {
+        transform: translate3d(0, -14px, 0) rotate(5deg);
+    }
+}
+
+/* Tarjeta editorial de formulario (Reseñas y Contacto) */
+.noria-editorial-form-card {
+    background-color: var(--noria-cream);
+    border: 1px solid rgba(22, 42, 31, 0.1);
+    border-radius: 18px;
+    box-shadow: var(--noria-shadow-soft);
+}
+
+/* Rating badge compacto dentro de tarjeta blanca del hero de Reseñas */
+.noria-rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background-color: var(--noria-cream);
+    border: 1px solid rgba(198, 167, 105, 0.4);
+    color: var(--noria-forest);
+}
+
 /* =========================================================
    SECCIÓN "NUESTROS FAVORITOS" (FONDO BLANCO PURO EDITORIAL)
    ========================================================= */
@@ -1064,13 +1228,18 @@
    ========================================================= */
 @media (prefers-reduced-motion: reduce) {
     .noria-hero-fluid,
-    .noria-wheel-svg {
+    .noria-wheel-svg,
+    .noria-ambient-hex {
         animation: none !important;
     }
 
     .noria-product-card,
     .noria-product-media img.producto-img,
     .noria-hex-item img,
+    .noria-hex-avatar,
+    .noria-hex-icon,
+    .noria-review-card,
+    .noria-info-card,
     .noria-cat-card,
     .btn-noria-hero-primary,
     .btn-noria-hero-secondary,

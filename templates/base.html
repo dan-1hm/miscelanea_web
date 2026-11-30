@@ -1,4 +1,5 @@
 {% set es_pos = request.path.startswith('/pos') %}
+{% set tiene_hero_publico = (not es_pos) and (request.endpoint in ('inicio', 'catalogo', 'resenas', 'contacto')) %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -30,13 +31,13 @@
     }
     </script>
 </head>
-<body class="d-flex flex-column min-vh-100 {{ 'noria-pos-view' if es_pos else 'noria-public-view' }}{{ ' noria-has-hero' if (not es_pos and request.endpoint == 'inicio') else '' }}">
+<body class="d-flex flex-column min-vh-100 {{ 'noria-pos-view' if es_pos else 'noria-public-view' }}{{ ' noria-has-hero' if tiene_hero_publico else '' }}">
     {% if not es_pos %}
     <div class="noria-announcement-bar">
         Pedido Express sin filas <span class="ann-dot">·</span> Recoge en sucursal <span class="ann-dot">·</span> Lun–Dom 7:30 a.m. – 9:30 p.m.
     </div>
     {% endif %}
-    <nav id="noriaNavbar" class="navbar navbar-expand-lg navbar-dark navbar-noria {{ 'sticky-top shadow-sm' if (es_pos or request.endpoint != 'inicio') else '' }}">
+    <nav id="noriaNavbar" class="navbar navbar-expand-lg navbar-dark navbar-noria {{ 'sticky-top shadow-sm' if (es_pos or not tiene_hero_publico) else '' }}">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('inicio') }}">
                 <span>NÓRIA<span class="brand-dot">.</span></span>

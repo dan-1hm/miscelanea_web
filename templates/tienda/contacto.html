@@ -3,38 +3,79 @@
 {% block title %}Contacto y Proveedores | NÓRIA{% endblock %}
 
 {% block main_content %}
-<!-- 1. ENCABEZADO EDITORIAL (VERDE BOSQUE + MOTIVO NORIA) -->
-<section class="band-forest page-header-band">
-    <div class="noria-wheel-bg-sm" aria-hidden="true">
+<!-- 1. SUB-HERO FOTOGRÁFICO + TARJETA BLANCA FLOTANTE + OLA ORGÁNICA -->
+<section class="noria-subhero-editorial">
+    <div class="noria-hero-photo" style="background-image: url('{{ url_for('static', filename='img/tienda/collage-detalle.jpg') }}');" aria-hidden="true"></div>
+    <div class="noria-hero-fluid" aria-hidden="true"></div>
+
+    <!-- Motivo geométrico minimalista de noria rotando suavemente (60s) -->
+    <div class="noria-wheel-bg" aria-hidden="true">
         <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
-            <circle cx="200" cy="200" r="126" stroke="#F7F4EE" stroke-width="0.9"/>
-            <circle cx="200" cy="200" r="68" stroke="currentColor" stroke-width="1"/>
-            <g stroke="currentColor" stroke-width="0.9">
-                <line x1="200" y1="24" x2="200" y2="376"/>
-                <line x1="24" y1="200" x2="376" y2="200"/>
-                <line x1="75.5" y1="75.5" x2="324.5" y2="324.5"/>
-                <line x1="324.5" y1="75.5" x2="75.5" y2="324.5"/>
+            <circle cx="200" cy="200" r="186" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6"/>
+            <circle cx="200" cy="200" r="164" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="118" stroke="#F7F4EE" stroke-width="0.9"/>
+            <circle cx="200" cy="200" r="64" stroke="currentColor" stroke-width="1"/>
+            <g stroke="currentColor" stroke-width="0.85">
+                <line x1="200" y1="36" x2="200" y2="364"/>
+                <line x1="36" y1="200" x2="364" y2="200"/>
+                <line x1="84" y1="84" x2="316" y2="316"/>
+                <line x1="316" y1="84" x2="84" y2="316"/>
             </g>
         </svg>
     </div>
 
-    <div class="container position-relative" style="z-index: 2;">
-        <div class="reveal-up" style="max-width: 680px;">
-            <span class="noria-hero-eyebrow mb-3">Atención y Proveedores</span>
-            <h1 class="section-heading-editorial mb-2">Escríbenos directamente</h1>
-            <p class="mb-0" style="color: rgba(247, 244, 238, 0.8);">
-                ¿Buscas algún producto en especial, quieres cotizar un pedido grande o proponernos una alianza como proveedor local? Estamos para escucharte.
+    <div class="container position-relative" style="z-index: 3;">
+        <div class="noria-hero-float-box reveal-up">
+            <span class="noria-hero-eyebrow">Atención y Proveedores</span>
+            <h1 class="noria-hero-headline">
+                Escríbenos <em>directamente</em>
+            </h1>
+            <p class="noria-hero-lead">
+                ¿Buscas un producto especial, quieres cotizar un pedido grande o proponernos una alianza como proveedor local? Estamos cerca para escucharte.
             </p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="#formulario-contacto" class="btn-noria-hero-primary">
+                    <span>Enviar mensaje</span>
+                    <i class="bi bi-arrow-down"></i>
+                </a>
+                <a href="https://wa.me/525554962911?text=Hola%20N%C3%93RIA%2C%20me%20gustar%C3%ADa%20recibir%20atenci%C3%B3n%20por%20WhatsApp."
+                   target="_blank" rel="noopener noreferrer"
+                   class="btn-noria-hero-secondary">
+                    <i class="bi bi-whatsapp" style="color: #1DAA54;"></i>
+                    <span>WhatsApp directo</span>
+                </a>
+            </div>
         </div>
+    </div>
+
+    <div class="noria-hero-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 72" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,26 C260,72 520,0 820,38 C1080,70 1280,22 1440,34 L1440,72 L0,72 Z" fill="#FFFFFF"/>
+        </svg>
     </div>
 </section>
 
-<!-- 2. INFORMACIÓN + WHATSAPP DIRECTO + FORMULARIO FULL-WIDTH (MARFIL #F7F5F0) -->
-<section class="band-ivory band-space">
-    <div class="container">
+<!-- 2. WHATSAPP DIRECTO + INFORMACIÓN CON ÍCONOS HEXAGONALES + FORMULARIO (BLANCO PURO) -->
+<section class="band-white band-space position-relative overflow-hidden">
+    <div class="noria-ambient-hex" style="top: 120px; right: -80px;" aria-hidden="true"></div>
+    <div class="noria-ambient-hex" style="bottom: 60px; left: -90px; animation-delay: -5s;" aria-hidden="true"></div>
+
+    <div class="container position-relative" style="z-index: 2;">
         <!-- Tarjeta destacada: Atención directa por WhatsApp -->
         <div class="wa-card-noria p-4 p-md-5 mb-5 reveal-up">
+            <div class="noria-wheel-bg-sm" aria-hidden="true" style="opacity: 0.09;">
+                <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
+                    <circle cx="200" cy="200" r="118" stroke="#F7F4EE" stroke-width="0.9"/>
+                    <g stroke="currentColor" stroke-width="0.9">
+                        <line x1="200" y1="24" x2="200" y2="376"/>
+                        <line x1="24" y1="200" x2="376" y2="200"/>
+                        <line x1="75" y1="75" x2="325" y2="325"/>
+                        <line x1="325" y1="75" x2="75" y2="325"/>
+                    </g>
+                </svg>
+            </div>
+
             <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
                 <div class="col-lg-5">
                     <div class="d-flex align-items-center gap-3 mb-3">
@@ -42,13 +83,13 @@
                             <i class="bi bi-whatsapp"></i>
                         </span>
                         <div>
-                            <span class="small text-uppercase fw-bold d-block" style="color: #25D366; letter-spacing: 0.12em; font-size: 0.72rem;">
+                            <span class="small text-uppercase fw-bold d-block" style="color: #25D366; letter-spacing: 0.14em; font-size: 0.7rem;">
                                 Respuesta rápida
                             </span>
-                            <h2 class="h3 fw-bold text-white mb-0">Atención directa por WhatsApp</h2>
+                            <h2 class="h3 fw-semibold font-serif-noria text-white mb-0">Atención directa por WhatsApp</h2>
                         </div>
                     </div>
-                    <p class="small mb-0" style="color: rgba(250, 247, 242, 0.82);">
+                    <p class="small mb-0" style="color: rgba(247, 244, 238, 0.82);">
                         Elige el motivo de tu mensaje para abrir una conversación directa con nuestro equipo con el texto listo para enviar.
                     </p>
                 </div>
@@ -80,7 +121,7 @@
                                     <i class="bi bi-whatsapp fs-4 flex-shrink-0" style="color: #25D366;"></i>
                                     <div>
                                         <div class="fw-bold lh-sm">Reportar un problema</div>
-                                        <div class="small fw-normal" style="color: rgba(250, 247, 242, 0.76);">Soporte de pedidos o productos</div>
+                                        <div class="small fw-normal" style="color: rgba(247, 244, 238, 0.76);">Soporte de pedidos o productos</div>
                                     </div>
                                 </div>
                                 <i class="bi bi-box-arrow-up-right flex-shrink-0" style="color: #25D366;"></i>
@@ -91,40 +132,40 @@
             </div>
         </div>
 
-        <div class="row g-5 align-items-start">
+        <div id="formulario-contacto" class="row g-5 align-items-start">
             <div class="col-lg-5 reveal-up">
                 <span class="section-eyebrow d-block mb-2">Información de Sucursal</span>
                 <h2 class="section-heading-editorial mb-4">Siempre cerca de ti</h2>
 
                 <div class="d-flex flex-column gap-3">
-                    <div class="pilar-card p-4 d-flex align-items-start gap-3">
-                        <span class="icon-circle-noria">
-                            <i class="bi bi-clock-fill"></i>
+                    <div class="noria-info-card p-4 d-flex align-items-start gap-3">
+                        <span class="noria-hex-icon">
+                            <i class="bi bi-clock"></i>
                         </span>
                         <div>
-                            <h6 class="fw-bold mb-1" style="color: #1E281F;">Horario de atención</h6>
+                            <h6 class="fw-bold mb-1" style="color: #162A1F;">Horario de atención</h6>
                             <p class="small text-muted mb-0">Lunes a Domingo · 7:30 a.m. – 9:30 p.m.</p>
                         </div>
                     </div>
 
-                    <div class="pilar-card p-4 d-flex align-items-start gap-3">
-                        <span class="icon-circle-noria">
-                            <i class="bi bi-bag-check-fill"></i>
+                    <div class="noria-info-card p-4 d-flex align-items-start gap-3">
+                        <span class="noria-hex-icon">
+                            <i class="bi bi-bag-check"></i>
                         </span>
                         <div>
-                            <h6 class="fw-bold mb-1" style="color: #1E281F;">Recolección Express</h6>
+                            <h6 class="fw-bold mb-1" style="color: #162A1F;">Recolección Express</h6>
                             <p class="small text-muted mb-0">
                                 Arma tu pedido desde el catálogo y recógelo preparado directamente en mostrador sin hacer filas.
                             </p>
                         </div>
                     </div>
 
-                    <div class="pilar-card p-4 d-flex align-items-start gap-3">
-                        <span class="icon-circle-noria">
+                    <div class="noria-info-card p-4 d-flex align-items-start gap-3">
+                        <span class="noria-hex-icon">
                             <i class="bi bi-truck"></i>
                         </span>
                         <div>
-                            <h6 class="fw-bold mb-1" style="color: #1E281F;">Proveedores y pedidos especiales</h6>
+                            <h6 class="fw-bold mb-1" style="color: #162A1F;">Proveedores y pedidos especiales</h6>
                             <p class="small text-muted mb-0">
                                 Recibimos propuestas de productores locales y cotizaciones por volumen para eventos o reuniones.
                             </p>
@@ -133,34 +174,34 @@
                 </div>
             </div>
 
-            <div class="col-lg-7 reveal-up" data-delay="120">
-                <div class="pilar-card p-4 p-md-5">
+            <div class="col-lg-7 reveal-up" data-delay="100">
+                <div class="noria-editorial-form-card p-4 p-md-5">
                     <span class="section-eyebrow d-block mb-1">Mensaje directo</span>
-                    <h3 class="fw-bold mb-1" style="color: #1E281F;">Envíanos tu consulta</h3>
+                    <h3 class="fw-semibold font-serif-noria mb-1" style="color: #162A1F;">Envíanos tu consulta</h3>
                     <p class="small text-muted mb-4">Te responderemos por WhatsApp o correo a la brevedad.</p>
 
                     <form method="POST" action="{{ url_for('contacto_enviar') }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="row g-3 mb-3">
                             <div class="col-sm-6">
-                                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Nombre *</label>
+                                <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Nombre *</label>
                                 <input type="text" name="nombre" class="form-control noria-input py-2"
                                        placeholder="Tu nombre completo" required>
                             </div>
                             <div class="col-sm-6">
-                                <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">WhatsApp o Correo *</label>
+                                <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">WhatsApp o Correo *</label>
                                 <input type="text" name="telefono_correo" class="form-control noria-input py-2"
                                        placeholder="712... o correo@" required>
                             </div>
                         </div>
                         <div class="mb-4">
-                            <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Mensaje *</label>
+                            <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Mensaje *</label>
                             <textarea name="mensaje" rows="5" class="form-control noria-input"
                                       placeholder="Cuéntanos en qué podemos ayudarte..." required></textarea>
                         </div>
                         <div class="d-grid d-sm-flex justify-content-sm-end">
                             <button type="submit" class="btn btn-noria-oliva px-5 py-3">
-                                <i class="bi bi-send-fill me-2" style="color: #E6CCA8;"></i>Enviar Mensaje
+                                <i class="bi bi-send-fill me-2" style="color: #C6A769;"></i>Enviar Mensaje
                             </button>
                         </div>
                     </form>
@@ -170,21 +211,45 @@
     </div>
 </section>
 
-<!-- 3. LLAMADO FINAL FULL-WIDTH (BLANCO #FFFFFF) -->
-<section class="band-white band-space">
+<!-- Transición ondulada orgánica hacia llamado final con hexágonos (Crema #F7F4EE) -->
+<div class="noria-section-wave" style="background-color: #FFFFFF;" aria-hidden="true">
+    <svg viewBox="0 0 1440 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,18 C320,56 640,0 980,32 C1200,52 1340,22 1440,28 L1440,56 L0,56 Z" fill="#F7F4EE"/>
+    </svg>
+</div>
+
+<!-- 3. LLAMADO FINAL EDITORIAL + COLLAGE HEXAGONAL (CREMA #F7F4EE) -->
+<section class="band-ivory band-space">
     <div class="container">
-        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-4 reveal-up">
-            <div>
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 reveal-up">
                 <span class="section-eyebrow d-block mb-1">¿Listo para tu compra?</span>
-                <h2 class="section-heading-editorial mb-0">Arma tu Pedido Express hoy mismo</h2>
+                <h2 class="section-heading-editorial mb-3">Arma tu Pedido Express hoy mismo</h2>
+                <p class="small text-muted mb-4" style="max-width: 460px; line-height: 1.7;">
+                    Explora nuestra despensa local en línea, selecciona tus favoritos y pasa por tu canasta lista sin esperas.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('catalogo') }}" class="btn-noria-hero-primary">
+                        <span>Ir al Catálogo</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                    <a href="{{ url_for('resenas') }}" class="btn-noria-hero-secondary" style="background-color: #FFFFFF;">
+                        <span>Ver Reseñas</span>
+                    </a>
+                </div>
             </div>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-3">
-                    <i class="bi bi-basket2-fill me-2"></i>Ir al Catálogo
-                </a>
-                <a href="{{ url_for('resenas') }}" class="btn btn-noria-outline-dark px-4 py-3">
-                    Ver Reseñas
-                </a>
+            <div class="col-lg-6 d-flex justify-content-lg-end reveal-up" data-delay="90">
+                <div class="noria-hex-pair">
+                    <div class="noria-hex-item noria-hex-pair-sub">
+                        <img src="{{ url_for('static', filename='img/tienda/hero-despensa.jpg') }}"
+                             alt="Despensa local NÓRIA" loading="lazy" decoding="async"
+                             style="object-position: 78% 50%;">
+                    </div>
+                    <div class="noria-hex-item noria-hex-pair-main">
+                        <img src="{{ url_for('static', filename='img/tienda/collage-principal.jpg') }}"
+                             alt="Ingredientes naturales NÓRIA" loading="lazy" decoding="async">
+                    </div>
+                </div>
             </div>
         </div>
     </div>

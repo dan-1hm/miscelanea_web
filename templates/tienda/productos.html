@@ -4,49 +4,59 @@
 {% block title %}Catálogo de Productos | NÓRIA{% endblock %}
 
 {% block main_content %}
-<!-- 1. ENCABEZADO EDITORIAL (VERDE BOSQUE + MOTIVO NORIA) -->
-<section class="band-forest page-header-band">
-    <div class="noria-wheel-bg-sm" aria-hidden="true">
+<!-- 1. SUB-HERO FOTOGRÁFICO + TARJETA BLANCA FLOTANTE + OLA ORGÁNICA -->
+<section class="noria-subhero-editorial">
+    <div class="noria-hero-photo" style="background-image: url('{{ url_for('static', filename='img/tienda/hero-despensa.jpg') }}');" aria-hidden="true"></div>
+    <div class="noria-hero-fluid" aria-hidden="true"></div>
+
+    <!-- Motivo geométrico minimalista de noria rotando suavemente (60s) -->
+    <div class="noria-wheel-bg" aria-hidden="true">
         <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="200" cy="200" r="176" stroke="currentColor" stroke-width="1.1"/>
-            <circle cx="200" cy="200" r="126" stroke="#F7F4EE" stroke-width="0.9"/>
-            <circle cx="200" cy="200" r="68" stroke="currentColor" stroke-width="1"/>
-            <g stroke="currentColor" stroke-width="0.9">
-                <line x1="200" y1="24" x2="200" y2="376"/>
-                <line x1="24" y1="200" x2="376" y2="200"/>
-                <line x1="75.5" y1="75.5" x2="324.5" y2="324.5"/>
-                <line x1="324.5" y1="75.5" x2="75.5" y2="324.5"/>
+            <circle cx="200" cy="200" r="186" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6"/>
+            <circle cx="200" cy="200" r="164" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="118" stroke="#F7F4EE" stroke-width="0.9"/>
+            <circle cx="200" cy="200" r="64" stroke="currentColor" stroke-width="1"/>
+            <g stroke="currentColor" stroke-width="0.85">
+                <line x1="200" y1="36" x2="200" y2="364"/>
+                <line x1="36" y1="200" x2="364" y2="200"/>
+                <line x1="84" y1="84" x2="316" y2="316"/>
+                <line x1="316" y1="84" x2="84" y2="316"/>
             </g>
         </svg>
     </div>
 
-    <div class="container position-relative" style="z-index: 2;">
-        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-4">
-            <div class="reveal-up">
-                <span class="noria-hero-eyebrow mb-3">Despensa Local · Pedidos Express</span>
-                <h1 class="section-heading-editorial mb-2">Catálogo de Productos</h1>
-                <p class="mb-0" style="color: rgba(247, 244, 238, 0.8); max-width: 540px;">
-                    Filtra por categoría o busca lo que necesitas. Agrega a tu Canasta Express y pasa a recoger sin filas.
-                </p>
-            </div>
-
-            <div class="reveal-up" data-delay="90">
-                <button type="button" class="canasta-trigger-btn" data-canasta-open>
+    <div class="container position-relative" style="z-index: 3;">
+        <div class="noria-hero-float-box reveal-up">
+            <span class="noria-hero-eyebrow">Despensa Local · Pedidos Express</span>
+            <h1 class="noria-hero-headline">
+                Catálogo <em>de Productos</em>
+            </h1>
+            <p class="noria-hero-lead">
+                Filtra por pasillo o busca tus esenciales cotidianos. Agrega a tu Canasta Express y recoge listo en sucursal sin hacer filas.
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <button type="button" class="btn-noria-hero-primary" data-canasta-open>
                     <i class="bi bi-bag-check-fill" style="color: #C6A769;"></i>
-                    <span>Tu Canasta Express</span>
-                    <span class="badge rounded-pill px-2 py-1" style="background-color: #F7F4EE; color: #162A1F;">
-                        {{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }}
-                    </span>
+                    <span>Tu Canasta ({{ items_carrito|length }} · ${{ "%.2f"|format(total_carrito) }})</span>
                 </button>
+                <a href="#filtros-catalogo" class="btn-noria-hero-secondary">
+                    <span>Buscar productos</span>
+                </a>
             </div>
         </div>
     </div>
+
+    <div class="noria-hero-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 72" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,26 C260,72 520,0 820,38 C1080,70 1280,22 1440,34 L1440,72 L0,72 Z" fill="#FFFFFF"/>
+        </svg>
+    </div>
 </section>
 
-<!-- 2. BUSCADOR Y FILTROS (BLANCO CÁLIDO) -->
-<section class="band-white py-4 border-bottom" style="border-color: rgba(22, 42, 31, 0.08) !important;">
+<!-- 2. BUSCADOR Y FILTROS (BLANCO PURO) -->
+<section id="filtros-catalogo" class="band-white pt-4 pb-4 border-bottom" style="border-color: rgba(22, 42, 31, 0.08) !important;">
     <div class="container">
-        <div class="row g-3 align-items-center mb-3">
+        <div class="row g-3 align-items-center mb-3 reveal-up">
             <div class="col-lg-9">
                 <form method="GET" action="{{ url_for('catalogo') }}">
                     {% if categoria_activa %}
@@ -76,7 +86,7 @@
             </div>
         </div>
 
-        <div class="cat-scroll-strip" aria-label="Filtrar por categoría">
+        <div class="cat-scroll-strip reveal-up" data-delay="60" aria-label="Filtrar por categoría">
             <a href="{{ url_for('catalogo', q=busqueda) if busqueda else url_for('catalogo') }}"
                class="cat-pill {{ 'active' if not categoria_activa else '' }}">
                 <i class="bi bi-grid-fill"></i>
@@ -93,14 +103,17 @@
     </div>
 </section>
 
-<!-- 3. GRID EDITORIAL DE PRODUCTOS (BLANCO CÁLIDO ESTILO REFERENCIA) -->
-<section class="band-white band-space">
-    <div class="container">
+<!-- 3. GRID EDITORIAL DE PRODUCTOS (BLANCO PURO CON FORMAS AMBIENTALES) -->
+<section class="band-white band-space position-relative overflow-hidden">
+    <div class="noria-ambient-hex" style="top: 60px; right: -80px;" aria-hidden="true"></div>
+    <div class="noria-ambient-hex" style="bottom: 80px; left: -90px; animation-delay: -5s;" aria-hidden="true"></div>
+
+    <div class="container position-relative" style="z-index: 2;">
         {% if items_carrito %}
         <div class="pilar-card p-3 p-md-4 mb-4 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 reveal-fade"
              style="background-color: #F7F4EE; border-color: rgba(198, 167, 105, 0.45);">
             <div class="d-flex align-items-center gap-3">
-                <span class="icon-circle-noria" style="background-color: #FFFFFF; color: #162A1F; border-color: rgba(22, 42, 31, 0.1);">
+                <span class="noria-hex-icon" style="background-color: #FFFFFF;">
                     <i class="bi bi-bag-check-fill"></i>
                 </span>
                 <div>
@@ -180,10 +193,10 @@
             </div>
             {% else %}
             <div class="col-12">
-                <div class="pilar-card p-5 text-center reveal-fade">
-                    <div class="icon-circle-noria mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.5rem; background-color: #F7F4EE; color: #162A1F;">
+                <div class="noria-info-card p-5 text-center reveal-fade">
+                    <span class="noria-hex-icon mx-auto mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
                         <i class="bi bi-search"></i>
-                    </div>
+                    </span>
                     <h4 class="fw-semibold font-serif-noria mb-2" style="color: #162A1F;">Sin resultados disponibles</h4>
                     <p class="text-muted mb-3">
                         No encontramos productos con ese filtro. Prueba otra búsqueda o vuelve a ver todo el surtido.
@@ -192,6 +205,49 @@
                 </div>
             </div>
             {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Transición ondulada hacia cierre editorial con hexágonos -->
+<div class="noria-section-wave" style="background-color: #FFFFFF;" aria-hidden="true">
+    <svg viewBox="0 0 1440 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,18 C320,56 640,0 980,32 C1200,52 1340,22 1440,28 L1440,56 L0,56 Z" fill="#F7F4EE"/>
+    </svg>
+</div>
+
+<!-- 4. CIERRE EDITORIAL CON COLLAGE HEXAGONAL (CREMA #F7F4EE) -->
+<section class="band-ivory band-space">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-6 reveal-up">
+                <span class="section-eyebrow d-block mb-2">¿No encontraste algo?</span>
+                <h2 class="section-heading-editorial mb-3">Pregúntanos o solicita un pedido especial</h2>
+                <p class="small text-muted mb-4" style="max-width: 480px; line-height: 1.7;">
+                    Nuestro inventario se actualiza constantemente. Si buscas un artículo específico o deseas surtir un evento, escríbenos y con gusto te atendemos.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('contacto') }}" class="btn-noria-hero-primary">
+                        <span>Ir a Contacto</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
+                    <a href="{{ url_for('resenas') }}" class="btn-noria-hero-secondary" style="background-color: #FFFFFF;">
+                        <span>Ver Reseñas</span>
+                    </a>
+                </div>
+            </div>
+            <div class="col-lg-6 d-flex justify-content-lg-end reveal-up" data-delay="90">
+                <div class="noria-hex-pair">
+                    <div class="noria-hex-item noria-hex-pair-sub">
+                        <img src="{{ url_for('static', filename='img/tienda/collage-detalle.jpg') }}"
+                             alt="Frescura local en NÓRIA" loading="lazy" decoding="async">
+                    </div>
+                    <div class="noria-hex-item noria-hex-pair-main">
+                        <img src="{{ url_for('static', filename='img/tienda/collage-principal.jpg') }}"
+                             alt="Despensa natural NÓRIA" loading="lazy" decoding="async">
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 </section>
@@ -274,9 +330,9 @@
         </form>
         {% else %}
         <div class="text-center py-5 px-3">
-            <div class="icon-circle-noria mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.7rem; background-color: #F7F4EE; color: #162A1F;">
+            <span class="noria-hex-icon mx-auto mb-3" style="width: 64px; height: 64px; font-size: 1.6rem;">
                 <i class="bi bi-basket2"></i>
-            </div>
+            </span>
             <h6 class="fw-semibold font-serif-noria mb-2" style="color: #162A1F;">Tu canasta está vacía</h6>
             <p class="small text-muted mb-4">
                 Agrega productos del catálogo para apartar tu pedido y recogerlo en minutos sin filas.
