@@ -303,7 +303,7 @@ def inicio():
                 INNER JOIN categorias c ON p.id_categoria = c.id_categoria
                 WHERE p.activo = 1 AND p.stock_actual > 0
                 ORDER BY p.id_producto DESC
-                LIMIT 6
+                LIMIT 8
             """)
             productos_destacados = cursor.fetchall()
 
