@@ -98,17 +98,39 @@
                                     {{ 'Activo' if emp.estado else 'Inactivo' }}
                                 </span>
                             </td>
-                            <td class="text-end pe-3">
-                                {% if emp.id_empleado != session.get('empleado_id') %}
-                                <form method="POST" action="{{ url_for('pos_empleados_toggle', id_empleado=emp.id_empleado) }}">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-danger' if emp.estado else 'btn-outline-success' }}">
-                                        {{ 'Desactivar' if emp.estado else 'Reactivar' }}
+                            <td class="text-end pe-3 text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-sm btn-noria-arena btn-editar-empleado"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditarEmpleado"
+                                            data-edit-url="{{ url_for('pos_empleados_editar', id_empleado=emp.id_empleado) }}"
+                                            data-nombre="{{ emp.nombre_completo }}"
+                                            data-correo="{{ emp.correo or '' }}"
+                                            data-rol="{{ emp.rol }}"
+                                            title="Editar empleado">
+                                        <i class="bi bi-pencil-square"></i>
                                     </button>
-                                </form>
-                                {% else %}
-                                    <span class="badge rounded-pill" style="background-color: #F7F4EE; color: #4A5D4E;">Tu sesión</span>
-                                {% endif %}
+                                    {% if emp.id_empleado != session.get('empleado_id') %}
+                                    <form method="POST" action="{{ url_for('pos_empleados_toggle', id_empleado=emp.id_empleado) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-secondary' if emp.estado else 'btn-outline-success' }}">
+                                            {{ 'Desactivar' if emp.estado else 'Reactivar' }}
+                                        </button>
+                                    </form>
+                                    <form method="POST"
+                                          action="{{ url_for('pos_empleados_eliminar', id_empleado=emp.id_empleado) }}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar permanentemente al empleado {{ emp.nombre_completo|e }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="pos-delete-btn" title="Eliminar empleado" aria-label="Eliminar {{ emp.nombre_completo }}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                    {% else %}
+                                        <span class="badge rounded-pill" style="background-color: #F7F4EE; color: #4A5D4E;">Tu sesión</span>
+                                    {% endif %}
+                                </div>
                             </td>
                         </tr>
                         {% endfor %}
@@ -118,4 +140,64 @@
         </div>
     </div>
 </div>
+
+<!-- Modal Editar Empleado -->
+<div class="modal fade" id="modalEditarEmpleado" tabindex="-1" aria-labelledby="modalEditarEmpleadoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 100%);">
+                <h5 class="modal-title fw-semibold font-serif-noria" id="modalEditarEmpleadoLabel">
+                    <i class="bi bi-pencil-square me-2" style="color: #C6A769;"></i>Editar Empleado
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEditarEmpleado" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body bg-white">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Nombre completo *</label>
+                        <input type="text" name="nombre_completo" id="editEmpNombre" class="form-control noria-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Correo de acceso *</label>
+                        <input type="email" name="correo" id="editEmpCorreo" class="form-control noria-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Rol *</label>
+                        <select name="rol" id="editEmpRol" class="form-select noria-input" required>
+                            <option value="Cajero">Cajero</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Nueva contraseña (opcional)</label>
+                        <input type="password" name="password" id="editEmpPassword" class="form-control noria-input"
+                               minlength="4" placeholder="Déjalo vacío para conservar la actual">
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-oliva px-3">
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById('formEditarEmpleado');
+    document.querySelectorAll('.btn-editar-empleado').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            form.action = btn.dataset.editUrl || '';
+            document.getElementById('editEmpNombre').value = btn.dataset.nombre || '';
+            document.getElementById('editEmpCorreo').value = btn.dataset.correo || '';
+            document.getElementById('editEmpRol').value = btn.dataset.rol || 'Cajero';
+            document.getElementById('editEmpPassword').value = '';
+        });
+    });
+})();
+</script>
 {% endblock %}

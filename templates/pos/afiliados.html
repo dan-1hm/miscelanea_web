@@ -113,7 +113,10 @@
                             <th>Teléfono</th>
                             <th class="text-end">Límite</th>
                             <th class="text-end">Saldo Deudor</th>
-                            <th class="text-end pe-3">Crédito Disponible</th>
+                            <th class="text-end">Crédito Disponible</th>
+                            {% if session.get('empleado_rol') == 'Admin' %}
+                            <th class="text-end pe-3">Acciones</th>
+                            {% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -133,15 +136,41 @@
                             <td class="text-end fw-bold {{ 'text-danger' if af.saldo_deudor > 0 else 'text-success' }}">
                                 ${{ "%.2f"|format(af.saldo_deudor) }}
                             </td>
-                            <td class="text-end pe-3 fw-bold" style="color: #162A1F;">
+                            <td class="text-end fw-bold" style="color: #162A1F;">
                                 <span class="badge rounded-pill px-3 py-1" style="background-color: #EEF2EE; color: #162A1F;">
                                     ${{ "%.2f"|format(disponible) }}
                                 </span>
                             </td>
+                            {% if session.get('empleado_rol') == 'Admin' %}
+                            <td class="text-end pe-3 text-nowrap">
+                                <div class="d-inline-flex align-items-center gap-1">
+                                    <button type="button"
+                                            class="btn btn-sm btn-noria-arena btn-editar-afiliado"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#modalEditarAfiliado"
+                                            data-edit-url="{{ url_for('pos_afiliados_editar', id_afiliado=af.id_afiliado) }}"
+                                            data-nombre="{{ af.nombre_completo }}"
+                                            data-telefono="{{ af.telefono or '' }}"
+                                            data-limite="{{ '%.2f'|format(af.limite_credito) }}"
+                                            title="Editar afiliado">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <form method="POST"
+                                          action="{{ url_for('pos_afiliados_eliminar', id_afiliado=af.id_afiliado) }}"
+                                          class="d-inline"
+                                          onsubmit="return confirm('¿Eliminar permanentemente al afiliado {{ af.nombre_completo|e }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="pos-delete-btn" title="Eliminar afiliado" aria-label="Eliminar {{ af.nombre_completo }}">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                            {% endif %}
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-5">
+                            <td colspan="{{ 6 if session.get('empleado_rol') == 'Admin' else 5 }}" class="text-center text-muted py-5">
                                 <i class="bi bi-people d-block fs-3 mb-2" style="color: #4A5D4E;"></i>
                                 Aún no hay clientes afiliados registrados.
                             </td>
@@ -169,7 +198,10 @@
                             <th>Afiliado</th>
                             <th>Recibió</th>
                             <th>Nota</th>
-                            <th class="text-end pe-3">Monto</th>
+                            <th class="text-end {{ '' if session.get('empleado_rol') == 'Admin' else 'pe-3' }}">Monto</th>
+                            {% if session.get('empleado_rol') == 'Admin' %}
+                            <th class="text-end pe-3">Acción</th>
+                            {% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -179,11 +211,24 @@
                             <td class="fw-semibold" style="color: #162A1F;">{{ ab.afiliado }}</td>
                             <td class="small text-muted">{{ ab.empleado }}</td>
                             <td class="small text-muted">{{ ab.observaciones or '—' }}</td>
-                            <td class="text-end pe-3 fw-bold text-success">+${{ "%.2f"|format(ab.monto) }}</td>
+                            <td class="text-end {{ '' if session.get('empleado_rol') == 'Admin' else 'pe-3' }} fw-bold text-success">+${{ "%.2f"|format(ab.monto) }}</td>
+                            {% if session.get('empleado_rol') == 'Admin' %}
+                            <td class="text-end pe-3">
+                                <form method="POST"
+                                      action="{{ url_for('pos_afiliados_abono_eliminar', id_abono=ab.id_abono) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('¿Eliminar este abono de ${{ '%.2f'|format(ab.monto) }}? Se restaurará el saldo deudor del afiliado.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="pos-delete-btn" title="Eliminar abono" aria-label="Eliminar abono">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </form>
+                            </td>
+                            {% endif %}
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="5" class="text-center text-muted py-4">No hay abonos registrados todavía.</td>
+                            <td colspan="{{ 6 if session.get('empleado_rol') == 'Admin' else 5 }}" class="text-center text-muted py-4">No hay abonos registrados todavía.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -192,4 +237,57 @@
         </div>
     </div>
 </div>
+
+{% if session.get('empleado_rol') == 'Admin' %}
+<!-- Modal Editar Afiliado -->
+<div class="modal fade" id="modalEditarAfiliado" tabindex="-1" aria-labelledby="modalEditarAfiliadoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 100%);">
+                <h5 class="modal-title fw-semibold font-serif-noria" id="modalEditarAfiliadoLabel">
+                    <i class="bi bi-pencil-square me-2" style="color: #C6A769;"></i>Editar Afiliado
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formEditarAfiliado" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body bg-white">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Nombre completo *</label>
+                        <input type="text" name="nombre_completo" id="editAfilNombre" class="form-control noria-input" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Teléfono</label>
+                        <input type="tel" name="telefono" id="editAfilTelefono" class="form-control noria-input">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold" style="color: #162A1F;">Límite de crédito autorizado ($) *</label>
+                        <input type="number" step="10" min="0" name="limite_credito" id="editAfilLimite" class="form-control noria-input" required>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-oliva px-3">
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Guardar Cambios
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById('formEditarAfiliado');
+    document.querySelectorAll('.btn-editar-afiliado').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            form.action = btn.dataset.editUrl || '';
+            document.getElementById('editAfilNombre').value = btn.dataset.nombre || '';
+            document.getElementById('editAfilTelefono').value = btn.dataset.telefono || '';
+            document.getElementById('editAfilLimite').value = btn.dataset.limite || '0.00';
+        });
+    });
+})();
+</script>
+{% endif %}
 {% endblock %}

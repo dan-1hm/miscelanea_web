@@ -223,11 +223,25 @@
                         ${{ "%.2f"|format(v.total) }}
                     </td>
                     <td class="text-end pe-3 text-nowrap">
-                        <a href="{{ url_for('pos_ticket', id_venta=v.id_venta) }}"
-                           class="btn btn-sm btn-noria-oliva px-3"
-                           title="Abrir ticket #{{ '%05d'|format(v.id_venta) }}">
-                            <i class="bi bi-printer me-1" style="color: #E6CCA8;"></i>Ver Ticket
-                        </a>
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a href="{{ url_for('pos_ticket', id_venta=v.id_venta) }}"
+                               class="btn btn-sm btn-noria-oliva px-3"
+                               title="Abrir ticket #{{ '%05d'|format(v.id_venta) }}">
+                                <i class="bi bi-printer me-1" style="color: #E6CCA8;"></i>Ver Ticket
+                            </a>
+                            {% if session.get('empleado_rol') == 'Admin' %}
+                            <form method="POST"
+                                  action="{{ url_for('pos_ventas_eliminar', id_venta=v.id_venta) }}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('¿Eliminar permanentemente la venta #{{ '%05d'|format(v.id_venta) }}? Si estaba activa se restaurará el stock.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="origen" value="ventas">
+                                <button type="submit" class="pos-delete-btn" title="Eliminar venta" aria-label="Eliminar venta #{{ v.id_venta }}">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% else %}

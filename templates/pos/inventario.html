@@ -209,25 +209,36 @@ function invHandleThumbError(img) {
                             </button>
                         </form>
                     </td>
-                    <td class="text-center pe-3">
-                        <button type="button"
-                                class="btn btn-sm btn-noria-arena btn-editar-producto"
-                                data-bs-toggle="modal"
-                                data-bs-target="#modalEditarProducto"
-                                data-edit-url="{{ url_for('pos_inventario_editar', id_producto=p.id_producto) }}"
-                                data-codigo-barras="{{ p.codigo_barras or '' }}"
-                                data-nombre="{{ p.nombre }}"
-                                data-descripcion="{{ p.descripcion or '' }}"
-                                data-id-categoria="{{ p.id_categoria }}"
-                                data-id-proveedor="{{ p.id_proveedor or '' }}"
-                                data-precio-compra="{{ '%.2f'|format(p.precio_compra) }}"
-                                data-precio-venta="{{ '%.2f'|format(p.precio_venta) }}"
-                                data-stock-actual="{{ p.stock_actual }}"
-                                data-stock-minimo="{{ p.stock_minimo }}"
-                                data-imagen-url="{{ p.imagen_url or '' }}"
-                                title="Editar producto">
-                            <i class="bi bi-pencil-square me-1"></i>Editar
-                        </button>
+                    <td class="text-center pe-3 text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <button type="button"
+                                    class="btn btn-sm btn-noria-arena btn-editar-producto"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalEditarProducto"
+                                    data-edit-url="{{ url_for('pos_inventario_editar', id_producto=p.id_producto) }}"
+                                    data-codigo-barras="{{ p.codigo_barras or '' }}"
+                                    data-nombre="{{ p.nombre }}"
+                                    data-descripcion="{{ p.descripcion or '' }}"
+                                    data-id-categoria="{{ p.id_categoria }}"
+                                    data-id-proveedor="{{ p.id_proveedor or '' }}"
+                                    data-precio-compra="{{ '%.2f'|format(p.precio_compra) }}"
+                                    data-precio-venta="{{ '%.2f'|format(p.precio_venta) }}"
+                                    data-stock-actual="{{ p.stock_actual }}"
+                                    data-stock-minimo="{{ p.stock_minimo }}"
+                                    data-imagen-url="{{ p.imagen_url or '' }}"
+                                    title="Editar producto">
+                                <i class="bi bi-pencil-square me-1"></i>Editar
+                            </button>
+                            <form method="POST"
+                                  action="{{ url_for('pos_inventario_eliminar', id_producto=p.id_producto) }}"
+                                  class="d-inline"
+                                  onsubmit="return confirm('¿Eliminar permanentemente el producto {{ p.nombre|e }}?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="pos-delete-btn" title="Eliminar producto" aria-label="Eliminar {{ p.nombre }}">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

@@ -1467,6 +1467,63 @@ def pos_inventario_toggle(id_producto):
     return redirect(url_for("pos_inventario"))
 
 
+@app.route("/pos/inventario/eliminar/<int:id_producto>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_inventario_eliminar(id_producto):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT nombre, imagen_url FROM productos WHERE id_producto = %s",
+                (id_producto,),
+            )
+            prod = cursor.fetchone()
+            if not prod:
+                flash("Producto no encontrado.", "warning")
+                return redirect(url_for("pos_inventario"))
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM detalle_ventas WHERE id_producto = %s",
+                (id_producto,),
+            )
+            if cursor.fetchone()["total"] > 0:
+                flash(
+                    f'No se puede eliminar "{prod["nombre"]}" porque tiene ventas en el historial. Puedes ocultarlo con el botón Visible/Oculto.',
+                    "warning",
+                )
+                return redirect(url_for("pos_inventario"))
+
+            cursor.execute(
+                "DELETE FROM productos WHERE id_producto = %s", (id_producto,)
+            )
+        conn.commit()
+
+        img_url = (prod.get("imagen_url") or "").strip()
+        if img_url.startswith("/static/img/productos/"):
+            ruta_img = os.path.join(app.root_path, img_url.lstrip("/"))
+            if os.path.exists(ruta_img):
+                try:
+                    os.remove(ruta_img)
+                except OSError:
+                    pass
+
+        flash(f'Producto "{prod["nombre"]}" eliminado permanentemente.', "success")
+    except pymysql.IntegrityError:
+        conn.rollback()
+        flash(
+            "No se puede eliminar el producto porque está asociado a registros históricos. Ocúltalo en su lugar.",
+            "warning",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar producto")
+        flash("No se pudo eliminar el producto. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_inventario"))
+
+
 # =========================================================
 # MÓDULO PRIVADO POS: AFILIADOS, ABONOS Y ESTADO DE CUENTA
 # =========================================================
@@ -1656,6 +1713,145 @@ def pos_afiliados_abonar():
 
     return redirect(url_for("pos_afiliados"))
 
+
+@app.route("/pos/afiliados/editar/<int:id_afiliado>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_afiliados_editar(id_afiliado):
+    nombre = request.form.get("nombre_completo", "").strip()
+    telefono = request.form.get("telefono", "").strip() or None
+    try:
+        limite = Decimal(request.form.get("limite_credito", "0")).quantize(
+            Decimal("0.01")
+        )
+        if not nombre or limite < 0:
+            raise ValueError()
+    except (ValueError, InvalidOperation):
+        flash("Ingresa un nombre válido y un límite mayor o igual a 0.", "warning")
+        return redirect(url_for("pos_afiliados"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE afiliados
+                SET nombre_completo = %s, telefono = %s, limite_credito = %s
+                WHERE id_afiliado = %s
+                """,
+                (nombre, telefono, limite, id_afiliado),
+            )
+        conn.commit()
+        flash(f'Afiliado "{nombre}" actualizado correctamente.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al editar afiliado")
+        flash("No se pudo actualizar el afiliado.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_afiliados"))
+
+
+@app.route("/pos/afiliados/eliminar/<int:id_afiliado>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_afiliados_eliminar(id_afiliado):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT nombre_completo, saldo_deudor FROM afiliados WHERE id_afiliado = %s",
+                (id_afiliado,),
+            )
+            afil = cursor.fetchone()
+            if not afil:
+                flash("Afiliado no encontrado.", "warning")
+                return redirect(url_for("pos_afiliados"))
+
+            if Decimal(str(afil["saldo_deudor"])) > 0:
+                flash(
+                    f'No se puede eliminar a "{afil["nombre_completo"]}" porque tiene un saldo deudor pendiente de ${afil["saldo_deudor"]:.2f}.',
+                    "warning",
+                )
+                return redirect(url_for("pos_afiliados"))
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM ventas WHERE id_afiliado = %s",
+                (id_afiliado,),
+            )
+            tiene_ventas = cursor.fetchone()["total"] > 0
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM abonos_afiliados WHERE id_afiliado = %s",
+                (id_afiliado,),
+            )
+            tiene_abonos = cursor.fetchone()["total"] > 0
+
+            if tiene_ventas or tiene_abonos:
+                flash(
+                    f'No se puede eliminar a "{afil["nombre_completo"]}" porque tiene historial de ventas o abonos registrados.',
+                    "warning",
+                )
+                return redirect(url_for("pos_afiliados"))
+
+            cursor.execute(
+                "DELETE FROM afiliados WHERE id_afiliado = %s", (id_afiliado,)
+            )
+        conn.commit()
+        flash(f'Afiliado "{afil["nombre_completo"]}" eliminado.', "success")
+    except pymysql.IntegrityError:
+        conn.rollback()
+        flash(
+            "No se puede eliminar este afiliado porque tiene movimientos asociados.",
+            "warning",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar afiliado")
+        flash("No se pudo eliminar el afiliado.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_afiliados"))
+
+
+@app.route("/pos/afiliados/abonos/eliminar/<int:id_abono>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_afiliados_abono_eliminar(id_abono):
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT id_abono, id_afiliado, monto FROM abonos_afiliados WHERE id_abono = %s FOR UPDATE",
+                (id_abono,),
+            )
+            abono = cursor.fetchone()
+            if not abono:
+                conn.rollback()
+                flash("Abono no encontrado.", "warning")
+                return redirect(url_for("pos_afiliados"))
+
+            cursor.execute(
+                "UPDATE afiliados SET saldo_deudor = saldo_deudor + %s WHERE id_afiliado = %s",
+                (abono["monto"], abono["id_afiliado"]),
+            )
+            cursor.execute(
+                "DELETE FROM abonos_afiliados WHERE id_abono = %s", (id_abono,)
+            )
+        conn.commit()
+        flash(
+            f"Abono de ${abono['monto']:.2f} eliminado y saldo deudor restaurado.",
+            "info",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar abono")
+        flash("No se pudo eliminar el abono.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_afiliados"))
+
     # =========================================================
 
 
@@ -1748,6 +1944,138 @@ def pos_empleados_toggle(id_empleado):
         conn.rollback()
         app.logger.exception("Error al cambiar estado de empleado")
         flash("No se pudo actualizar el estado del empleado.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_empleados"))
+
+
+@app.route("/pos/empleados/editar/<int:id_empleado>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_empleados_editar(id_empleado):
+    nombre = request.form.get("nombre_completo", "").strip()
+    correo = request.form.get("correo", "").strip().lower()
+    rol = request.form.get("rol", "Cajero").strip()
+    password = request.form.get("password", "")
+
+    if rol not in {"Admin", "Cajero"}:
+        flash("Rol no válido.", "danger")
+        return redirect(url_for("pos_empleados"))
+
+    if not nombre or not correo:
+        flash("Completa el nombre y el correo del empleado.", "warning")
+        return redirect(url_for("pos_empleados"))
+
+    if password and len(password) < 4:
+        flash("La nueva contraseña debe tener al menos 4 caracteres.", "warning")
+        return redirect(url_for("pos_empleados"))
+
+    if id_empleado == session.get("empleado_id") and rol != "Admin":
+        flash("No puedes quitarte el rol de Admin mientras tienes sesión activa.", "warning")
+        return redirect(url_for("pos_empleados"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            if password:
+                hash_pwd = generate_password_hash(password)
+                cursor.execute(
+                    """
+                    UPDATE empleados
+                    SET nombre_completo = %s, correo = %s, rol = %s, password_hash = %s
+                    WHERE id_empleado = %s
+                    """,
+                    (nombre, correo, rol, hash_pwd, id_empleado),
+                )
+            else:
+                cursor.execute(
+                    """
+                    UPDATE empleados
+                    SET nombre_completo = %s, correo = %s, rol = %s
+                    WHERE id_empleado = %s
+                    """,
+                    (nombre, correo, rol, id_empleado),
+                )
+        conn.commit()
+        if id_empleado == session.get("empleado_id"):
+            session["empleado_nombre"] = nombre
+            session["empleado_rol"] = rol
+        flash(f'Empleado "{nombre}" actualizado correctamente.', "success")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al editar empleado")
+        flash(
+            "No se pudo actualizar el empleado. Verifica que el correo no esté repetido.",
+            "danger",
+        )
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_empleados"))
+
+
+@app.route("/pos/empleados/eliminar/<int:id_empleado>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_empleados_eliminar(id_empleado):
+    if id_empleado == session.get("empleado_id"):
+        flash(
+            "No puedes eliminar tu propia cuenta mientras tienes sesión iniciada.",
+            "warning",
+        )
+        return redirect(url_for("pos_empleados"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "SELECT nombre_completo FROM empleados WHERE id_empleado = %s",
+                (id_empleado,),
+            )
+            emp = cursor.fetchone()
+            if not emp:
+                flash("Empleado no encontrado.", "warning")
+                return redirect(url_for("pos_empleados"))
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM ventas WHERE id_empleado = %s",
+                (id_empleado,),
+            )
+            en_ventas = cursor.fetchone()["total"] > 0
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM abonos_afiliados WHERE id_empleado = %s",
+                (id_empleado,),
+            )
+            en_abonos = cursor.fetchone()["total"] > 0
+
+            cursor.execute(
+                "SELECT COUNT(*) AS total FROM gastos_perdidas WHERE id_empleado = %s",
+                (id_empleado,),
+            )
+            en_gastos = cursor.fetchone()["total"] > 0
+
+            if en_ventas or en_abonos or en_gastos:
+                flash(
+                    f'No se puede eliminar a "{emp["nombre_completo"]}" porque tiene ventas, abonos o gastos registrados. Puedes desactivar su cuenta en su lugar.',
+                    "warning",
+                )
+                return redirect(url_for("pos_empleados"))
+
+            cursor.execute(
+                "DELETE FROM empleados WHERE id_empleado = %s", (id_empleado,)
+            )
+        conn.commit()
+        flash(f'Empleado "{emp["nombre_completo"]}" eliminado.', "success")
+    except pymysql.IntegrityError:
+        conn.rollback()
+        flash(
+            "No se puede eliminar este empleado porque tiene registros asociados. Desactívalo en su lugar.",
+            "warning",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar empleado")
+        flash("No se pudo eliminar el empleado.", "danger")
     finally:
         conn.close()
 
@@ -1867,6 +2195,27 @@ def pos_finanzas_gasto():
         conn.rollback()
         app.logger.exception("Error al registrar gasto/pérdida")
         flash("No se pudo guardar el registro.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_finanzas"))
+
+
+@app.route("/pos/finanzas/gasto/eliminar/<int:id_registro>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_finanzas_gasto_eliminar(id_registro):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM gastos_perdidas WHERE id_registro = %s", (id_registro,)
+            )
+        conn.commit()
+        flash("Registro de gasto/pérdida eliminado.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar gasto/pérdida")
+        flash("No se pudo eliminar el registro.", "danger")
     finally:
         conn.close()
 
@@ -2012,6 +2361,48 @@ def pos_resena_toggle(id_resena):
         conn.rollback()
         app.logger.exception("Error al moderar reseña")
         flash("No se pudo actualizar la reseña.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_mensajes"))
+
+
+@app.route("/pos/mensajes/eliminar/<int:id_mensaje>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_mensaje_eliminar(id_mensaje):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM mensajes_contacto WHERE id_mensaje = %s", (id_mensaje,)
+            )
+        conn.commit()
+        flash("Mensaje eliminado.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar mensaje")
+        flash("No se pudo eliminar el mensaje.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("pos_mensajes"))
+
+
+@app.route("/pos/resenas/eliminar/<int:id_resena>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_resena_eliminar(id_resena):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "DELETE FROM resenas WHERE id_resena = %s", (id_resena,)
+            )
+        conn.commit()
+        flash("Reseña eliminada.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar reseña")
+        flash("No se pudo eliminar la reseña.", "danger")
     finally:
         conn.close()
 
@@ -2735,6 +3126,77 @@ def pos_ventas():
         ventas_mostrador=ventas_mostrador,
         ventas_express=ventas_express,
     )
+
+
+@app.route("/pos/ventas/eliminar/<int:id_venta>", methods=["POST"])
+@rol_requerido("Admin")
+def pos_ventas_eliminar(id_venta):
+    origen = request.form.get("origen", "ventas").strip()
+    destino = "pos_pedidos" if origen == "pedidos" else "pos_ventas"
+
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_venta, id_afiliado, estado_pedido, total, metodo_pago
+                FROM ventas
+                WHERE id_venta = %s
+                FOR UPDATE
+                """,
+                (id_venta,),
+            )
+            venta = cursor.fetchone()
+            if not venta:
+                conn.rollback()
+                flash("Venta no encontrada.", "warning")
+                return redirect(url_for(destino))
+
+            if venta["estado_pedido"] != "cancelado":
+                cursor.execute(
+                    "SELECT id_producto, cantidad FROM detalle_ventas WHERE id_venta = %s",
+                    (id_venta,),
+                )
+                for det in cursor.fetchall():
+                    cursor.execute(
+                        "UPDATE productos SET stock_actual = stock_actual + %s WHERE id_producto = %s",
+                        (det["cantidad"], det["id_producto"]),
+                    )
+
+                if venta["metodo_pago"] == "Credito" and venta["id_afiliado"]:
+                    cursor.execute(
+                        """
+                        UPDATE afiliados
+                        SET saldo_deudor = GREATEST(saldo_deudor - %s, 0.00)
+                        WHERE id_afiliado = %s
+                        """,
+                        (venta["total"], venta["id_afiliado"]),
+                    )
+
+            cursor.execute(
+                "DELETE FROM detalle_ventas WHERE id_venta = %s", (id_venta,)
+            )
+            cursor.execute("DELETE FROM ventas WHERE id_venta = %s", (id_venta,))
+
+        conn.commit()
+        flash(
+            f"Venta #{id_venta:05d} eliminada"
+            + (
+                " y existencias restauradas."
+                if venta["estado_pedido"] != "cancelado"
+                else "."
+            ),
+            "success",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al eliminar venta")
+        flash("No se pudo eliminar la venta. Intenta de nuevo.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for(destino))
 
 
 @app.route("/pos/ticket/<int:id_venta>")

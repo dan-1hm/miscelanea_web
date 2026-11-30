@@ -46,13 +46,24 @@
                         <small class="text-muted text-nowrap">{{ m.fecha_hora.strftime('%d/%m %H:%M') }}</small>
                     </div>
                     <p class="small mb-3" style="color: #314137;">{{ m.mensaje }}</p>
-                    <form method="POST" action="{{ url_for('pos_mensaje_leido', id_mensaje=m.id_mensaje) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-secondary' if m.leido else 'btn-noria-oliva' }}">
-                            <i class="bi {{ 'bi-envelope' if m.leido else 'bi-check2' }} me-1"></i>
-                            {{ 'Marcar como no leído' if m.leido else 'Marcar como leído' }}
-                        </button>
-                    </form>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <form method="POST" action="{{ url_for('pos_mensaje_leido', id_mensaje=m.id_mensaje) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-secondary' if m.leido else 'btn-noria-oliva' }}">
+                                <i class="bi {{ 'bi-envelope' if m.leido else 'bi-check2' }} me-1"></i>
+                                {{ 'Marcar como no leído' if m.leido else 'Marcar como leído' }}
+                            </button>
+                        </form>
+                        <form method="POST"
+                              action="{{ url_for('pos_mensaje_eliminar', id_mensaje=m.id_mensaje) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('¿Eliminar permanentemente este mensaje de {{ m.nombre|e }}?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="pos-delete-btn" title="Eliminar mensaje" aria-label="Eliminar mensaje">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
                 {% else %}
                 <div class="p-5 text-center text-muted small">
@@ -86,13 +97,24 @@
                         <small class="text-muted text-nowrap">{{ r.fecha_hora.strftime('%d/%m/%Y') }}</small>
                     </div>
                     <p class="small text-muted mb-3">"{{ r.comentario }}"</p>
-                    <form method="POST" action="{{ url_for('pos_resena_toggle', id_resena=r.id_resena) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="btn btn-sm rounded-pill px-3 {{ 'btn-success' if r.visible else 'btn-outline-secondary' }}">
-                            <i class="bi {{ 'bi-eye' if r.visible else 'bi-eye-slash' }} me-1"></i>
-                            {{ 'Visible en tienda' if r.visible else 'Oculta' }}
-                        </button>
-                    </form>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <form method="POST" action="{{ url_for('pos_resena_toggle', id_resena=r.id_resena) }}" class="d-inline">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-sm rounded-pill px-3 {{ 'btn-success' if r.visible else 'btn-outline-secondary' }}">
+                                <i class="bi {{ 'bi-eye' if r.visible else 'bi-eye-slash' }} me-1"></i>
+                                {{ 'Visible en tienda' if r.visible else 'Oculta' }}
+                            </button>
+                        </form>
+                        <form method="POST"
+                              action="{{ url_for('pos_resena_eliminar', id_resena=r.id_resena) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('¿Eliminar permanentemente la reseña de {{ r.cliente_nombre|e }}?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="pos-delete-btn" title="Eliminar reseña" aria-label="Eliminar reseña">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                    </div>
                 </div>
                 {% else %}
                 <div class="p-5 text-center text-muted small">

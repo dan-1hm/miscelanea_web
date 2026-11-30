@@ -100,9 +100,23 @@
                         </form>
                     </div>
                     {% else %}
-                    <a href="{{ url_for('pos_ticket', id_venta=ped.id_venta) }}" class="btn btn-sm btn-noria-arena px-3">
-                        <i class="bi bi-printer me-1"></i>Ver Ticket
-                    </a>
+                    <div class="d-inline-flex align-items-center gap-2">
+                        <a href="{{ url_for('pos_ticket', id_venta=ped.id_venta) }}" class="btn btn-sm btn-noria-arena px-3">
+                            <i class="bi bi-printer me-1"></i>Ver Ticket
+                        </a>
+                        {% if session.get('empleado_rol') == 'Admin' %}
+                        <form method="POST"
+                              action="{{ url_for('pos_ventas_eliminar', id_venta=ped.id_venta) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('¿Eliminar permanentemente el pedido {{ ped.codigo_recoleccion }}?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="origen" value="pedidos">
+                            <button type="submit" class="pos-delete-btn" title="Eliminar pedido" aria-label="Eliminar pedido {{ ped.codigo_recoleccion }}">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
                     {% endif %}
                 </div>
             </div>
