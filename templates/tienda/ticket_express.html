@@ -63,6 +63,16 @@
                         {% endfor %}
                     </tbody>
                     <tfoot>
+                        {% if pedido.descuento_membresia and pedido.descuento_membresia > 0 %}
+                        <tr class="small text-muted">
+                            <td colspan="2">Subtotal original:</td>
+                            <td class="text-end">${{ "%.2f"|format(pedido.subtotal_original or (pedido.total + pedido.descuento_membresia)) }}</td>
+                        </tr>
+                        <tr class="small fw-semibold text-success">
+                            <td colspan="2">Descuento Club NÓRIA ({{ pedido.porcentaje_descuento }}%):</td>
+                            <td class="text-end">-${{ "%.2f"|format(pedido.descuento_membresia) }}</td>
+                        </tr>
+                        {% endif %}
                         <tr class="fw-bold fs-5">
                             <td colspan="2">Total a pagar:</td>
                             <td class="text-end" style="color: #162A1F;">${{ "%.2f"|format(pedido.total) }}</td>
@@ -70,9 +80,30 @@
                     </tfoot>
                 </table>
 
-                <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2 mt-3">
-                    <i class="bi bi-arrow-left me-1"></i>Volver a NÓRIA
-                </a>
+                {% if pedido.puntos_ganados and pedido.puntos_ganados > 0 %}
+                <div class="noria-discount-summary text-start small mt-3 mb-2 d-flex align-items-center justify-content-between gap-2">
+                    <div>
+                        <div class="fw-bold" style="color: #162A1F;">
+                            <i class="bi bi-award-fill me-1" style="color: #C6A769;"></i>Club NÓRIA
+                        </div>
+                        <div class="text-muted">Acumulaste puntos automáticamente con esta compra.</div>
+                    </div>
+                    <span class="badge rounded-pill px-3 py-2" style="background-color: #162A1F; color: #C6A769;">
+                        +{{ pedido.puntos_ganados }} pts
+                    </span>
+                </div>
+                {% endif %}
+
+                <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+                    <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2">
+                        <i class="bi bi-arrow-left me-1"></i>Volver a NÓRIA
+                    </a>
+                    {% if cliente_actual %}
+                    <a href="{{ url_for('membresia') }}" class="btn btn-noria-outline-dark px-4 py-2">
+                        <i class="bi bi-award me-1"></i>Ver mi Club NÓRIA
+                    </a>
+                    {% endif %}
+                </div>
             </div>
         </div>
     </div>

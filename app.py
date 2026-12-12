@@ -1,15 +1,22 @@
+from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from email.message import EmailMessage
 from functools import wraps
 import json
 import os
 import re
+import smtplib
 import uuid
 from dotenv import load_dotenv
+
+load_dotenv()
+
+import dns.exception
+import dns.resolver
+from email_validator import EmailNotValidError, validate_email
 from flask import jsonify
 from google import genai
 from google.genai import types
-
-load_dotenv()
 import secrets
 
 from flask import (
@@ -86,6 +93,366 @@ def rol_requerido(*roles):
     return decorador
 
 
+def cliente_login_requerido(f):
+    """Protege rutas exclusivas de clientes autenticados en la tienda web."""
+
+    @wraps(f)
+    def envoltura(*args, **kwargs):
+        if "cliente_id" not in session:
+            flash(
+                "Inicia sesión con tu cuenta de cliente para continuar.",
+                "warning",
+            )
+            return redirect(url_for("cuenta_login", next=request.path))
+        return f(*args, **kwargs)
+
+    return envoltura
+
+
+# =========================================================
+# VALIDACIÓN ESTRICTA DE CORREO REAL (FORMATO + MX + SMTP)
+# Y TELÉFONO A 10 DÍGITOS
+# =========================================================
+
+EMAIL_STRICT_REGEX = re.compile(
+    r"^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?"
+    r"(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$"
+)
+TELEFONO_10_REGEX = re.compile(r"^\d{10}$")
+
+# Dominios ficticios o desechables comunes que se rechazan explícitamente
+DOMINIOS_CORREO_BLOQUEADOS = {
+    "example.com",
+    "example.org",
+    "example.net",
+    "test.com",
+    "test.org",
+    "test.local",
+    "localhost",
+    "invalid",
+    "fake.com",
+    "falso.com",
+    "correo.com",
+    "mailinator.com",
+    "10minutemail.com",
+    "guerrillamail.com",
+    "yopmail.com",
+    "tempmail.com",
+    "trashmail.com",
+}
+
+
+def validar_telefono_10(telefono_raw):
+    """Valida que el teléfono contenga exactamente 10 dígitos numéricos."""
+    telefono = (telefono_raw or "").strip()
+    if not TELEFONO_10_REGEX.match(telefono):
+        return (
+            False,
+            None,
+            "El número telefónico debe contener exactamente 10 dígitos numéricos (sin espacios ni guiones).",
+        )
+    return True, telefono, None
+
+
+def validar_correo_real(correo_raw):
+    """Valida formato estricto de correo electrónico y registros MX activos del dominio.
+
+    Retorna (es_valido, correo_normalizado, mensaje_error).
+    """
+    correo = (correo_raw or "").strip().lower()
+    if not correo or len(correo) > 160:
+        return False, None, "Ingresa un correo electrónico válido."
+
+    if " " in correo or ".." in correo or not EMAIL_STRICT_REGEX.match(correo):
+        return (
+            False,
+            None,
+            "El formato del correo electrónico no es válido. Ejemplo: nombre@dominio.com.",
+        )
+
+    try:
+        resultado = validate_email(correo, check_deliverability=False)
+        correo_norm = resultado.normalized.lower()
+        dominio = resultado.domain.lower()
+    except EmailNotValidError:
+        return (
+            False,
+            None,
+            "El formato del correo electrónico no es válido. Verifica que esté bien escrito.",
+        )
+
+    if "." not in dominio or len(dominio.rsplit(".", 1)[-1]) < 2:
+        return (
+            False,
+            None,
+            "El dominio del correo electrónico no es válido.",
+        )
+
+    if dominio in DOMINIOS_CORREO_BLOQUEADOS:
+        return (
+            False,
+            None,
+            f"El dominio '{dominio}' no está permitido. Utiliza un correo electrónico real.",
+        )
+
+    # Verificación en DNS de que el dominio exista y cuente con registros MX reales
+    try:
+        resolver = dns.resolver.Resolver()
+        resolver.timeout = 2.5
+        resolver.lifetime = 4.0
+        respuestas_mx = resolver.resolve(dominio, "MX")
+        registros_validos = [
+            str(r.exchange).strip().rstrip(".")
+            for r in respuestas_mx
+            if getattr(r, "exchange", None)
+            and str(r.exchange).strip() not in {"", "."}
+        ]
+        if not registros_validos:
+            return (
+                False,
+                None,
+                f"El dominio '{dominio}' no acepta correos electrónicos (sin registros MX válidos).",
+            )
+    except dns.resolver.NXDOMAIN:
+        return (
+            False,
+            None,
+            f"El dominio '{dominio}' no existe. Ingresa una dirección de correo real.",
+        )
+    except (dns.resolver.NoAnswer, dns.resolver.NoNameservers):
+        return (
+            False,
+            None,
+            f"El dominio '{dominio}' no tiene registros MX válidos para recibir correos.",
+        )
+    except dns.exception.Timeout:
+        return (
+            False,
+            None,
+            f"No se pudo verificar el dominio '{dominio}' en este momento. Comprueba que sea un correo real e intenta de nuevo.",
+        )
+    except Exception:
+        app.logger.exception("Error inesperado validando registros MX para %s", dominio)
+        return (
+            False,
+            None,
+            f"No fue posible validar el dominio '{dominio}'. Verifica tu correo electrónico.",
+        )
+
+    return True, correo_norm, None
+
+
+def smtp_esta_configurado():
+    """Indica si existen credenciales SMTP configuradas para enviar correos de verificación."""
+    return bool(
+        app.config.get("SMTP_HOST")
+        and app.config.get("SMTP_USER")
+        and app.config.get("SMTP_PASSWORD")
+    )
+
+
+def enviar_correo_verificacion(correo_destino, nombre_cliente, enlace_verificacion):
+    """Envía el correo de verificación de cuenta cuando SMTP está configurado.
+
+    Retorna (enviado: bool, error_msg: str | None).
+    """
+    if not smtp_esta_configurado():
+        return False, "SMTP no configurado."
+
+    remitente = app.config.get("SMTP_FROM") or app.config.get("SMTP_USER")
+    msg = EmailMessage()
+    msg["Subject"] = "Verifica tu cuenta en NÓRIA · Club NÓRIA"
+    msg["From"] = remitente
+    msg["To"] = correo_destino
+    msg.set_content(
+        f"Hola {nombre_cliente},\n\n"
+        f"Gracias por registrarte en NÓRIA y unirte a Club NÓRIA.\n"
+        f"Para activar tu cuenta, abre el siguiente enlace (válido por 24 horas):\n\n"
+        f"{enlace_verificacion}\n\n"
+        f"Si no solicitaste esta cuenta, puedes ignorar este correo.\n\n"
+        f"NÓRIA — Todo cerca. Todo mejor.\n"
+    )
+
+    try:
+        host = app.config["SMTP_HOST"]
+        port = int(app.config["SMTP_PORT"])
+        with smtplib.SMTP(host, port, timeout=10) as server:
+            if app.config.get("SMTP_USE_TLS", True):
+                server.starttls()
+            server.login(app.config["SMTP_USER"], app.config["SMTP_PASSWORD"])
+            server.send_message(msg)
+        return True, None
+    except Exception:
+        app.logger.exception("Error al enviar correo de verificación SMTP a %s", correo_destino)
+        return (
+            False,
+            "No fue posible enviar el correo de verificación en este momento. Intenta de nuevo más tarde.",
+        )
+
+
+def _es_redireccion_segura(destino):
+    """Evita redirecciones abiertas validando que el destino sea una ruta local."""
+    return bool(
+        destino
+        and destino.startswith("/")
+        and not destino.startswith("//")
+        and not destino.startswith("/pos")
+    )
+
+
+# =========================================================
+# LÓGICA DE MEMBRESÍA PARA CLIENTES FRECUENTES (CLUB NÓRIA)
+# =========================================================
+
+CLUB_NORIA_PESOS_POR_PUNTO = Decimal("10.00")
+
+CLUB_NORIA_NIVELES = [
+    {
+        "nombre": "Básico",
+        "min_puntos": 0,
+        "descuento": 0,
+        "resumen": "Tu punto de partida en Club NÓRIA.",
+        "beneficios": [
+            "Acumula 1 punto automático por cada $10 MXN en tus Pedidos Express",
+            "Datos guardados para confirmar tu Canasta Express más rápido",
+            "Ascenso automático a nivel Preferencial al alcanzar 100 puntos",
+        ],
+    },
+    {
+        "nombre": "Preferencial",
+        "min_puntos": 100,
+        "descuento": 5,
+        "resumen": "Ahorro automático en cada pedido web.",
+        "beneficios": [
+            "5% de descuento automático en el resumen del carrito y checkout",
+            "Acumulación continua de 1 punto por cada $10 MXN de compra",
+            "Prioridad en preparación de Pedidos Express en sucursal",
+        ],
+    },
+    {
+        "nombre": "VIP",
+        "min_puntos": 300,
+        "descuento": 10,
+        "resumen": "El máximo nivel de recompensas de NÓRIA.",
+        "beneficios": [
+            "10% de descuento permanente en todos tus Pedidos Express",
+            "Acumulación continua de 1 punto por cada $10 MXN de compra",
+            "Preparación preferente de tu canasta y avisos de surtido especial",
+            "Beneficios exclusivos de temporada para clientes VIP",
+        ],
+    },
+]
+
+
+def obtener_info_membresia(puntos_raw):
+    """Calcula nivel actual, descuento activo y progreso hacia el siguiente nivel."""
+    try:
+        puntos = max(0, int(puntos_raw or 0))
+    except (TypeError, ValueError):
+        puntos = 0
+
+    nivel_actual = CLUB_NORIA_NIVELES[0]
+    siguiente_nivel = CLUB_NORIA_NIVELES[1]
+
+    for idx, nivel in enumerate(CLUB_NORIA_NIVELES):
+        if puntos >= nivel["min_puntos"]:
+            nivel_actual = nivel
+            siguiente_nivel = (
+                CLUB_NORIA_NIVELES[idx + 1]
+                if idx + 1 < len(CLUB_NORIA_NIVELES)
+                else None
+            )
+
+    if siguiente_nivel:
+        piso = nivel_actual["min_puntos"]
+        meta = siguiente_nivel["min_puntos"]
+        rango = max(1, meta - piso)
+        progreso_pct = min(100, max(0, int(round(((puntos - piso) / rango) * 100))))
+        puntos_faltantes = max(0, meta - puntos)
+    else:
+        meta = nivel_actual["min_puntos"]
+        progreso_pct = 100
+        puntos_faltantes = 0
+
+    return {
+        "puntos": puntos,
+        "nivel": nivel_actual["nombre"],
+        "descuento": nivel_actual["descuento"],
+        "resumen": nivel_actual["resumen"],
+        "beneficios": nivel_actual["beneficios"],
+        "siguiente_nivel": siguiente_nivel["nombre"] if siguiente_nivel else None,
+        "siguiente_descuento": siguiente_nivel["descuento"] if siguiente_nivel else None,
+        "meta_siguiente": meta,
+        "puntos_faltantes": puntos_faltantes,
+        "progreso_pct": progreso_pct,
+        "es_maximo": siguiente_nivel is None,
+    }
+
+
+def calcular_puntos_por_compra(monto_pagado):
+    """Calcula puntos ganados a razón de 1 punto por cada $10 MXN pagados."""
+    monto = Decimal(str(monto_pagado or "0.00"))
+    if monto <= 0:
+        return 0
+    return int(monto // CLUB_NORIA_PESOS_POR_PUNTO)
+
+
+def calcular_descuento_membresia(subtotal, porcentaje_descuento):
+    """Calcula el monto descontado y el total final a pagar según el porcentaje activo."""
+    subtotal_dec = Decimal(str(subtotal or "0.00")).quantize(Decimal("0.01"))
+    pct = max(0, min(100, int(porcentaje_descuento or 0)))
+    if pct == 0 or subtotal_dec <= 0:
+        return Decimal("0.00"), subtotal_dec
+    descuento = (subtotal_dec * Decimal(pct) / Decimal("100")).quantize(Decimal("0.01"))
+    total_final = max(Decimal("0.00"), (subtotal_dec - descuento).quantize(Decimal("0.01")))
+    return descuento, total_final
+
+
+def obtener_cliente_actual(conn=None):
+    """Obtiene el cliente autenticado en sesión junto con el cálculo actualizado de su membresía."""
+    cliente_id = session.get("cliente_id")
+    if not cliente_id:
+        return None
+
+    cerrar_conn = False
+    if conn is None:
+        try:
+            conn = get_db_connection()
+            cerrar_conn = True
+        except pymysql.MySQLError:
+            return None
+
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_cliente, nombre_completo, correo, telefono,
+                       puntos, nivel_membresia, correo_verificado, activo, creado_en
+                FROM clientes
+                WHERE id_cliente = %s AND activo = 1
+                LIMIT 1
+                """,
+                (cliente_id,),
+            )
+            cliente = cursor.fetchone()
+    except pymysql.MySQLError:
+        return None
+    finally:
+        if cerrar_conn:
+            conn.close()
+
+    if not cliente:
+        session.pop("cliente_id", None)
+        session.pop("cliente_nombre", None)
+        session.pop("cliente_correo", None)
+        return None
+
+    info = obtener_info_membresia(cliente.get("puntos", 0))
+    cliente["nivel_membresia"] = info["nivel"]
+    cliente["membresia"] = info
+    return cliente
+
+
 @app.context_processor
 def inject_pos_globals():
     """Inyecta contadores de pedidos express activos y alertas de stock bajo."""
@@ -143,30 +510,59 @@ def calcular_resumen_lista(carrito_dict):
 
 @app.context_processor
 def inject_carrito_publico():
-    """Inyecta el resumen ligero de la Canasta Express en todas las vistas públicas."""
-    items, total = calcular_resumen_lista(session.get("carrito_express", {}))
+    """Inyecta el resumen de la Canasta Express y el estado del cliente/membresía en vistas públicas."""
+    items, subtotal = calcular_resumen_lista(session.get("carrito_express", {}))
     total_unidades = sum((item["cantidad"] for item in items), Decimal("0"))
     unidades_fmt = (
         int(total_unidades)
         if total_unidades == total_unidades.to_integral_value()
         else float(total_unidades)
     )
+
+    cliente_actual = (
+        obtener_cliente_actual()
+        if not request.path.startswith("/pos") and session.get("cliente_id")
+        else None
+    )
+    porcentaje_desc = (
+        cliente_actual["membresia"]["descuento"] if cliente_actual else 0
+    )
+    descuento_membresia, total_final = calcular_descuento_membresia(
+        subtotal, porcentaje_desc
+    )
+    puntos_estimados = calcular_puntos_por_compra(total_final)
+
     return {
+        "cliente_actual": cliente_actual,
+        "club_noria_niveles": CLUB_NORIA_NIVELES,
         "carrito_nav_count": len(items),
         "carrito_nav_unidades": unidades_fmt,
-        "carrito_nav_total": total,
+        "carrito_nav_subtotal": subtotal,
+        "carrito_nav_descuento": descuento_membresia,
+        "carrito_nav_porcentaje_descuento": porcentaje_desc,
+        "carrito_nav_total": total_final,
+        "carrito_nav_puntos_estimados": puntos_estimados,
     }
 
 
 def resumen_carrito_express_dict():
-    """Devuelve el estado actual de session['carrito_express'] en formato JSON."""
-    items, total = calcular_resumen_lista(session.get("carrito_express", {}))
+    """Devuelve el estado actual de session['carrito_express'] con descuento de membresía en formato JSON."""
+    items, subtotal = calcular_resumen_lista(session.get("carrito_express", {}))
     total_unidades = sum((item["cantidad"] for item in items), Decimal("0"))
     unidades_fmt = (
         int(total_unidades)
         if total_unidades == total_unidades.to_integral_value()
         else float(total_unidades)
     )
+    cliente_actual = obtener_cliente_actual() if session.get("cliente_id") else None
+    porcentaje_desc = (
+        cliente_actual["membresia"]["descuento"] if cliente_actual else 0
+    )
+    descuento_membresia, total_final = calcular_descuento_membresia(
+        subtotal, porcentaje_desc
+    )
+    puntos_estimados = calcular_puntos_por_compra(total_final)
+
     return {
         "items": [
             {
@@ -184,7 +580,19 @@ def resumen_carrito_express_dict():
         ],
         "count": len(items),
         "total_unidades": unidades_fmt,
-        "total": float(total),
+        "subtotal": float(subtotal),
+        "descuento_membresia": float(descuento_membresia),
+        "porcentaje_descuento": porcentaje_desc,
+        "nivel_membresia": (
+            cliente_actual["nivel_membresia"] if cliente_actual else None
+        ),
+        "cliente_autenticado": bool(cliente_actual),
+        "cliente_nombre": (
+            cliente_actual["nombre_completo"] if cliente_actual else ""
+        ),
+        "cliente_telefono": (cliente_actual["telefono"] if cliente_actual else ""),
+        "puntos_estimados": puntos_estimados,
+        "total": float(total_final),
     }
 
 
@@ -316,8 +724,13 @@ def inicio():
             """)
             resenas_recientes = cursor.fetchall()
 
-        items_carrito, total_carrito = calcular_resumen_lista(
+        items_carrito, subtotal_carrito = calcular_resumen_lista(
             session.get("carrito_express", {})
+        )
+        cliente_sesion = obtener_cliente_actual(conn) if session.get("cliente_id") else None
+        pct_desc = cliente_sesion["membresia"]["descuento"] if cliente_sesion else 0
+        descuento_carrito, total_carrito = calcular_descuento_membresia(
+            subtotal_carrito, pct_desc
         )
 
         return render_template(
@@ -326,6 +739,9 @@ def inicio():
             productos_destacados=productos_destacados,
             resenas_recientes=resenas_recientes,
             items_carrito=items_carrito,
+            subtotal_carrito=subtotal_carrito,
+            descuento_carrito=descuento_carrito,
+            porcentaje_descuento=pct_desc,
             total_carrito=total_carrito,
         )
     finally:
@@ -367,9 +783,15 @@ def catalogo():
             cursor.execute(sql, params)
             productos = cursor.fetchall()
 
-        items_carrito, total_carrito = calcular_resumen_lista(
+        items_carrito, subtotal_carrito = calcular_resumen_lista(
             session.get("carrito_express", {})
         )
+        cliente_sesion = obtener_cliente_actual(conn) if session.get("cliente_id") else None
+        pct_desc = cliente_sesion["membresia"]["descuento"] if cliente_sesion else 0
+        descuento_carrito, total_carrito = calcular_descuento_membresia(
+            subtotal_carrito, pct_desc
+        )
+        puntos_estimados = calcular_puntos_por_compra(total_carrito)
 
         return render_template(
             "tienda/productos.html",
@@ -378,6 +800,10 @@ def catalogo():
             categoria_activa=categoria_id,
             busqueda=busqueda,
             items_carrito=items_carrito,
+            subtotal_carrito=subtotal_carrito,
+            descuento_carrito=descuento_carrito,
+            porcentaje_descuento=pct_desc,
+            puntos_estimados=puntos_estimados,
             total_carrito=total_carrito,
         )
     finally:
@@ -469,7 +895,7 @@ def carrito_vaciar():
 @app.route("/pedido-express/confirmar", methods=["POST"])
 def confirmar_pedido_express():
     cliente_nombre = request.form.get("cliente_express", "").strip()
-    telefono = request.form.get("telefono_express", "").strip()
+    telefono_raw = request.form.get("telefono_express", "").strip()
     metodo_pago = request.form.get("metodo_pago", "Efectivo").strip()
 
     if metodo_pago not in {"Efectivo", "Transferencia", "Tarjeta"}:
@@ -482,18 +908,27 @@ def confirmar_pedido_express():
         flash("Tu canasta está vacía.", "warning")
         return redirect(url_for("catalogo"))
 
-    if not cliente_nombre or not telefono:
+    if not cliente_nombre or not telefono_raw:
         flash(
             "Por favor ingresa tu nombre y teléfono para avisarte cuando esté listo.",
             "warning",
         )
         return redirect(url_for("catalogo"))
 
+    tel_ok, telefono, tel_error = validar_telefono_10(telefono_raw)
+    if not tel_ok:
+        flash(tel_error, "warning")
+        return redirect(url_for("catalogo") + "#abrir-canasta")
+
+    cliente_id = session.get("cliente_id")
+    puntos_ganados = 0
+    subio_de_nivel = None
+
     conn = get_db_connection()
     try:
         conn.begin()
         with conn.cursor() as cursor:
-            total_verificado = Decimal("0.00")
+            subtotal_verificado = Decimal("0.00")
             lineas_validadas = []
 
             for item in sorted(items_carrito, key=lambda x: x["id_producto"]):
@@ -514,7 +949,7 @@ def confirmar_pedido_express():
 
                 precio_real = prod_db["precio_venta"]
                 subtotal = (precio_real * item["cantidad"]).quantize(Decimal("0.01"))
-                total_verificado += subtotal
+                subtotal_verificado += subtotal
 
                 lineas_validadas.append(
                     {
@@ -525,15 +960,65 @@ def confirmar_pedido_express():
                     }
                 )
 
+            # Aplicar descuento de membresía Club NÓRIA si el cliente inició sesión
+            cliente_db = None
+            porcentaje_descuento = 0
+            descuento_membresia = Decimal("0.00")
+            total_final = subtotal_verificado
+
+            if cliente_id:
+                cursor.execute(
+                    """
+                    SELECT id_cliente, nombre_completo, puntos, nivel_membresia
+                    FROM clientes
+                    WHERE id_cliente = %s AND activo = 1
+                    FOR UPDATE
+                    """,
+                    (cliente_id,),
+                )
+                cliente_db = cursor.fetchone()
+                if cliente_db:
+                    info_actual = obtener_info_membresia(cliente_db["puntos"])
+                    porcentaje_descuento = info_actual["descuento"]
+                    descuento_membresia, total_final = calcular_descuento_membresia(
+                        subtotal_verificado, porcentaje_descuento
+                    )
+                    puntos_ganados = calcular_puntos_por_compra(total_final)
+
             token = secrets.token_urlsafe(8)
-            cursor.execute(
-                """
-                INSERT INTO ventas (id_empleado, id_afiliado, canal, estado_pedido,
-                                    cliente_express, telefono_express, total, metodo_pago, token_publico)
-                VALUES (NULL, NULL, 'express', 'pendiente', %s, %s, %s, %s, %s)
-            """,
-                (cliente_nombre, telefono, total_verificado, metodo_pago, token),
-            )
+            if cliente_db:
+                cursor.execute(
+                    """
+                    INSERT INTO ventas (
+                        id_empleado, id_afiliado, id_cliente, canal, estado_pedido,
+                        cliente_express, telefono_express, subtotal_original,
+                        descuento_membresia, porcentaje_descuento, puntos_ganados,
+                        total, metodo_pago, token_publico
+                    )
+                    VALUES (NULL, NULL, %s, 'express', 'pendiente', %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    """,
+                    (
+                        cliente_db["id_cliente"],
+                        cliente_nombre,
+                        telefono,
+                        subtotal_verificado,
+                        descuento_membresia,
+                        porcentaje_descuento,
+                        puntos_ganados,
+                        total_final,
+                        metodo_pago,
+                        token,
+                    ),
+                )
+            else:
+                cursor.execute(
+                    """
+                    INSERT INTO ventas (id_empleado, id_afiliado, canal, estado_pedido,
+                                        cliente_express, telefono_express, total, metodo_pago, token_publico)
+                    VALUES (NULL, NULL, 'express', 'pendiente', %s, %s, %s, %s, %s)
+                    """,
+                    (cliente_nombre, telefono, total_final, metodo_pago, token),
+                )
 
             id_venta = cursor.lastrowid
             codigo_recoleccion = f"EXP-{id_venta:04d}"
@@ -548,7 +1033,7 @@ def confirmar_pedido_express():
                     """
                     INSERT INTO detalle_ventas (id_venta, id_producto, cantidad, precio_unitario, subtotal)
                     VALUES (%s, %s, %s, %s, %s)
-                """,
+                    """,
                     (
                         id_venta,
                         linea["id_producto"],
@@ -563,12 +1048,64 @@ def confirmar_pedido_express():
                     UPDATE productos
                     SET stock_actual = stock_actual - %s
                     WHERE id_producto = %s
-                """,
+                    """,
                     (linea["cantidad"], linea["id_producto"]),
                 )
 
+            # Acumulación automática de puntos y ascenso de nivel en Club NÓRIA
+            if cliente_db:
+                nivel_anterior = obtener_info_membresia(cliente_db["puntos"])["nivel"]
+                nuevos_puntos = int(cliente_db["puntos"] or 0) + puntos_ganados
+                info_nueva = obtener_info_membresia(nuevos_puntos)
+                nuevo_nivel = info_nueva["nivel"]
+
+                cursor.execute(
+                    """
+                    UPDATE clientes
+                    SET puntos = %s, nivel_membresia = %s
+                    WHERE id_cliente = %s
+                    """,
+                    (nuevos_puntos, nuevo_nivel, cliente_db["id_cliente"]),
+                )
+
+                if puntos_ganados > 0 or descuento_membresia > 0:
+                    desc_mov = f"Compra Pedido Express {codigo_recoleccion}"
+                    if porcentaje_descuento > 0:
+                        desc_mov += f" (descuento {porcentaje_descuento}% aplicado)"
+                    cursor.execute(
+                        """
+                        INSERT INTO movimientos_puntos (
+                            id_cliente, id_venta, tipo, puntos,
+                            monto_compra, descuento_aplicado, descripcion
+                        )
+                        VALUES (%s, %s, 'acumulacion', %s, %s, %s, %s)
+                        """,
+                        (
+                            cliente_db["id_cliente"],
+                            id_venta,
+                            puntos_ganados,
+                            total_final,
+                            descuento_membresia,
+                            desc_mov,
+                        ),
+                    )
+
+                if nuevo_nivel != nivel_anterior:
+                    subio_de_nivel = (nuevo_nivel, info_nueva["descuento"])
+
         conn.commit()
         session.pop("carrito_express", None)
+        if subio_de_nivel:
+            flash(
+                f"Ganaste {puntos_ganados} puntos en Club NÓRIA y subiste al nivel {subio_de_nivel[0]} "
+                f"con {subio_de_nivel[1]}% de descuento en tus próximas compras.",
+                "success",
+            )
+        elif cliente_db and puntos_ganados > 0:
+            flash(
+                f"Pedido confirmado. Sumaste +{puntos_ganados} puntos a tu cuenta Club NÓRIA.",
+                "success",
+            )
         return redirect(url_for("ver_ticket_express", token=token))
 
     except pymysql.MySQLError:
@@ -587,16 +1124,30 @@ def ver_ticket_express(token):
     conn = get_db_connection()
     try:
         with conn.cursor() as cursor:
-            cursor.execute(
-                """
-                SELECT id_venta, codigo_recoleccion, cliente_express, telefono_express,
-                       estado_pedido, fecha_hora, total, metodo_pago
-                FROM ventas
-                WHERE token_publico = %s AND canal = 'express'
-            """,
-                (token,),
-            )
-            pedido = cursor.fetchone()
+            try:
+                cursor.execute(
+                    """
+                    SELECT id_venta, codigo_recoleccion, cliente_express, telefono_express,
+                           estado_pedido, fecha_hora, total, metodo_pago,
+                           subtotal_original, descuento_membresia, porcentaje_descuento, puntos_ganados
+                    FROM ventas
+                    WHERE token_publico = %s AND canal = 'express'
+                    """,
+                    (token,),
+                )
+                pedido = cursor.fetchone()
+            except pymysql.MySQLError:
+                # Compatibilidad previa a ejecutar la migración SQL de Club NÓRIA
+                cursor.execute(
+                    """
+                    SELECT id_venta, codigo_recoleccion, cliente_express, telefono_express,
+                           estado_pedido, fecha_hora, total, metodo_pago
+                    FROM ventas
+                    WHERE token_publico = %s AND canal = 'express'
+                    """,
+                    (token,),
+                )
+                pedido = cursor.fetchone()
 
             if not pedido:
                 flash("No se encontró el pedido solicitado.", "warning")
@@ -608,7 +1159,7 @@ def ver_ticket_express(token):
                 FROM detalle_ventas d
                 INNER JOIN productos p ON d.id_producto = p.id_producto
                 WHERE d.id_venta = %s
-            """,
+                """,
                 (pedido["id_venta"],),
             )
             detalles = cursor.fetchall()
@@ -618,6 +1169,489 @@ def ver_ticket_express(token):
         )
     finally:
         conn.close()
+
+
+# =========================================================
+# MÓDULO PÚBLICO: CUENTAS DE CLIENTES Y MEMBRESÍA CLUB NÓRIA
+# =========================================================
+
+
+@app.route("/cuenta/registro", methods=["GET", "POST"])
+def cuenta_registro():
+    if session.get("cliente_id"):
+        return redirect(url_for("membresia"))
+
+    form_data = {"nombre_completo": "", "correo": "", "telefono": ""}
+    next_url = request.args.get("next") or request.form.get("next") or ""
+
+    if request.method == "POST":
+        nombre = request.form.get("nombre_completo", "").strip()
+        correo_raw = request.form.get("correo", "").strip()
+        telefono_raw = request.form.get("telefono", "").strip()
+        password = request.form.get("password", "")
+        confirmar_password = request.form.get("confirmar_password", "")
+
+        form_data = {
+            "nombre_completo": nombre,
+            "correo": correo_raw,
+            "telefono": telefono_raw,
+        }
+
+        if not nombre or len(nombre) < 3 or len(nombre) > 120:
+            flash("Ingresa tu nombre completo (entre 3 y 120 caracteres).", "warning")
+            return render_template(
+                "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+            )
+
+        correo_ok, correo_norm, correo_error = validar_correo_real(correo_raw)
+        if not correo_ok:
+            flash(correo_error, "danger")
+            return render_template(
+                "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+            )
+
+        tel_ok, telefono, tel_error = validar_telefono_10(telefono_raw)
+        if not tel_ok:
+            flash(tel_error, "danger")
+            return render_template(
+                "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+            )
+
+        if len(password) < 6:
+            flash("La contraseña debe tener al menos 6 caracteres.", "warning")
+            return render_template(
+                "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+            )
+
+        if password != confirmar_password:
+            flash("Las contraseñas no coinciden.", "warning")
+            return render_template(
+                "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+            )
+
+        usa_smtp = smtp_esta_configurado()
+        token_verif = secrets.token_urlsafe(32) if usa_smtp else None
+        expira_verif = (
+            (datetime.now() + timedelta(hours=24)).strftime("%Y-%m-%d %H:%M:%S")
+            if usa_smtp
+            else None
+        )
+        correo_verificado = 0 if usa_smtp else 1
+        password_hash = generate_password_hash(password)
+
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT id_cliente FROM clientes WHERE correo = %s LIMIT 1",
+                    (correo_norm,),
+                )
+                if cursor.fetchone():
+                    flash(
+                        "Ya existe una cuenta registrada con ese correo electrónico. Inicia sesión para continuar.",
+                        "warning",
+                    )
+                    return render_template(
+                        "tienda/cuenta_registro.html",
+                        form_data=form_data,
+                        next_url=next_url,
+                    )
+
+                cursor.execute(
+                    """
+                    INSERT INTO clientes (
+                        nombre_completo, correo, telefono, password_hash,
+                        puntos, nivel_membresia, correo_verificado,
+                        token_verificacion, token_verificacion_expira, activo
+                    )
+                    VALUES (%s, %s, %s, %s, 0, 'Básico', %s, %s, %s, 1)
+                    """,
+                    (
+                        nombre,
+                        correo_norm,
+                        telefono,
+                        password_hash,
+                        correo_verificado,
+                        token_verif,
+                        expira_verif,
+                    ),
+                )
+                nuevo_id = cursor.lastrowid
+            conn.commit()
+        except pymysql.MySQLError:
+            conn.rollback()
+            app.logger.exception("Error al registrar cuenta de cliente")
+            flash(
+                "No se pudo completar tu registro en este momento. Verifica que las tablas de Club NÓRIA estén actualizadas.",
+                "danger",
+            )
+            return render_template(
+                "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+            )
+        finally:
+            conn.close()
+
+        if usa_smtp and token_verif:
+            enlace = url_for("cuenta_verificar", token=token_verif, _external=True)
+            enviado, err_smtp = enviar_correo_verificacion(correo_norm, nombre, enlace)
+            if enviado:
+                flash(
+                    "Cuenta creada. Te enviamos un enlace de verificación a tu correo para activarla antes de iniciar sesión.",
+                    "success",
+                )
+            else:
+                flash(
+                    f"Cuenta creada, pero {err_smtp}",
+                    "warning",
+                )
+            return redirect(url_for("cuenta_login"))
+
+        session["cliente_id"] = nuevo_id
+        session["cliente_nombre"] = nombre
+        session["cliente_correo"] = correo_norm
+        flash(
+            f"Bienvenido a Club NÓRIA, {nombre}. Ya acumulas puntos en cada Pedido Express.",
+            "success",
+        )
+        if _es_redireccion_segura(next_url):
+            return redirect(next_url)
+        return redirect(url_for("membresia"))
+
+    return render_template(
+        "tienda/cuenta_registro.html", form_data=form_data, next_url=next_url
+    )
+
+
+@app.route("/cuenta/verificar/<token>")
+def cuenta_verificar(token):
+    token_limpio = (token or "").strip()
+    if not token_limpio:
+        flash("Enlace de verificación no válido.", "danger")
+        return redirect(url_for("cuenta_login"))
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_cliente, nombre_completo, correo_verificado, token_verificacion_expira
+                FROM clientes
+                WHERE token_verificacion = %s AND activo = 1
+                LIMIT 1
+                """,
+                (token_limpio,),
+            )
+            cliente = cursor.fetchone()
+
+            if not cliente:
+                flash("El enlace de verificación no es válido o ya fue utilizado.", "warning")
+                return redirect(url_for("cuenta_login"))
+
+            expira = cliente.get("token_verificacion_expira")
+            if expira and expira < datetime.now():
+                flash(
+                    "El enlace de verificación expiró. Solicita un nuevo registro o contacta a soporte.",
+                    "warning",
+                )
+                return redirect(url_for("cuenta_login"))
+
+            cursor.execute(
+                """
+                UPDATE clientes
+                SET correo_verificado = 1,
+                    token_verificacion = NULL,
+                    token_verificacion_expira = NULL
+                WHERE id_cliente = %s
+                """,
+                (cliente["id_cliente"],),
+            )
+        conn.commit()
+        flash(
+            f"Correo verificado correctamente. Ya puedes iniciar sesión, {cliente['nombre_completo']}.",
+            "success",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al verificar cuenta de cliente")
+        flash("No fue posible verificar tu cuenta en este momento.", "danger")
+    finally:
+        conn.close()
+
+    return redirect(url_for("cuenta_login"))
+
+
+@app.route("/cuenta/login", methods=["GET", "POST"])
+def cuenta_login():
+    if session.get("cliente_id"):
+        return redirect(url_for("membresia"))
+
+    correo_previo = ""
+    next_url = request.args.get("next") or request.form.get("next") or ""
+
+    if request.method == "POST":
+        correo_raw = request.form.get("correo", "").strip()
+        password = request.form.get("password", "")
+        correo_previo = correo_raw
+
+        correo_ok, correo_norm, correo_error = validar_correo_real(correo_raw)
+        if not correo_ok:
+            flash(correo_error, "danger")
+            return render_template(
+                "tienda/cuenta_login.html",
+                correo_previo=correo_previo,
+                next_url=next_url,
+            )
+
+        if not password:
+            flash("Ingresa tu contraseña.", "warning")
+            return render_template(
+                "tienda/cuenta_login.html",
+                correo_previo=correo_previo,
+                next_url=next_url,
+            )
+
+        conn = get_db_connection()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT id_cliente, nombre_completo, correo, password_hash,
+                           correo_verificado, activo
+                    FROM clientes
+                    WHERE correo = %s
+                    LIMIT 1
+                    """,
+                    (correo_norm,),
+                )
+                cliente = cursor.fetchone()
+        except pymysql.MySQLError:
+            app.logger.exception("Error al consultar cliente en login")
+            flash(
+                "No se pudo iniciar sesión en este momento. Verifica la conexión a la base de datos.",
+                "danger",
+            )
+            return render_template(
+                "tienda/cuenta_login.html",
+                correo_previo=correo_previo,
+                next_url=next_url,
+            )
+        finally:
+            conn.close()
+
+        if (
+            not cliente
+            or not cliente.get("activo")
+            or not check_password_hash(cliente["password_hash"], password)
+        ):
+            flash("Correo o contraseña incorrectos.", "danger")
+            return render_template(
+                "tienda/cuenta_login.html",
+                correo_previo=correo_previo,
+                next_url=next_url,
+            )
+
+        if smtp_esta_configurado() and not cliente.get("correo_verificado"):
+            flash(
+                "Tu cuenta aún no ha sido activada. Revisa tu bandeja de entrada y abre el enlace de verificación.",
+                "warning",
+            )
+            return render_template(
+                "tienda/cuenta_login.html",
+                correo_previo=correo_previo,
+                next_url=next_url,
+            )
+
+        session["cliente_id"] = cliente["id_cliente"]
+        session["cliente_nombre"] = cliente["nombre_completo"]
+        session["cliente_correo"] = cliente["correo"]
+        flash(f"Hola de nuevo, {cliente['nombre_completo']}.", "success")
+
+        if _es_redireccion_segura(next_url):
+            return redirect(next_url)
+        return redirect(url_for("membresia"))
+
+    return render_template(
+        "tienda/cuenta_login.html",
+        correo_previo=correo_previo,
+        next_url=next_url,
+    )
+
+
+@app.route("/cuenta/logout")
+def cuenta_logout():
+    session.pop("cliente_id", None)
+    session.pop("cliente_nombre", None)
+    session.pop("cliente_correo", None)
+    flash("Has cerrado tu sesión de cliente.", "info")
+    return redirect(url_for("inicio"))
+
+
+@app.route("/cuenta/perfil", methods=["GET", "POST"])
+@cliente_login_requerido
+def cuenta_perfil():
+    conn = get_db_connection()
+    try:
+        cliente = obtener_cliente_actual(conn)
+        if not cliente:
+            flash("Tu sesión ha expirado. Inicia sesión nuevamente.", "warning")
+            return redirect(url_for("cuenta_login"))
+
+        if request.method == "POST":
+            nombre = request.form.get("nombre_completo", "").strip()
+            correo_raw = request.form.get("correo", "").strip()
+            telefono_raw = request.form.get("telefono", "").strip()
+            nueva_password = request.form.get("nueva_password", "")
+            confirmar_password = request.form.get("confirmar_password", "")
+
+            if not nombre or len(nombre) < 3 or len(nombre) > 120:
+                flash("Ingresa tu nombre completo (entre 3 y 120 caracteres).", "warning")
+                return redirect(url_for("cuenta_perfil"))
+
+            correo_ok, correo_norm, correo_error = validar_correo_real(correo_raw)
+            if not correo_ok:
+                flash(correo_error, "danger")
+                return redirect(url_for("cuenta_perfil"))
+
+            tel_ok, telefono, tel_error = validar_telefono_10(telefono_raw)
+            if not tel_ok:
+                flash(tel_error, "danger")
+                return redirect(url_for("cuenta_perfil"))
+
+            if nueva_password:
+                if len(nueva_password) < 6:
+                    flash("La nueva contraseña debe tener al menos 6 caracteres.", "warning")
+                    return redirect(url_for("cuenta_perfil"))
+                if nueva_password != confirmar_password:
+                    flash("Las contraseñas nuevas no coinciden.", "warning")
+                    return redirect(url_for("cuenta_perfil"))
+
+            try:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT id_cliente FROM clientes WHERE correo = %s AND id_cliente != %s LIMIT 1",
+                        (correo_norm, cliente["id_cliente"]),
+                    )
+                    if cursor.fetchone():
+                        flash(
+                            "Ese correo ya está registrado por otra cuenta.",
+                            "warning",
+                        )
+                        return redirect(url_for("cuenta_perfil"))
+
+                    if nueva_password:
+                        hash_pwd = generate_password_hash(nueva_password)
+                        cursor.execute(
+                            """
+                            UPDATE clientes
+                            SET nombre_completo = %s, correo = %s, telefono = %s, password_hash = %s
+                            WHERE id_cliente = %s
+                            """,
+                            (
+                                nombre,
+                                correo_norm,
+                                telefono,
+                                hash_pwd,
+                                cliente["id_cliente"],
+                            ),
+                        )
+                    else:
+                        cursor.execute(
+                            """
+                            UPDATE clientes
+                            SET nombre_completo = %s, correo = %s, telefono = %s
+                            WHERE id_cliente = %s
+                            """,
+                            (nombre, correo_norm, telefono, cliente["id_cliente"]),
+                        )
+                conn.commit()
+                session["cliente_nombre"] = nombre
+                session["cliente_correo"] = correo_norm
+                flash("Tus datos de perfil fueron actualizados correctamente.", "success")
+                return redirect(url_for("cuenta_perfil"))
+            except pymysql.MySQLError:
+                conn.rollback()
+                app.logger.exception("Error al actualizar perfil del cliente")
+                flash("No se pudieron guardar los cambios en tu perfil.", "danger")
+                return redirect(url_for("cuenta_perfil"))
+
+        # Consultar últimos pedidos express del cliente
+        pedidos_recientes = []
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    """
+                    SELECT id_venta, codigo_recoleccion, estado_pedido, fecha_hora,
+                           subtotal_original, descuento_membresia, porcentaje_descuento,
+                           puntos_ganados, total, metodo_pago, token_publico
+                    FROM ventas
+                    WHERE id_cliente = %s AND canal = 'express'
+                    ORDER BY fecha_hora DESC
+                    LIMIT 10
+                    """,
+                    (cliente["id_cliente"],),
+                )
+                pedidos_recientes = cursor.fetchall()
+        except pymysql.MySQLError:
+            pedidos_recientes = []
+
+        return render_template(
+            "tienda/cuenta_perfil.html",
+            cliente=cliente,
+            pedidos_recientes=pedidos_recientes,
+        )
+    finally:
+        conn.close()
+
+
+@app.route("/membresia")
+def membresia():
+    cliente = None
+    movimientos = []
+    ahorro_acumulado = Decimal("0.00")
+
+    if session.get("cliente_id"):
+        conn = get_db_connection()
+        try:
+            cliente = obtener_cliente_actual(conn)
+            if cliente:
+                with conn.cursor() as cursor:
+                    cursor.execute(
+                        """
+                        SELECT id_movimiento, id_venta, tipo, puntos,
+                               monto_compra, descuento_aplicado, descripcion, fecha_hora
+                        FROM movimientos_puntos
+                        WHERE id_cliente = %s
+                        ORDER BY fecha_hora DESC, id_movimiento DESC
+                        LIMIT 20
+                        """,
+                        (cliente["id_cliente"],),
+                    )
+                    movimientos = cursor.fetchall()
+
+                    cursor.execute(
+                        """
+                        SELECT COALESCE(SUM(descuento_aplicado), 0.00) AS total_ahorro
+                        FROM movimientos_puntos
+                        WHERE id_cliente = %s
+                        """,
+                        (cliente["id_cliente"],),
+                    )
+                    row_ahorro = cursor.fetchone()
+                    if row_ahorro and row_ahorro.get("total_ahorro") is not None:
+                        ahorro_acumulado = Decimal(str(row_ahorro["total_ahorro"]))
+        except pymysql.MySQLError:
+            movimientos = []
+        finally:
+            conn.close()
+
+    return render_template(
+        "tienda/membresia.html",
+        cliente=cliente,
+        niveles=CLUB_NORIA_NIVELES,
+        movimientos=movimientos,
+        ahorro_acumulado=ahorro_acumulado,
+        smtp_activo=smtp_esta_configurado(),
+    )
 
 
 # =========================================================

@@ -27,7 +27,7 @@
 
     <div class="container position-relative" style="z-index: 3;">
         <div class="noria-hero-float-box reveal-up">
-            <span class="noria-hero-eyebrow">Despensa Local · Pedidos Express</span>
+            <span class="noria-hero-eyebrow">NÓRIA · Pedidos Express</span>
             <h1 class="noria-hero-headline">
                 Catálogo <em>de Productos</em>
             </h1>
@@ -122,6 +122,11 @@
                     </div>
                     <div class="small text-muted">
                         Total estimado: <strong style="color: #162A1F;">${{ "%.2f"|format(total_carrito) }}</strong>
+                        {% if porcentaje_descuento > 0 %}
+                        <span class="badge rounded-pill ms-1" style="background-color: #162A1F; color: #C6A769;">
+                            -{{ porcentaje_descuento }}% Club NÓRIA (ahorras ${{ "%.2f"|format(descuento_carrito) }})
+                        </span>
+                        {% endif %}
                     </div>
                 </div>
             </div>
@@ -305,22 +310,84 @@
             {% endfor %}
         </ul>
 
-        <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-4">
+        {% if cliente_actual %}
+        <div class="noria-discount-summary mb-3">
+            <div class="d-flex justify-content-between align-items-center small mb-1">
+                <span class="text-muted">Subtotal</span>
+                <span class="fw-semibold" style="color: #162A1F;">${{ "%.2f"|format(subtotal_carrito) }}</span>
+            </div>
+            {% if porcentaje_descuento > 0 %}
+            <div class="d-flex justify-content-between align-items-center small mb-2">
+                <span class="fw-semibold" style="color: #162A1F;">
+                    <i class="bi bi-award-fill me-1" style="color: #C6A769;"></i>Descuento {{ cliente_actual.nivel_membresia }} ({{ porcentaje_descuento }}%)
+                </span>
+                <span class="fw-bold text-success">-${{ "%.2f"|format(descuento_carrito) }}</span>
+            </div>
+            {% else %}
+            <div class="small text-muted mb-2">
+                <i class="bi bi-award me-1" style="color: #C6A769;"></i>Nivel {{ cliente_actual.nivel_membresia }} · Te faltan {{ cliente_actual.membresia.puntos_faltantes }} pts para 5% de descuento.
+            </div>
+            {% endif %}
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: rgba(22, 42, 31, 0.1) !important;">
+                <span class="fw-bold" style="color: #162A1F;">Total a pagar</span>
+                <span class="fs-4 fw-bold" style="color: #162A1F;">${{ "%.2f"|format(total_carrito) }}</span>
+            </div>
+            <div class="small mt-2 pt-2 border-top d-flex align-items-center justify-content-between" style="border-color: rgba(22, 42, 31, 0.08) !important; color: #4A5D4E;">
+                <span><i class="bi bi-stars me-1" style="color: #C6A769;"></i>Puntos a acumular</span>
+                <strong style="color: #162A1F;">+{{ puntos_estimados }} pts</strong>
+            </div>
+        </div>
+        {% else %}
+        <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-3">
             <span class="fw-bold" style="color: #162A1F;">Total estimado</span>
             <span class="fs-4 fw-bold" style="color: #162A1F;">${{ "%.2f"|format(total_carrito) }}</span>
         </div>
+        <div class="noria-club-invite-box small mb-4">
+            <div class="fw-bold mb-1" style="color: #162A1F;">
+                <i class="bi bi-award-fill me-1" style="color: #C6A769;"></i>Club NÓRIA: acumula +{{ puntos_estimados }} pts con este pedido
+            </div>
+            <p class="text-muted mb-2" style="font-size: 0.78rem;">
+                Inicia sesión o regístrate para acumular puntos y obtener hasta 10% de descuento automático.
+            </p>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('cuenta_login', next='/productos#abrir-canasta') }}" class="btn btn-sm btn-noria-oliva px-3">Iniciar sesión</a>
+                <a href="{{ url_for('cuenta_registro', next='/productos#abrir-canasta') }}" class="btn btn-sm btn-noria-outline-dark px-3">Crear cuenta</a>
+            </div>
+        </div>
+        {% endif %}
 
         <form method="POST" action="{{ url_for('confirmar_pedido_express') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="mb-3">
                 <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Tu nombre *</label>
                 <input type="text" name="cliente_express" class="form-control noria-input py-2"
+                       value="{{ cliente_actual.nombre_completo if cliente_actual else '' }}"
                        placeholder="Ej. María López" required>
             </div>
-            <div class="mb-4">
-                <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Teléfono / WhatsApp *</label>
+            <div class="mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-semibold mb-0" style="color: #162A1F;">Teléfono / WhatsApp *</label>
+                    <small id="drawerPhoneCounter" class="text-muted" style="font-size: 0.72rem;">0/10 dígitos</small>
+                </div>
                 <input type="tel" name="telefono_express" class="form-control noria-input py-2"
-                       placeholder="10 dígitos" required>
+                       value="{{ cliente_actual.telefono if cliente_actual else '' }}"
+                       placeholder="10 dígitos (solo números)"
+                       inputmode="numeric"
+                       pattern="[0-9]{10}"
+                       minlength="10"
+                       maxlength="10"
+                       autocomplete="tel-national"
+                       data-telefono-10
+                       data-phone-counter="drawerPhoneCounter"
+                       required>
+            </div>
+            <div class="mb-4">
+                <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Método de pago al recoger *</label>
+                <select name="metodo_pago" class="form-select noria-input py-2" required>
+                    <option value="Efectivo" selected>Efectivo en sucursal</option>
+                    <option value="Tarjeta">Tarjeta en sucursal</option>
+                    <option value="Transferencia">Transferencia bancaria</option>
+                </select>
             </div>
             <div class="d-grid">
                 <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
@@ -447,21 +514,88 @@
                 </div>
             </li>`).join('');
 
+        const subtotal = Number(carrito.subtotal != null ? carrito.subtotal : total);
+        const descuento = Number(carrito.descuento_membresia || 0);
+        const pctDesc = Number(carrito.porcentaje_descuento || 0);
+        const nivel = carrito.nivel_membresia || '';
+        const autenticado = Boolean(carrito.cliente_autenticado);
+        const puntosEst = Number(carrito.puntos_estimados || 0);
+        const clienteNombre = escapeHtml(carrito.cliente_nombre || '');
+        const clienteTel = escapeHtml(carrito.cliente_telefono || '');
+
+        let summaryHtml = '';
+        if (autenticado) {
+            summaryHtml = `
+                <div class="noria-discount-summary mb-3">
+                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                        <span class="text-muted">Subtotal</span>
+                        <span class="fw-semibold" style="color: #162A1F;">$${subtotal.toFixed(2)}</span>
+                    </div>
+                    ${pctDesc > 0 ? `
+                    <div class="d-flex justify-content-between align-items-center small mb-2">
+                        <span class="fw-semibold" style="color: #162A1F;">
+                            <i class="bi bi-award-fill me-1" style="color: #C6A769;"></i>Descuento ${escapeHtml(nivel)} (${pctDesc}%)
+                        </span>
+                        <span class="fw-bold text-success">-$${descuento.toFixed(2)}</span>
+                    </div>` : `
+                    <div class="small text-muted mb-2">
+                        <i class="bi bi-award me-1" style="color: #C6A769;"></i>Membresía ${escapeHtml(nivel)} activa
+                    </div>`}
+                    <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color: rgba(22, 42, 31, 0.1) !important;">
+                        <span class="fw-bold" style="color: #162A1F;">Total a pagar</span>
+                        <span class="fs-4 fw-bold" style="color: #162A1F;">$${total.toFixed(2)}</span>
+                    </div>
+                    <div class="small mt-2 pt-2 border-top d-flex align-items-center justify-content-between" style="border-color: rgba(22, 42, 31, 0.08) !important; color: #4A5D4E;">
+                        <span><i class="bi bi-stars me-1" style="color: #C6A769;"></i>Puntos a acumular</span>
+                        <strong style="color: #162A1F;">+${puntosEst} pts</strong>
+                    </div>
+                </div>`;
+        } else {
+            summaryHtml = `
+                <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-3">
+                    <span class="fw-bold" style="color: #162A1F;">Total estimado</span>
+                    <span class="fs-4 fw-bold" style="color: #162A1F;">$${total.toFixed(2)}</span>
+                </div>
+                <div class="noria-club-invite-box small mb-4">
+                    <div class="fw-bold mb-1" style="color: #162A1F;">
+                        <i class="bi bi-award-fill me-1" style="color: #C6A769;"></i>Club NÓRIA: acumula +${puntosEst} pts con este pedido
+                    </div>
+                    <p class="text-muted mb-2" style="font-size: 0.78rem;">
+                        Inicia sesión o regístrate para acumular puntos y obtener hasta 10% de descuento automático.
+                    </p>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('cuenta_login', next='/productos#abrir-canasta') }}" class="btn btn-sm btn-noria-oliva px-3">Iniciar sesión</a>
+                        <a href="{{ url_for('cuenta_registro', next='/productos#abrir-canasta') }}" class="btn btn-sm btn-noria-outline-dark px-3">Crear cuenta</a>
+                    </div>
+                </div>`;
+        }
+
         drawerBody.innerHTML = `
             <ul class="list-group list-group-flush mb-3">${listHtml}</ul>
-            <div class="total-box-noria px-3 py-3 d-flex justify-content-between align-items-center mb-4">
-                <span class="fw-bold" style="color: #162A1F;">Total estimado</span>
-                <span class="fs-4 fw-bold" style="color: #162A1F;">$${total.toFixed(2)}</span>
-            </div>
+            ${summaryHtml}
             <form method="POST" action="${confirmarUrl}">
                 <input type="hidden" name="csrf_token" value="${csrfTokenDrawer}">
                 <div class="mb-3">
                     <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Tu nombre *</label>
-                    <input type="text" name="cliente_express" class="form-control noria-input py-2" placeholder="Ej. María López" required>
+                    <input type="text" name="cliente_express" value="${clienteNombre}" class="form-control noria-input py-2" placeholder="Ej. María López" required>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small fw-semibold mb-0" style="color: #162A1F;">Teléfono / WhatsApp *</label>
+                        <small id="drawerPhoneCounterDyn" class="text-muted" style="font-size: 0.72rem;">${clienteTel.length}/10 dígitos</small>
+                    </div>
+                    <input type="tel" name="telefono_express" value="${clienteTel}" class="form-control noria-input py-2"
+                           placeholder="10 dígitos (solo números)" inputmode="numeric" pattern="[0-9]{10}"
+                           minlength="10" maxlength="10" autocomplete="tel-national"
+                           data-telefono-10 data-phone-counter="drawerPhoneCounterDyn" required>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Teléfono / WhatsApp *</label>
-                    <input type="tel" name="telefono_express" class="form-control noria-input py-2" placeholder="10 dígitos" required>
+                    <label class="form-label small fw-semibold mb-1" style="color: #162A1F;">Método de pago al recoger *</label>
+                    <select name="metodo_pago" class="form-select noria-input py-2" required>
+                        <option value="Efectivo" selected>Efectivo en sucursal</option>
+                        <option value="Tarjeta">Tarjeta en sucursal</option>
+                        <option value="Transferencia">Transferencia bancaria</option>
+                    </select>
                 </div>
                 <div class="d-grid">
                     <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">

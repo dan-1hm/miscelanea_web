@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block title %}Mi Perfil | NÓRIA{% endblock %}
+
+{% block main_content %}
+<section class="noria-auth-shell py-5">
+    <div class="container py-2 py-md-3">
+        <!-- Resumen superior de Membresía -->
+        <div class="noria-club-card p-4 p-md-5 mb-4 reveal-up">
+            <div class="row align-items-center g-4 position-relative" style="z-index: 2;">
+                <div class="col-lg-7">
+                    <span class="noria-club-tier-pill mb-3">
+                        <i class="bi bi-award-fill"></i>
+                        <span>Club NÓRIA · Nivel {{ cliente.nivel_membresia }}</span>
+                    </span>
+                    <h1 class="h2 font-serif-noria text-white fw-semibold mb-1">{{ cliente.nombre_completo }}</h1>
+                    <p class="small mb-0" style="color: rgba(247, 244, 238, 0.78);">
+                        {{ cliente.correo }} · Tel. {{ cliente.telefono }}
+                    </p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="row g-2 text-center">
+                        <div class="col-6">
+                            <div class="noria-club-stat-tile">
+                                <div class="small" style="color: rgba(247, 244, 238, 0.74);">Puntos</div>
+                                <div class="h4 fw-bold text-white mb-0">{{ cliente.puntos }}</div>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="noria-club-stat-tile">
+                                <div class="small" style="color: rgba(247, 244, 238, 0.74);">Descuento activo</div>
+                                <div class="h4 fw-bold mb-0" style="color: #C6A769;">{{ cliente.membresia.descuento }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-grid mt-3">
+                        <a href="{{ url_for('membresia') }}" class="btn btn-noria-cta py-2">
+                            Ver mi espacio Club NÓRIA <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- Formulario de datos personales -->
+            <div class="col-lg-6 reveal-up">
+                <div class="bg-white rounded-4 p-4 p-md-5 h-100" style="border: 1px solid rgba(22, 42, 31, 0.09); box-shadow: 0 10px 30px rgba(22, 42, 31, 0.05);">
+                    <span class="section-eyebrow d-block mb-1">Datos Personales</span>
+                    <h2 class="h4 font-serif-noria fw-semibold mb-3" style="color: #162A1F;">Actualizar mi perfil</h2>
+
+                    <form method="POST" action="{{ url_for('cuenta_perfil') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                        <div class="mb-3">
+                            <label for="perfilNombre" class="form-label small fw-semibold mb-1" style="color: #162A1F;">Nombre completo *</label>
+                            <input type="text" id="perfilNombre" name="nombre_completo"
+                                   value="{{ cliente.nombre_completo }}"
+                                   class="form-control noria-input py-2" minlength="3" maxlength="120" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="perfilCorreo" class="form-label small fw-semibold mb-1" style="color: #162A1F;">Correo electrónico *</label>
+                            <input type="email" id="perfilCorreo" name="correo"
+                                   value="{{ cliente.correo }}"
+                                   class="form-control noria-input py-2" maxlength="160"
+                                   data-email-estricto required>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="perfilTelefono" class="form-label small fw-semibold mb-0" style="color: #162A1F;">Teléfono (10 dígitos) *</label>
+                                <small id="perfilPhoneCounter" class="text-muted" style="font-size: 0.74rem;">10/10 dígitos</small>
+                            </div>
+                            <input type="tel" id="perfilTelefono" name="telefono"
+                                   value="{{ cliente.telefono }}"
+                                   class="form-control noria-input py-2"
+                                   inputmode="numeric"
+                                   pattern="[0-9]{10}"
+                                   minlength="10"
+                                   maxlength="10"
+                                   data-telefono-10
+                                   data-phone-counter="perfilPhoneCounter"
+                                   required>
+                        </div>
+
+                        <hr class="my-4" style="border-color: rgba(22, 42, 31, 0.1);">
+                        <p class="small fw-semibold mb-2" style="color: #162A1F;">Cambiar contraseña (opcional)</p>
+                        <div class="row g-3 mb-4">
+                            <div class="col-sm-6">
+                                <label for="perfilNuevaPwd" class="form-label small text-muted mb-1">Nueva contraseña</label>
+                                <input type="password" id="perfilNuevaPwd" name="nueva_password"
+                                       class="form-control noria-input py-2" minlength="6"
+                                       placeholder="Dejar vacío para mantener" autocomplete="new-password">
+                            </div>
+                            <div class="col-sm-6">
+                                <label for="perfilConfirmarPwd" class="form-label small text-muted mb-1">Confirmar nueva</label>
+                                <input type="password" id="perfilConfirmarPwd" name="confirmar_password"
+                                       class="form-control noria-input py-2" minlength="6"
+                                       placeholder="Repite nueva contraseña" autocomplete="new-password">
+                            </div>
+                        </div>
+
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
+                                <i class="bi bi-check2-circle me-2" style="color: #C6A769;"></i>Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Pedidos Express recientes -->
+            <div class="col-lg-6 reveal-up" data-delay="80">
+                <div class="bg-white rounded-4 p-4 p-md-5 h-100" style="border: 1px solid rgba(22, 42, 31, 0.09); box-shadow: 0 10px 30px rgba(22, 42, 31, 0.05);">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <span class="section-eyebrow d-block mb-1">Actividad Reciente</span>
+                            <h2 class="h4 font-serif-noria fw-semibold mb-0" style="color: #162A1F;">Mis Pedidos Express</h2>
+                        </div>
+                        <a href="{{ url_for('catalogo') }}" class="btn btn-sm btn-noria-outline-dark px-3">Nuevo pedido</a>
+                    </div>
+
+                    {% if pedidos_recientes %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for ped in pedidos_recientes %}
+                        <div class="p-3 rounded-3" style="background-color: #F7F4EE; border: 1px solid rgba(22, 42, 31, 0.08);">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+                                <div>
+                                    <span class="fw-bold" style="color: #162A1F;">{{ ped.codigo_recoleccion }}</span>
+                                    <span class="badge rounded-pill ms-2" style="background-color: #162A1F; color: #F7F4EE; font-size: 0.68rem;">
+                                        {{ ped.estado_pedido|upper }}
+                                    </span>
+                                </div>
+                                <strong style="color: #162A1F;">${{ "%.2f"|format(ped.total) }}</strong>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+                                <span>{{ ped.fecha_hora.strftime('%d/%m/%Y %H:%M') if ped.fecha_hora else '' }}</span>
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if ped.descuento_membresia and ped.descuento_membresia > 0 %}
+                                    <span class="text-success fw-semibold">Ahorro ${{ "%.2f"|format(ped.descuento_membresia) }}</span>
+                                    {% endif %}
+                                    {% if ped.puntos_ganados and ped.puntos_ganados > 0 %}
+                                    <span class="fw-semibold" style="color: #4A5D4E;">+{{ ped.puntos_ganados }} pts</span>
+                                    {% endif %}
+                                    {% if ped.token_publico %}
+                                    <a href="{{ url_for('ver_ticket_express', token=ped.token_publico) }}"
+                                       class="fw-bold text-decoration-none" style="color: #162A1F;">
+                                        Ticket <i class="bi bi-arrow-up-right"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 px-3">
+                        <span class="noria-hex-icon mx-auto mb-3" style="width: 58px; height: 58px; font-size: 1.4rem;">
+                            <i class="bi bi-bag-check"></i>
+                        </span>
+                        <h6 class="font-serif-noria fw-semibold mb-2" style="color: #162A1F;">Aún no tienes pedidos vinculados</h6>
+                        <p class="small text-muted mb-3">
+                            Explora el catálogo y realiza tu primer Pedido Express para comenzar a acumular puntos en Club NÓRIA.
+                        </p>
+                        <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2">Ir al Catálogo</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

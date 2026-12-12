@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar Sesión | Club NÓRIA{% endblock %}
+
+{% block main_content %}
+<section class="noria-auth-shell py-5">
+    <div class="container py-2 py-md-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                <div class="noria-auth-card reveal-up">
+                    <div class="row g-0">
+                        <div class="col-lg-5 noria-auth-aside p-4 p-md-5 d-flex flex-column justify-content-between">
+                            <div class="position-relative" style="z-index: 2;">
+                                <span class="noria-club-tier-pill mb-3">
+                                    <i class="bi bi-award-fill"></i>
+                                    <span>Club NÓRIA</span>
+                                </span>
+                                <h2 class="font-serif-noria text-white fw-semibold mb-3" style="font-size: 1.85rem; line-height: 1.18;">
+                                    Cada compra suma beneficios reales.
+                                </h2>
+                                <p class="small mb-4" style="color: rgba(247, 244, 238, 0.8); line-height: 1.65;">
+                                    Inicia sesión con tu cuenta de cliente para acumular puntos automáticamente y aplicar tu descuento de membresía en el carrito.
+                                </p>
+                            </div>
+
+                            <div class="position-relative d-flex flex-column gap-2" style="z-index: 2;">
+                                <div class="noria-club-stat-tile d-flex align-items-center gap-3">
+                                    <i class="bi bi-stars fs-5" style="color: #C6A769;"></i>
+                                    <div class="small">
+                                        <div class="fw-bold text-white">1 punto por cada $10 MXN</div>
+                                        <div style="color: rgba(247, 244, 238, 0.72);">En todos tus Pedidos Express</div>
+                                    </div>
+                                </div>
+                                <div class="noria-club-stat-tile d-flex align-items-center gap-3">
+                                    <i class="bi bi-percent fs-5" style="color: #C6A769;"></i>
+                                    <div class="small">
+                                        <div class="fw-bold text-white">Hasta 10% de descuento</div>
+                                        <div style="color: rgba(247, 244, 238, 0.72);">Nivel Preferencial (5%) y VIP (10%)</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7 p-4 p-md-5 bg-white">
+                            <span class="section-eyebrow d-block mb-1">Acceso de Clientes</span>
+                            <h1 class="h3 font-serif-noria fw-semibold mb-2" style="color: #162A1F;">Inicia sesión en tu cuenta</h1>
+                            <p class="small text-muted mb-4">
+                                Utiliza el correo electrónico real con el que te registraste en NÓRIA.
+                            </p>
+
+                            <form method="POST" action="{{ url_for('cuenta_login') }}" novalidate>
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                {% if next_url %}
+                                <input type="hidden" name="next" value="{{ next_url }}">
+                                {% endif %}
+
+                                <div class="mb-3">
+                                    <label for="loginCorreo" class="form-label small fw-semibold mb-1" style="color: #162A1F;">
+                                        Correo electrónico *
+                                    </label>
+                                    <input type="email"
+                                           id="loginCorreo"
+                                           name="correo"
+                                           value="{{ correo_previo or '' }}"
+                                           class="form-control noria-input py-2"
+                                           placeholder="tucorreo@dominio.com"
+                                           autocomplete="email"
+                                           data-email-estricto
+                                           required>
+                                    <div class="form-text small text-muted">
+                                        Validamos el formato y la existencia real del dominio del correo.
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label for="loginPassword" class="form-label small fw-semibold mb-1" style="color: #162A1F;">
+                                        Contraseña *
+                                    </label>
+                                    <input type="password"
+                                           id="loginPassword"
+                                           name="password"
+                                           class="form-control noria-input py-2"
+                                           placeholder="Ingresa tu contraseña"
+                                           autocomplete="current-password"
+                                           required>
+                                </div>
+
+                                <div class="d-grid mb-3">
+                                    <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
+                                        <i class="bi bi-box-arrow-in-right me-2" style="color: #C6A769;"></i>Entrar a mi cuenta
+                                    </button>
+                                </div>
+
+                                <div class="text-center small text-muted pt-3 border-top" style="border-color: rgba(22, 42, 31, 0.08) !important;">
+                                    ¿Aún no eres parte de Club NÓRIA?
+                                    <a href="{{ url_for('cuenta_registro', next=next_url) if next_url else url_for('cuenta_registro') }}"
+                                       class="fw-bold text-decoration-none ms-1" style="color: #162A1F;">
+                                        Crear cuenta gratis
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

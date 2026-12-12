@@ -307,7 +307,8 @@ function noriaHandleImgError(img) {
                     <div class="mb-3">
                         <label class="form-label small fw-semibold mb-1" style="color: #1E281F;">Teléfono / WhatsApp *</label>
                         <input type="tel" name="telefono_express" class="form-control form-control-sm noria-input py-2"
-                               placeholder="10 dígitos" required>
+                               placeholder="10 dígitos (solo números)" inputmode="numeric"
+                               pattern="[0-9]{10}" minlength="10" maxlength="10" data-telefono-10 required>
                     </div>
                     <div class="d-grid">
                         <button type="submit" class="btn btn-noria-oliva py-2 fw-bold">

@@ -1,0 +1,342 @@
+{% extends 'base.html' %}
+
+{% block title %}Club NÓRIA | Membresía para Clientes Frecuentes{% endblock %}
+
+{% block main_content %}
+<!-- 1. SUB-HERO EDITORIAL CLUB NÓRIA -->
+<section class="noria-subhero-editorial">
+    <div class="noria-hero-photo" style="background-image: url('{{ url_for('static', filename='img/tienda/collage-principal.jpg') }}');" aria-hidden="true"></div>
+    <div class="noria-hero-fluid" aria-hidden="true"></div>
+
+    <div class="noria-wheel-bg" aria-hidden="true">
+        <svg class="noria-wheel-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="200" cy="200" r="186" stroke="currentColor" stroke-width="1" stroke-dasharray="4 6"/>
+            <circle cx="200" cy="200" r="164" stroke="currentColor" stroke-width="1.1"/>
+            <circle cx="200" cy="200" r="118" stroke="#F7F4EE" stroke-width="0.9"/>
+            <circle cx="200" cy="200" r="64" stroke="currentColor" stroke-width="1"/>
+            <g stroke="currentColor" stroke-width="0.85">
+                <line x1="200" y1="36" x2="200" y2="364"/>
+                <line x1="36" y1="200" x2="364" y2="200"/>
+                <line x1="84" y1="84" x2="316" y2="316"/>
+                <line x1="316" y1="84" x2="84" y2="316"/>
+            </g>
+        </svg>
+    </div>
+
+    <div class="container position-relative" style="z-index: 3;">
+        <div class="noria-hero-float-box reveal-up">
+            <span class="noria-hero-eyebrow">Club NÓRIA · Clientes Frecuentes</span>
+            <h1 class="noria-hero-headline">
+                Tu fidelidad, <em>recompensada en cada compra.</em>
+            </h1>
+            <p class="noria-hero-lead">
+                Acumula 1 punto por cada $10 MXN en tus Pedidos Express, sube de nivel automáticamente y disfruta hasta 10% de descuento directo en tu canasta.
+            </p>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                {% if cliente %}
+                <a href="{{ url_for('catalogo') }}" class="btn-noria-hero-primary">
+                    <span>Comprar y sumar puntos</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+                <a href="{{ url_for('cuenta_perfil') }}" class="btn-noria-hero-secondary">
+                    <i class="bi bi-person-gear"></i>
+                    <span>Mi Perfil</span>
+                </a>
+                {% else %}
+                <a href="{{ url_for('cuenta_registro') }}" class="btn-noria-hero-primary">
+                    <span>Unirme gratis a Club NÓRIA</span>
+                    <i class="bi bi-arrow-right"></i>
+                </a>
+                <a href="{{ url_for('cuenta_login') }}" class="btn-noria-hero-secondary">
+                    <span>Ya tengo cuenta</span>
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="noria-hero-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 72" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M0,26 C260,72 520,0 820,38 C1080,70 1280,22 1440,34 L1440,72 L0,72 Z" fill="#FFFFFF"/>
+        </svg>
+    </div>
+</section>
+
+<!-- 2. PANEL PERSONALIZADO DEL MIEMBRO (CUANDO INICIÓ SESIÓN) O CÓMO FUNCIONA -->
+<section class="band-white band-space position-relative overflow-hidden">
+    <div class="noria-ambient-hex" style="top: 40px; right: -80px;" aria-hidden="true"></div>
+    <div class="noria-ambient-hex" style="bottom: 60px; left: -90px; animation-delay: -5s;" aria-hidden="true"></div>
+
+    <div class="container position-relative" style="z-index: 2;">
+        {% if cliente %}
+        {% set mem = cliente.membresia %}
+        <div class="row g-4 align-items-stretch mb-5">
+            <!-- Tarjeta principal de Membresía -->
+            <div class="col-lg-7 reveal-up">
+                <div class="noria-club-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                    <div class="position-relative" style="z-index: 2;">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+                            <span class="noria-club-tier-pill">
+                                <i class="bi bi-award-fill"></i>
+                                <span>Nivel {{ mem.nivel }}</span>
+                            </span>
+                            <span class="small fw-semibold" style="color: rgba(247, 244, 238, 0.72); letter-spacing: 0.1em; text-transform: uppercase;">
+                                Miembro #{{ "%04d"|format(cliente.id_cliente) }}
+                            </span>
+                        </div>
+
+                        <h2 class="h3 font-serif-noria text-white fw-semibold mb-1">{{ cliente.nombre_completo }}</h2>
+                        <p class="small mb-4" style="color: rgba(247, 244, 238, 0.78);">{{ mem.resumen }}</p>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-4">
+                                <div class="noria-club-stat-tile text-center">
+                                    <div class="small" style="color: rgba(247, 244, 238, 0.74);">Puntos</div>
+                                    <div class="h3 fw-bold text-white mb-0">{{ mem.puntos }}</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="noria-club-stat-tile text-center">
+                                    <div class="small" style="color: rgba(247, 244, 238, 0.74);">Descuento</div>
+                                    <div class="h3 fw-bold mb-0" style="color: #C6A769;">{{ mem.descuento }}%</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="noria-club-stat-tile text-center">
+                                    <div class="small" style="color: rgba(247, 244, 238, 0.74);">Ahorrado</div>
+                                    <div class="h4 fw-bold text-white mb-0">${{ "%.2f"|format(ahorro_acumulado) }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barra de progreso hacia el siguiente nivel -->
+                    <div class="position-relative pt-3 border-top" style="z-index: 2; border-color: rgba(198, 167, 105, 0.25) !important;">
+                        {% if mem.es_maximo %}
+                        <div class="d-flex justify-content-between align-items-center small mb-2">
+                            <span class="fw-semibold" style="color: #C6A769;">
+                                <i class="bi bi-patch-check-fill me-1"></i>Nivel máximo VIP alcanzado
+                            </span>
+                            <span class="fw-bold text-white">100%</span>
+                        </div>
+                        <div class="noria-club-progress-track mb-2" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
+                            <div class="noria-club-progress-fill" style="width: 100%;"></div>
+                        </div>
+                        <p class="small mb-0" style="color: rgba(247, 244, 238, 0.78);">
+                            Disfrutas permanentemente del 10% de descuento automático en tus pedidos de NÓRIA.
+                        </p>
+                        {% else %}
+                        <div class="d-flex justify-content-between align-items-center small mb-2">
+                            <span style="color: rgba(247, 244, 238, 0.88);">
+                                Progreso hacia <strong style="color: #C6A769;">{{ mem.siguiente_nivel }} ({{ mem.siguiente_descuento }}% desc.)</strong>
+                            </span>
+                            <span class="fw-bold text-white">{{ mem.puntos }} / {{ mem.meta_siguiente }} pts</span>
+                        </div>
+                        <div class="noria-club-progress-track mb-2"
+                             role="progressbar"
+                             aria-valuenow="{{ mem.progreso_pct }}"
+                             aria-valuemin="0"
+                             aria-valuemax="100"
+                             aria-label="Progreso hacia el siguiente nivel de membresía">
+                            <div class="noria-club-progress-fill" style="width: {{ mem.progreso_pct }}%;"></div>
+                        </div>
+                        <p class="small mb-0" style="color: rgba(247, 244, 238, 0.78);">
+                            Te faltan <strong class="text-white">{{ mem.puntos_faltantes }} {{ 'punto' if mem.puntos_faltantes == 1 else 'puntos' }}</strong>
+                            para desbloquear el nivel {{ mem.siguiente_nivel }} ({{ mem.siguiente_descuento }}% de descuento automático).
+                        </p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Beneficios activos del cliente -->
+            <div class="col-lg-5 reveal-up" data-delay="80">
+                <div class="noria-editorial-form-card p-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <span class="section-eyebrow d-block mb-1">Tus Beneficios Activos</span>
+                        <h3 class="h4 font-serif-noria fw-semibold mb-3" style="color: #162A1F;">
+                            Ventajas de nivel {{ mem.nivel }}
+                        </h3>
+                        <ul class="list-unstyled d-flex flex-column gap-3 mb-4">
+                            {% for beneficio in mem.beneficios %}
+                            <li class="d-flex align-items-start gap-3 small">
+                                <span class="noria-pillar-mini-icon" style="background-color: #FFFFFF;">
+                                    <i class="bi bi-check2-circle" style="color: #C6A769;"></i>
+                                </span>
+                                <span style="color: #162A1F; line-height: 1.55;">{{ beneficio }}</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-white small" style="border: 1px solid rgba(22, 42, 31, 0.08);">
+                        <div class="fw-bold mb-1" style="color: #162A1F;">
+                            <i class="bi bi-bag-check-fill me-1" style="color: #C6A769;"></i>Aplicación automática en carrito
+                        </div>
+                        <p class="text-muted mb-0" style="font-size: 0.8rem;">
+                            Al confirmar tu Pedido Express con sesión iniciada, tu descuento y tus nuevos puntos se calculan y aplican al instante.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Guía de 3 pasos para invitados -->
+        <div class="text-center mb-5 reveal-up">
+            <span class="section-eyebrow d-block mb-2">Así funciona Club NÓRIA</span>
+            <h2 class="noria-section-title-center mb-2">Tres pasos para ahorrar en cada despensa</h2>
+            <p class="small text-muted mb-0">Sin cuotas anuales ni trámites complicados.</p>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-md-4 reveal-up">
+                <div class="noria-info-card p-4 h-100">
+                    <span class="noria-hex-icon mb-3"><i class="bi bi-person-plus"></i></span>
+                    <h3 class="h5 font-serif-noria fw-semibold mb-2" style="color: #162A1F;">1. Regístrate gratis</h3>
+                    <p class="small text-muted mb-0">
+                        Crea tu cuenta con tu correo real y tu número a 10 dígitos para activar inmediatamente tu nivel Básico.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal-up" data-delay="70">
+                <div class="noria-info-card p-4 h-100">
+                    <span class="noria-hex-icon mb-3"><i class="bi bi-stars"></i></span>
+                    <h3 class="h5 font-serif-noria fw-semibold mb-2" style="color: #162A1F;">2. Acumula puntos</h3>
+                    <p class="small text-muted mb-0">
+                        Cada Pedido Express suma automáticamente 1 punto por cada $10 MXN de compra en tu cuenta.
+                    </p>
+                </div>
+            </div>
+            <div class="col-md-4 reveal-up" data-delay="140">
+                <div class="noria-info-card p-4 h-100">
+                    <span class="noria-hex-icon mb-3"><i class="bi bi-percent"></i></span>
+                    <h3 class="h5 font-serif-noria fw-semibold mb-2" style="color: #162A1F;">3. Desbloquea descuentos</h3>
+                    <p class="small text-muted mb-0">
+                        Sube a Preferencial (5% desde 100 pts) y VIP (10% desde 300 pts) con descuento automático en el carrito.
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Transición ondulada hacia Niveles (Crema #F7F4EE) -->
+<div class="noria-section-wave" style="background-color: #FFFFFF;" aria-hidden="true">
+    <svg viewBox="0 0 1440 56" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0,18 C320,56 640,0 980,32 C1200,52 1340,22 1440,28 L1440,56 L0,56 Z" fill="#F7F4EE"/>
+    </svg>
+</div>
+
+<!-- 3. NIVELES Y BENEFICIOS DE CLIENTE PREFERENCIAL -->
+<section class="band-ivory band-space">
+    <div class="container">
+        <div class="text-center mb-5 reveal-up">
+            <span class="section-eyebrow d-block mb-2">Niveles Club NÓRIA</span>
+            <h2 class="noria-section-title-center mb-2">Beneficios por nivel de membresía</h2>
+            <p class="small text-muted mb-0">El ascenso de nivel ocurre automáticamente al acumular los puntos requeridos.</p>
+        </div>
+
+        <div class="row g-4">
+            {% for nivel in niveles %}
+            {% set es_actual = cliente and cliente.nivel_membresia == nivel.nombre %}
+            <div class="col-lg-4 reveal-up" data-delay="{{ loop.index0 * 80 }}">
+                <article class="noria-tier-card p-4 h-100 d-flex flex-column {{ 'is-current' if es_actual else '' }}">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <span class="noria-tier-discount-badge">
+                            {% if nivel.descuento > 0 %}
+                                {{ nivel.descuento }}% de descuento
+                            {% else %}
+                                Nivel inicial
+                            {% endif %}
+                        </span>
+                        {% if es_actual %}
+                        <span class="badge rounded-pill px-2 py-1" style="background-color: #C6A769; color: #0E1D15; font-size: 0.68rem;">
+                            Tu nivel actual
+                        </span>
+                        {% else %}
+                        <span class="small fw-semibold text-muted">Desde {{ nivel.min_puntos }} pts</span>
+                        {% endif %}
+                    </div>
+
+                    <h3 class="h4 font-serif-noria fw-semibold mb-1" style="color: #162A1F;">{{ nivel.nombre }}</h3>
+                    <p class="small text-muted mb-4">{{ nivel.resumen }}</p>
+
+                    <ul class="list-unstyled d-flex flex-column gap-2 small mb-0 flex-grow-1">
+                        {% for ben in nivel.beneficios %}
+                        <li class="d-flex align-items-start gap-2" style="color: #162A1F;">
+                            <i class="bi bi-check-lg flex-shrink-0 mt-1" style="color: #C6A769;"></i>
+                            <span>{{ ben }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </article>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% if cliente %}
+<!-- 4. HISTORIAL DE MOVIMIENTOS DE PUNTOS -->
+<section class="band-white band-space">
+    <div class="container">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 reveal-up">
+            <div>
+                <span class="section-eyebrow d-block mb-1">Trazabilidad</span>
+                <h2 class="h3 font-serif-noria fw-semibold mb-0" style="color: #162A1F;">Historial de puntos</h2>
+            </div>
+            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2">
+                <i class="bi bi-bag-plus me-1" style="color: #C6A769;"></i>Hacer un Pedido Express
+            </a>
+        </div>
+
+        {% if movimientos %}
+        <div class="table-responsive rounded-4" style="border: 1px solid rgba(22, 42, 31, 0.09); box-shadow: 0 8px 26px rgba(22, 42, 31, 0.04);">
+            <table class="table table-hover align-middle mb-0">
+                <thead style="background-color: #F7F4EE; color: #162A1F;">
+                    <tr class="small text-uppercase" style="letter-spacing: 0.06em;">
+                        <th class="py-3 ps-4">Fecha</th>
+                        <th class="py-3">Movimiento</th>
+                        <th class="py-3 text-end">Compra</th>
+                        <th class="py-3 text-end">Descuento</th>
+                        <th class="py-3 pe-4 text-end">Puntos</th>
+                    </tr>
+                </thead>
+                <tbody class="small">
+                    {% for m in movimientos %}
+                    <tr>
+                        <td class="ps-4 text-muted text-nowrap">{{ m.fecha_hora.strftime('%d/%m/%Y %H:%M') if m.fecha_hora else '' }}</td>
+                        <td class="fw-semibold" style="color: #162A1F;">{{ m.descripcion }}</td>
+                        <td class="text-end">${{ "%.2f"|format(m.monto_compra) }}</td>
+                        <td class="text-end {{ 'text-success fw-semibold' if m.descuento_aplicado > 0 else 'text-muted' }}">
+                            {% if m.descuento_aplicado > 0 %}-${{ "%.2f"|format(m.descuento_aplicado) }}{% else %}—{% endif %}
+                        </td>
+                        <td class="pe-4 text-end">
+                            <span class="badge rounded-pill px-3 py-1" style="background-color: #162A1F; color: #C6A769;">
+                                {{ '+' if m.puntos >= 0 else '' }}{{ m.puntos }} pts
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="noria-info-card p-5 text-center reveal-fade">
+            <span class="noria-hex-icon mx-auto mb-3" style="width: 58px; height: 58px; font-size: 1.45rem;">
+                <i class="bi bi-stars"></i>
+            </span>
+            <h5 class="font-serif-noria fw-semibold mb-2" style="color: #162A1F;">Aún no tienes movimientos registrados</h5>
+            <p class="small text-muted mb-4">
+                Realiza tu primer Pedido Express para ver aquí tus puntos acumulados y descuentos aplicados.
+            </p>
+            <a href="{{ url_for('catalogo') }}" class="btn btn-noria-oliva px-4 py-2">Explorar Catálogo</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+{% endif %}
+
+{% include 'tienda/_asistente.html' %}
+{% endblock %}

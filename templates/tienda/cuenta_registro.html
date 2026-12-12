@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block title %}Crear Cuenta | Club NÓRIA{% endblock %}
+
+{% block main_content %}
+<section class="noria-auth-shell py-5">
+    <div class="container py-2 py-md-4">
+        <div class="row justify-content-center">
+            <div class="col-lg-10 col-xl-9">
+                <div class="noria-auth-card reveal-up">
+                    <div class="row g-0">
+                        <div class="col-lg-5 noria-auth-aside p-4 p-md-5 d-flex flex-column justify-content-between">
+                            <div class="position-relative" style="z-index: 2;">
+                                <span class="noria-club-tier-pill mb-3">
+                                    <i class="bi bi-award-fill"></i>
+                                    <span>Membresía Gratuita</span>
+                                </span>
+                                <h2 class="font-serif-noria text-white fw-semibold mb-3" style="font-size: 1.85rem; line-height: 1.18;">
+                                    Únete a Club NÓRIA hoy mismo.
+                                </h2>
+                                <p class="small mb-4" style="color: rgba(247, 244, 238, 0.8); line-height: 1.65;">
+                                    Al crear tu cuenta entras automáticamente en el nivel Básico y comienzas a sumar puntos con cada compra en línea.
+                                </p>
+                            </div>
+
+                            <div class="position-relative d-flex flex-column gap-2" style="z-index: 2;">
+                                <div class="noria-club-stat-tile">
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="fw-bold text-white">Nivel Básico</span>
+                                        <span style="color: #C6A769;">0 pts</span>
+                                    </div>
+                                    <div class="small" style="color: rgba(247, 244, 238, 0.72);">Acumula 1 punto por cada $10 MXN</div>
+                                </div>
+                                <div class="noria-club-stat-tile">
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="fw-bold text-white">Nivel Preferencial</span>
+                                        <span style="color: #C6A769;">100 pts · 5% desc.</span>
+                                    </div>
+                                    <div class="small" style="color: rgba(247, 244, 238, 0.72);">Descuento automático en tu carrito</div>
+                                </div>
+                                <div class="noria-club-stat-tile">
+                                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                                        <span class="fw-bold text-white">Nivel VIP</span>
+                                        <span style="color: #C6A769;">300 pts · 10% desc.</span>
+                                    </div>
+                                    <div class="small" style="color: rgba(247, 244, 238, 0.72);">Máximo ahorro en todos tus pedidos</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-7 p-4 p-md-5 bg-white">
+                            <span class="section-eyebrow d-block mb-1">Registro de Cliente</span>
+                            <h1 class="h3 font-serif-noria fw-semibold mb-2" style="color: #162A1F;">Crea tu cuenta en NÓRIA</h1>
+                            <p class="small text-muted mb-4">
+                                Completa tus datos reales para vincular tus Pedidos Express y tu progreso de puntos.
+                            </p>
+
+                            <form method="POST" action="{{ url_for('cuenta_registro') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                {% if next_url %}
+                                <input type="hidden" name="next" value="{{ next_url }}">
+                                {% endif %}
+
+                                <div class="mb-3">
+                                    <label for="regNombre" class="form-label small fw-semibold mb-1" style="color: #162A1F;">
+                                        Nombre completo *
+                                    </label>
+                                    <input type="text"
+                                           id="regNombre"
+                                           name="nombre_completo"
+                                           value="{{ form_data.nombre_completo or '' }}"
+                                           class="form-control noria-input py-2"
+                                           placeholder="Ej. María López Hernández"
+                                           minlength="3"
+                                           maxlength="120"
+                                           autocomplete="name"
+                                           required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="regCorreo" class="form-label small fw-semibold mb-1" style="color: #162A1F;">
+                                        Correo electrónico real *
+                                    </label>
+                                    <input type="email"
+                                           id="regCorreo"
+                                           name="correo"
+                                           value="{{ form_data.correo or '' }}"
+                                           class="form-control noria-input py-2"
+                                           placeholder="nombre@gmail.com"
+                                           maxlength="160"
+                                           autocomplete="email"
+                                           data-email-estricto
+                                           required>
+                                    <div class="form-text small text-muted">
+                                        Verificamos que el formato y el dominio (registros MX) sean reales.
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label for="regTelefono" class="form-label small fw-semibold mb-0" style="color: #162A1F;">
+                                            Teléfono celular (10 dígitos) *
+                                        </label>
+                                        <small id="regPhoneCounter" class="text-muted" style="font-size: 0.74rem;">0/10 dígitos</small>
+                                    </div>
+                                    <input type="tel"
+                                           id="regTelefono"
+                                           name="telefono"
+                                           value="{{ form_data.telefono or '' }}"
+                                           class="form-control noria-input py-2"
+                                           placeholder="Ej. 5512345678"
+                                           inputmode="numeric"
+                                           pattern="[0-9]{10}"
+                                           minlength="10"
+                                           maxlength="10"
+                                           autocomplete="tel-national"
+                                           data-telefono-10
+                                           data-phone-counter="regPhoneCounter"
+                                           required>
+                                    <div class="form-text small text-muted">
+                                        Solo números, exactamente 10 dígitos sin espacios ni guiones.
+                                    </div>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-sm-6">
+                                        <label for="regPassword" class="form-label small fw-semibold mb-1" style="color: #162A1F;">
+                                            Contraseña *
+                                        </label>
+                                        <input type="password"
+                                               id="regPassword"
+                                               name="password"
+                                               class="form-control noria-input py-2"
+                                               placeholder="Mínimo 6 caracteres"
+                                               minlength="6"
+                                               autocomplete="new-password"
+                                               required>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="regConfirmar" class="form-label small fw-semibold mb-1" style="color: #162A1F;">
+                                            Confirmar contraseña *
+                                        </label>
+                                        <input type="password"
+                                               id="regConfirmar"
+                                               name="confirmar_password"
+                                               class="form-control noria-input py-2"
+                                               placeholder="Repite tu contraseña"
+                                               minlength="6"
+                                               autocomplete="new-password"
+                                               required>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid mb-3">
+                                    <button type="submit" class="btn btn-noria-oliva py-3 fw-bold">
+                                        <i class="bi bi-person-check-fill me-2" style="color: #C6A769;"></i>Crear cuenta y activar Club NÓRIA
+                                    </button>
+                                </div>
+
+                                <div class="text-center small text-muted pt-3 border-top" style="border-color: rgba(22, 42, 31, 0.08) !important;">
+                                    ¿Ya tienes cuenta en NÓRIA?
+                                    <a href="{{ url_for('cuenta_login', next=next_url) if next_url else url_for('cuenta_login') }}"
+                                       class="fw-bold text-decoration-none ms-1" style="color: #162A1F;">
+                                        Iniciar sesión
+                                    </a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
