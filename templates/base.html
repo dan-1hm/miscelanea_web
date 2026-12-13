@@ -223,6 +223,11 @@
                     <i class="bi bi-graph-up-arrow"></i>
                     <span>Finanzas</span>
                 </a>
+                <a class="pos-subnav-link {{ 'active' if request.endpoint in ('pos_club_noria', 'pos_club_noria_detalle') else '' }}"
+                   href="{{ url_for('pos_club_noria') }}">
+                    <i class="bi bi-award"></i>
+                    <span>Club NÓRIA</span>
+                </a>
                 <a class="pos-subnav-link {{ 'active' if request.endpoint == 'pos_empleados' else '' }}"
                    href="{{ url_for('pos_empleados') }}">
                     <i class="bi bi-person-badge"></i>

@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+{% block title %}Club NÓRIA (Membresías) | NÓRIA POS{% endblock %}
+
+{% block content %}
+<!-- Cabecera POS Admin: Club NÓRIA -->
+<div class="fin-header-bar mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+        <div>
+            <span class="section-eyebrow d-block mb-1">Fidelización · Solo Admin</span>
+            <h3 class="fw-semibold mb-1" style="color: #162A1F;">
+                <i class="bi bi-award me-2" style="color: #C6A769;"></i>Miembros Club NÓRIA
+            </h3>
+            <small class="text-muted">Control de clientes frecuentes, puntos acumulados, niveles de membresía y ajustes manuales</small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge rounded-pill px-3 py-2 fw-semibold" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.1);">
+                <i class="bi bi-people me-1" style="color: #4A5D4E;"></i>{{ resumen.total_miembros }} {{ 'miembro' if resumen.total_miembros == 1 else 'miembros' }}
+            </span>
+            <a href="{{ url_for('exportar_club_noria_csv') }}" class="btn btn-sm btn-noria-oliva px-3 py-2">
+                <i class="bi bi-download me-1" style="color: #C6A769;"></i>Exportar CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+{% if migracion_pendiente %}
+<div class="alert alert-warning rounded-4 border-0 shadow-sm p-4 mb-4">
+    <div class="d-flex align-items-start gap-3">
+        <i class="bi bi-database-exclamation fs-4"></i>
+        <div>
+            <h6 class="fw-bold mb-1">Falta ejecutar la migración SQL de Club NÓRIA</h6>
+            <p class="small mb-0">
+                Ejecuta el archivo <code>sql/club_noria_membresia.sql</code> en tu base de datos <code>miscelanea_db</code> (XAMPP o Alwaysdata) para crear las tablas <code>clientes</code> y <code>movimientos_puntos</code>.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Tarjetas KPI por nivel y métricas globales -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="pos-inventory-card p-3 bg-white h-100">
+            <div class="small text-muted mb-1">Total Miembros</div>
+            <div class="h4 fw-bold mb-0" style="color: #162A1F;">{{ resumen.total_miembros }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="pos-inventory-card p-3 bg-white h-100">
+            <div class="small text-muted mb-1">Nivel Básico (0%)</div>
+            <div class="h4 fw-bold mb-0" style="color: #4A5D4E;">{{ resumen.basico }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="pos-inventory-card p-3 bg-white h-100">
+            <div class="small text-muted mb-1">Preferencial (5%)</div>
+            <div class="h4 fw-bold mb-0" style="color: #162A1F;">{{ resumen.preferencial }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="pos-inventory-card p-3 bg-white h-100" style="border-color: rgba(198, 167, 105, 0.55);">
+            <div class="small text-muted mb-1">Nivel VIP (10%)</div>
+            <div class="h4 fw-bold mb-0" style="color: #9A7837;">{{ resumen.vip }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="pos-inventory-card p-3 bg-white h-100">
+            <div class="small text-muted mb-1">Puntos Emitidos</div>
+            <div class="h4 fw-bold mb-0" style="color: #162A1F;">{{ resumen.puntos_totales }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+        <div class="pos-inventory-card p-3 bg-white h-100">
+            <div class="small text-muted mb-1">Ahorro Otorgado</div>
+            <div class="h4 fw-bold text-success mb-0">${{ "%.2f"|format(resumen.ahorro_total) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Buscador y filtro por nivel -->
+<div class="pos-inventory-card p-3 bg-white mb-4">
+    <form method="GET" action="{{ url_for('pos_club_noria') }}" class="row g-2 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white" style="border-color: #DFD6C7;">
+                    <i class="bi bi-search text-muted"></i>
+                </span>
+                <input type="text" name="q" value="{{ busqueda or '' }}"
+                       class="form-control noria-input py-2"
+                       placeholder="Buscar por nombre, correo o teléfono a 10 dígitos...">
+            </div>
+        </div>
+        <div class="col-md-3">
+            <select name="nivel" class="form-select form-select-sm noria-input py-2">
+                <option value="">Todos los niveles</option>
+                <option value="Básico" {{ 'selected' if nivel_filtro == 'Básico' else '' }}>Básico (0%)</option>
+                <option value="Preferencial" {{ 'selected' if nivel_filtro == 'Preferencial' else '' }}>Preferencial (5%)</option>
+                <option value="VIP" {{ 'selected' if nivel_filtro == 'VIP' else '' }}>VIP (10%)</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-noria-oliva flex-grow-1 py-2">
+                <i class="bi bi-funnel me-1" style="color: #C6A769;"></i>Filtrar
+            </button>
+            {% if busqueda or nivel_filtro %}
+            <a href="{{ url_for('pos_club_noria') }}" class="btn btn-sm btn-noria-arena py-2 px-3">Limpiar</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Listado de Miembros Club NÓRIA -->
+<div class="pos-inventory-card mb-4">
+    <div class="p-3 bg-white border-bottom d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-1">
+        <h6 class="fw-bold mb-0" style="color: #162A1F;">
+            <i class="bi bi-person-vcard me-2" style="color: #4A5D4E;"></i>Padrón de Clientes Registrados
+        </h6>
+        <small class="text-muted">Clic en el cliente para ver su historial completo de puntos y pedidos</small>
+    </div>
+    <div class="table-responsive bg-white">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="pos-table-thead">
+                <tr>
+                    <th class="ps-3">Cliente</th>
+                    <th>Contacto</th>
+                    <th class="text-center">Nivel</th>
+                    <th class="text-end">Puntos</th>
+                    <th class="text-center">Pedidos</th>
+                    <th class="text-end">Compras</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end pe-3">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in miembros %}
+                <tr>
+                    <td class="ps-3">
+                        <a href="{{ url_for('pos_club_noria_detalle', id_cliente=m.id_cliente) }}"
+                           class="d-inline-flex align-items-center gap-2 fw-semibold text-decoration-none" style="color: #162A1F;">
+                            <span class="pos-avatar-hex">{{ m.nombre_completo[0]|upper if m.nombre_completo else 'C' }}</span>
+                            <div>
+                                <div class="lh-sm">{{ m.nombre_completo }}</div>
+                                <small class="text-muted fw-normal" style="font-size: 0.72rem;">
+                                    Alta: {{ m.creado_en.strftime('%d/%m/%Y') if m.creado_en else '' }}
+                                </small>
+                            </div>
+                        </a>
+                    </td>
+                    <td class="small">
+                        <div style="color: #162A1F;">{{ m.correo }}</div>
+                        <div class="text-muted"><i class="bi bi-telephone me-1"></i>{{ m.telefono }}</div>
+                    </td>
+                    <td class="text-center">
+                        {% if m.membresia.nivel == 'VIP' %}
+                        <span class="badge rounded-pill px-3 py-1" style="background-color: #162A1F; color: #C6A769;">
+                            VIP · 10%
+                        </span>
+                        {% elif m.membresia.nivel == 'Preferencial' %}
+                        <span class="badge rounded-pill px-3 py-1" style="background-color: #4A5D4E; color: #F7F4EE;">
+                            Preferencial · 5%
+                        </span>
+                        {% else %}
+                        <span class="badge rounded-pill px-3 py-1" style="background-color: #F7F4EE; color: #162A1F; border: 1px solid rgba(22, 42, 31, 0.14);">
+                            Básico · 0%
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end fw-bold" style="color: #162A1F;">{{ m.puntos }} pts</td>
+                    <td class="text-center small text-muted">{{ m.num_pedidos }}</td>
+                    <td class="text-end small">
+                        <div class="fw-semibold" style="color: #162A1F;">${{ "%.2f"|format(m.total_compras) }}</div>
+                        {% if m.total_ahorro > 0 %}
+                        <div class="text-success" style="font-size: 0.72rem;">Ahorro ${{ "%.2f"|format(m.total_ahorro) }}</div>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        <span class="badge rounded-pill"
+                              style="background-color: {{ '#E7F4EA' if m.activo else '#FEF3F2' }}; color: {{ '#1E6B34' if m.activo else '#B42318' }};">
+                            {{ 'Activo' if m.activo else 'Inactivo' }}
+                        </span>
+                    </td>
+                    <td class="text-end pe-3 text-nowrap">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <a href="{{ url_for('pos_club_noria_detalle', id_cliente=m.id_cliente) }}"
+                               class="btn btn-sm btn-noria-arena" title="Ver historial del miembro">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-noria-oliva btn-ajustar-puntos"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#modalAjustarPuntos"
+                                    data-action="{{ url_for('pos_club_noria_ajustar_puntos', id_cliente=m.id_cliente) }}"
+                                    data-nombre="{{ m.nombre_completo }}"
+                                    data-puntos="{{ m.puntos }}"
+                                    data-nivel="{{ m.membresia.nivel }}"
+                                    title="Ajustar puntos">
+                                <i class="bi bi-plus-slash-minus" style="color: #C6A769;"></i>
+                            </button>
+                            <form method="POST" action="{{ url_for('pos_club_noria_toggle', id_cliente=m.id_cliente) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="origen" value="lista">
+                                <button type="submit" class="btn btn-sm rounded-3 {{ 'btn-outline-secondary' if m.activo else 'btn-outline-success' }}">
+                                    {{ 'Desactivar' if m.activo else 'Reactivar' }}
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-5 text-muted small">
+                        <i class="bi bi-award fs-2 d-block mb-2" style="color: #C6A769;"></i>
+                        No hay clientes registrados en Club NÓRIA que coincidan con tu búsqueda.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Últimos movimientos globales de puntos -->
+<div class="pos-inventory-card">
+    <div class="p-3 bg-white border-bottom fw-bold d-flex justify-content-between align-items-center" style="color: #162A1F;">
+        <span><i class="bi bi-clock-history me-2" style="color: #4A5D4E;"></i>Últimos Movimientos de Puntos</span>
+        <small class="text-muted fw-normal">Últimos 20 registros</small>
+    </div>
+    <div class="table-responsive bg-white">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="pos-table-thead">
+                <tr>
+                    <th class="ps-3">Fecha</th>
+                    <th>Cliente</th>
+                    <th>Descripción</th>
+                    <th class="text-end">Compra</th>
+                    <th class="text-end">Descuento</th>
+                    <th class="text-end pe-3">Puntos</th>
+                </tr>
+            </thead>
+            <tbody class="small">
+                {% for mov in movimientos_recientes %}
+                <tr>
+                    <td class="ps-3 text-muted text-nowrap">{{ mov.fecha_hora.strftime('%d/%m/%Y %H:%M') if mov.fecha_hora else '' }}</td>
+                    <td>
+                        <a href="{{ url_for('pos_club_noria_detalle', id_cliente=mov.id_cliente) }}"
+                           class="fw-semibold text-decoration-none" style="color: #162A1F;">
+                            {{ mov.cliente_nombre }}
+                        </a>
+                    </td>
+                    <td>{{ mov.descripcion }}</td>
+                    <td class="text-end">${{ "%.2f"|format(mov.monto_compra) }}</td>
+                    <td class="text-end {{ 'text-success fw-semibold' if mov.descuento_aplicado > 0 else 'text-muted' }}">
+                        {% if mov.descuento_aplicado > 0 %}-${{ "%.2f"|format(mov.descuento_aplicado) }}{% else %}—{% endif %}
+                    </td>
+                    <td class="text-end pe-3">
+                        <span class="badge rounded-pill px-2 py-1"
+                              style="background-color: {{ '#162A1F' if mov.puntos >= 0 else '#FEF3F2' }}; color: {{ '#C6A769' if mov.puntos >= 0 else '#B42318' }};">
+                            {{ '+' if mov.puntos >= 0 else '' }}{{ mov.puntos }} pts
+                        </span>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-4 text-muted">Aún no hay movimientos de puntos registrados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Ajuste Manual de Puntos -->
+<div class="modal fade" id="modalAjustarPuntos" tabindex="-1" aria-labelledby="modalAjustarPuntosLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow rounded-4 overflow-hidden">
+            <div class="modal-header text-white" style="background: linear-gradient(135deg, #0E1D15 0%, #162A1F 100%);">
+                <h5 class="modal-title fw-semibold font-serif-noria" id="modalAjustarPuntosLabel">
+                    <i class="bi bi-award me-2" style="color: #C6A769;"></i>Ajustar Puntos Club NÓRIA
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form id="formAjustarPuntos" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="origen" value="lista">
+                <div class="modal-body bg-white">
+                    <div class="p-3 rounded-3 mb-3 small" style="background-color: #F7F4EE; border: 1px solid rgba(22, 42, 31, 0.08);">
+                        <div class="fw-bold" id="ajusteClienteNombre" style="color: #162A1F;"></div>
+                        <div class="text-muted">
+                            Saldo actual: <strong id="ajusteClientePuntos" style="color: #162A1F;"></strong> ·
+                            Nivel: <strong id="ajusteClienteNivel" style="color: #162A1F;"></strong>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="inputPuntosDelta" class="form-label small fw-bold" style="color: #162A1F;">Puntos a sumar o restar *</label>
+                        <input type="number" id="inputPuntosDelta" name="puntos_delta" class="form-control noria-input"
+                               placeholder="Ej. 50 para bono o -20 para corrección" required>
+                        <div class="form-text small text-muted">
+                            El nivel de membresía (Básico, Preferencial, VIP) se recalcula automáticamente.
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label for="inputAjusteDesc" class="form-label small fw-bold" style="color: #162A1F;">Motivo del ajuste *</label>
+                        <input type="text" id="inputAjusteDesc" name="descripcion" class="form-control noria-input"
+                               maxlength="200" placeholder="Ej. Bono por compra en mostrador / Corrección" required>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-sm btn-noria-arena px-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-sm btn-noria-oliva px-4">
+                        <i class="bi bi-check2-circle me-1" style="color: #C6A769;"></i>Aplicar Ajuste
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    const form = document.getElementById('formAjustarPuntos');
+    const lblNombre = document.getElementById('ajusteClienteNombre');
+    const lblPuntos = document.getElementById('ajusteClientePuntos');
+    const lblNivel = document.getElementById('ajusteClienteNivel');
+    const inputDelta = document.getElementById('inputPuntosDelta');
+    const inputDesc = document.getElementById('inputAjusteDesc');
+
+    document.querySelectorAll('.btn-ajustar-puntos').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            if (form) form.action = btn.dataset.action || '';
+            if (lblNombre) lblNombre.textContent = btn.dataset.nombre || '';
+            if (lblPuntos) lblPuntos.textContent = `${btn.dataset.puntos || '0'} pts`;
+            if (lblNivel) lblNivel.textContent = btn.dataset.nivel || 'Básico';
+            if (inputDelta) inputDelta.value = '';
+            if (inputDesc) inputDesc.value = '';
+        });
+    });
+})();
+</script>
+{% endblock %}

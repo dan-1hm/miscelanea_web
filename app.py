@@ -4548,5 +4548,391 @@ def pos_ticket(id_venta):
     return render_template("pos/ticket.html", venta=venta, detalles=detalles)
 
 
+# =========================================================
+# MÓDULO PRIVADO POS: CLUB NÓRIA / MEMBRESÍAS (SOLO ADMIN)
+# =========================================================
+
+
+@app.route("/pos/club-noria")
+@rol_requerido("Admin")
+def pos_club_noria():
+    busqueda = request.args.get("q", "").strip()
+    nivel_filtro = request.args.get("nivel", "").strip()
+    if nivel_filtro not in {"Básico", "Preferencial", "VIP"}:
+        nivel_filtro = ""
+
+    miembros = []
+    movimientos_recientes = []
+    resumen = {
+        "total_miembros": 0,
+        "basico": 0,
+        "preferencial": 0,
+        "vip": 0,
+        "puntos_totales": 0,
+        "ahorro_total": Decimal("0.00"),
+    }
+    migracion_pendiente = False
+
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            # KPIs globales de Club NÓRIA (sin filtrar para tener visión total)
+            cursor.execute(
+                """
+                SELECT
+                    COUNT(*) AS total_miembros,
+                    SUM(CASE WHEN nivel_membresia = 'Básico' THEN 1 ELSE 0 END) AS basico,
+                    SUM(CASE WHEN nivel_membresia = 'Preferencial' THEN 1 ELSE 0 END) AS preferencial,
+                    SUM(CASE WHEN nivel_membresia = 'VIP' THEN 1 ELSE 0 END) AS vip,
+                    COALESCE(SUM(puntos), 0) AS puntos_totales
+                FROM clientes
+                """
+            )
+            kpi_row = cursor.fetchone() or {}
+            resumen["total_miembros"] = int(kpi_row.get("total_miembros") or 0)
+            resumen["basico"] = int(kpi_row.get("basico") or 0)
+            resumen["preferencial"] = int(kpi_row.get("preferencial") or 0)
+            resumen["vip"] = int(kpi_row.get("vip") or 0)
+            resumen["puntos_totales"] = int(kpi_row.get("puntos_totales") or 0)
+
+            cursor.execute(
+                "SELECT COALESCE(SUM(descuento_aplicado), 0.00) AS ahorro_total FROM movimientos_puntos"
+            )
+            ahorro_row = cursor.fetchone()
+            if ahorro_row and ahorro_row.get("ahorro_total") is not None:
+                resumen["ahorro_total"] = Decimal(str(ahorro_row["ahorro_total"]))
+
+            # Listado de miembros con estadísticas de compras y ahorro
+            sql = """
+                SELECT
+                    c.id_cliente,
+                    c.nombre_completo,
+                    c.correo,
+                    c.telefono,
+                    c.puntos,
+                    c.nivel_membresia,
+                    c.correo_verificado,
+                    c.activo,
+                    c.creado_en,
+                    COALESCE(v_stats.num_pedidos, 0) AS num_pedidos,
+                    COALESCE(v_stats.total_compras, 0.00) AS total_compras,
+                    COALESCE(m_stats.total_ahorro, 0.00) AS total_ahorro
+                FROM clientes c
+                LEFT JOIN (
+                    SELECT id_cliente,
+                           COUNT(*) AS num_pedidos,
+                           COALESCE(SUM(total), 0.00) AS total_compras
+                    FROM ventas
+                    WHERE id_cliente IS NOT NULL AND estado_pedido != 'cancelado'
+                    GROUP BY id_cliente
+                ) v_stats ON v_stats.id_cliente = c.id_cliente
+                LEFT JOIN (
+                    SELECT id_cliente,
+                           COALESCE(SUM(descuento_aplicado), 0.00) AS total_ahorro
+                    FROM movimientos_puntos
+                    GROUP BY id_cliente
+                ) m_stats ON m_stats.id_cliente = c.id_cliente
+                WHERE 1 = 1
+            """
+            params = []
+            if nivel_filtro:
+                sql += " AND c.nivel_membresia = %s"
+                params.append(nivel_filtro)
+            if busqueda:
+                sql += (
+                    " AND (c.nombre_completo LIKE %s OR c.correo LIKE %s OR c.telefono LIKE %s)"
+                )
+                like_q = f"%{busqueda}%"
+                params.extend([like_q, like_q, like_q])
+
+            sql += " ORDER BY c.puntos DESC, c.creado_en DESC LIMIT 200"
+            cursor.execute(sql, params)
+            miembros = cursor.fetchall()
+            for m in miembros:
+                m["membresia"] = obtener_info_membresia(m.get("puntos", 0))
+
+            # Últimos 20 movimientos globales de puntos
+            cursor.execute(
+                """
+                SELECT mp.id_movimiento, mp.id_cliente, mp.tipo, mp.puntos,
+                       mp.monto_compra, mp.descuento_aplicado, mp.descripcion, mp.fecha_hora,
+                       c.nombre_completo AS cliente_nombre, c.nivel_membresia
+                FROM movimientos_puntos mp
+                INNER JOIN clientes c ON mp.id_cliente = c.id_cliente
+                ORDER BY mp.fecha_hora DESC, mp.id_movimiento DESC
+                LIMIT 20
+                """
+            )
+            movimientos_recientes = cursor.fetchall()
+    except pymysql.MySQLError:
+        migracion_pendiente = True
+        app.logger.exception("Tablas de Club NÓRIA no disponibles en pos_club_noria")
+    finally:
+        conn.close()
+
+    return render_template(
+        "pos/club_noria.html",
+        miembros=miembros,
+        movimientos_recientes=movimientos_recientes,
+        resumen=resumen,
+        busqueda=busqueda,
+        nivel_filtro=nivel_filtro,
+        migracion_pendiente=migracion_pendiente,
+    )
+
+
+@app.route("/pos/club-noria/<int:id_cliente>")
+@rol_requerido("Admin")
+def pos_club_noria_detalle(id_cliente):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_cliente, nombre_completo, correo, telefono,
+                       puntos, nivel_membresia, correo_verificado, activo, creado_en
+                FROM clientes
+                WHERE id_cliente = %s
+                LIMIT 1
+                """,
+                (id_cliente,),
+            )
+            miembro = cursor.fetchone()
+            if not miembro:
+                flash("Miembro de Club NÓRIA no encontrado.", "warning")
+                return redirect(url_for("pos_club_noria"))
+
+            miembro["membresia"] = obtener_info_membresia(miembro.get("puntos", 0))
+
+            cursor.execute(
+                """
+                SELECT id_movimiento, id_venta, tipo, puntos,
+                       monto_compra, descuento_aplicado, descripcion, fecha_hora
+                FROM movimientos_puntos
+                WHERE id_cliente = %s
+                ORDER BY fecha_hora DESC, id_movimiento DESC
+                LIMIT 50
+                """,
+                (id_cliente,),
+            )
+            movimientos = cursor.fetchall()
+
+            cursor.execute(
+                """
+                SELECT id_venta, codigo_recoleccion, estado_pedido, fecha_hora,
+                       subtotal_original, descuento_membresia, porcentaje_descuento,
+                       puntos_ganados, total, metodo_pago
+                FROM ventas
+                WHERE id_cliente = %s AND canal = 'express'
+                ORDER BY fecha_hora DESC
+                LIMIT 25
+                """,
+                (id_cliente,),
+            )
+            pedidos = cursor.fetchall()
+
+            ahorro_total = sum(
+                (Decimal(str(m.get("descuento_aplicado") or 0)) for m in movimientos),
+                Decimal("0.00"),
+            )
+
+        return render_template(
+            "pos/club_noria_detalle.html",
+            miembro=miembro,
+            movimientos=movimientos,
+            pedidos=pedidos,
+            ahorro_total=ahorro_total,
+        )
+    except pymysql.MySQLError:
+        app.logger.exception("Error al consultar detalle de miembro Club NÓRIA")
+        flash(
+            "No fue posible consultar el detalle del miembro. Verifica que la migración SQL de Club NÓRIA esté aplicada.",
+            "danger",
+        )
+        return redirect(url_for("pos_club_noria"))
+    finally:
+        conn.close()
+
+
+@app.route("/pos/club-noria/<int:id_cliente>/ajustar-puntos", methods=["POST"])
+@rol_requerido("Admin")
+def pos_club_noria_ajustar_puntos(id_cliente):
+    origen = request.form.get("origen", "lista").strip()
+    descripcion = request.form.get("descripcion", "").strip()
+
+    try:
+        delta = int(request.form.get("puntos_delta", "0").strip())
+        if delta == 0:
+            raise ValueError()
+    except (TypeError, ValueError):
+        flash("Ingresa una cantidad de puntos distinta de 0 (positiva o negativa).", "warning")
+        return redirect(
+            url_for("pos_club_noria_detalle", id_cliente=id_cliente)
+            if origen == "detalle"
+            else url_for("pos_club_noria")
+        )
+
+    if not descripcion:
+        descripcion = (
+            "Bono manual otorgado por administrador"
+            if delta > 0
+            else "Ajuste manual realizado por administrador"
+        )
+    descripcion = f"{descripcion[:200]} (por {session.get('empleado_nombre', 'Admin')})"
+
+    conn = get_db_connection()
+    try:
+        conn.begin()
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_cliente, nombre_completo, puntos
+                FROM clientes
+                WHERE id_cliente = %s
+                FOR UPDATE
+                """,
+                (id_cliente,),
+            )
+            miembro = cursor.fetchone()
+            if not miembro:
+                conn.rollback()
+                flash("Miembro no encontrado.", "warning")
+                return redirect(url_for("pos_club_noria"))
+
+            puntos_actuales = int(miembro["puntos"] or 0)
+            nuevos_puntos = max(0, puntos_actuales + delta)
+            delta_real = nuevos_puntos - puntos_actuales
+            nuevo_nivel = obtener_info_membresia(nuevos_puntos)["nivel"]
+            tipo_mov = "bono" if delta_real > 0 else "ajuste"
+
+            cursor.execute(
+                """
+                UPDATE clientes
+                SET puntos = %s, nivel_membresia = %s
+                WHERE id_cliente = %s
+                """,
+                (nuevos_puntos, nuevo_nivel, id_cliente),
+            )
+            cursor.execute(
+                """
+                INSERT INTO movimientos_puntos (
+                    id_cliente, id_venta, tipo, puntos,
+                    monto_compra, descuento_aplicado, descripcion
+                )
+                VALUES (%s, NULL, %s, %s, 0.00, 0.00, %s)
+                """,
+                (id_cliente, tipo_mov, delta_real, descripcion[:255]),
+            )
+        conn.commit()
+        signo = "+" if delta_real >= 0 else ""
+        flash(
+            f"Ajuste aplicado a {miembro['nombre_completo']}: {signo}{delta_real} pts "
+            f"(Saldo actual: {nuevos_puntos} pts · Nivel {nuevo_nivel}).",
+            "success",
+        )
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al ajustar puntos de Club NÓRIA")
+        flash("No se pudo aplicar el ajuste de puntos.", "danger")
+    finally:
+        conn.close()
+
+    if origen == "detalle":
+        return redirect(url_for("pos_club_noria_detalle", id_cliente=id_cliente))
+    return redirect(url_for("pos_club_noria"))
+
+
+@app.route("/pos/club-noria/<int:id_cliente>/toggle", methods=["POST"])
+@rol_requerido("Admin")
+def pos_club_noria_toggle(id_cliente):
+    origen = request.form.get("origen", "lista").strip()
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                "UPDATE clientes SET activo = NOT activo WHERE id_cliente = %s",
+                (id_cliente,),
+            )
+        conn.commit()
+        flash("Estado de la cuenta de Club NÓRIA actualizado.", "info")
+    except pymysql.MySQLError:
+        conn.rollback()
+        app.logger.exception("Error al cambiar estado de miembro Club NÓRIA")
+        flash("No se pudo actualizar el estado del miembro.", "danger")
+    finally:
+        conn.close()
+
+    if origen == "detalle":
+        return redirect(url_for("pos_club_noria_detalle", id_cliente=id_cliente))
+    return redirect(url_for("pos_club_noria"))
+
+
+@app.route("/pos/exportar/club-noria")
+@rol_requerido("Admin")
+def exportar_club_noria_csv():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id_cliente, nombre_completo, correo, telefono,
+                       nivel_membresia, puntos, activo, creado_en
+                FROM clientes
+                ORDER BY puntos DESC, creado_en DESC
+                """
+            )
+            miembros = cursor.fetchall()
+    except pymysql.MySQLError:
+        flash(
+            "No fue posible exportar Club NÓRIA. Verifica que la migración SQL esté aplicada.",
+            "warning",
+        )
+        return redirect(url_for("pos_club_noria"))
+    finally:
+        conn.close()
+
+    output = io.StringIO()
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "ID Cliente",
+            "Nombre Completo",
+            "Correo",
+            "Teléfono",
+            "Nivel Membresía",
+            "Descuento (%)",
+            "Puntos",
+            "Estado",
+            "Fecha de Registro",
+        ]
+    )
+
+    for m in miembros:
+        info = obtener_info_membresia(m.get("puntos", 0))
+        fecha = m["creado_en"].strftime("%d/%m/%Y %H:%M") if m.get("creado_en") else ""
+        writer.writerow(
+            [
+                m["id_cliente"],
+                m["nombre_completo"],
+                m["correo"],
+                m["telefono"],
+                info["nivel"],
+                f"{info['descuento']}%",
+                m["puntos"],
+                "Activo" if m.get("activo") else "Inactivo",
+                fecha,
+            ]
+        )
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": "attachment; filename=miembros_club_noria.csv"
+        },
+    )
+
+
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
